@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#09090b">
+<title>VOCAB-MINER — Mở khóa</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #09090b; color: #fafafa; font-family: -apple-system, Roboto, Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
+  .box { width: 92%; max-width: 380px; background: #141418; border: 1px solid #27272f; border-radius: 20px; padding: 24px 20px; text-align: center; box-shadow: 0 14px 36px rgba(0,0,0,.6); }
+  h2 { margin: 0 0 8px; color: #fbbf24; font-size: 20px; }
+  p { margin: 0 0 16px; color: #a1a1aa; font-size: 14px; line-height: 1.45; }
+  input { width: 100%; box-sizing: border-box; padding: 13px; border-radius: 12px; border: 1px solid #3f3f46; background: #1c1c22; color: #fafafa; font-size: 18px; text-align: center; font-weight: 800; letter-spacing: 1px; margin-bottom: 12px; }
+  button { width: 100%; padding: 14px; border-radius: 12px; border: 0; background: #f59e0b; color: #09090b; font-size: 16px; font-weight: 900; cursor: pointer; }
+  #err { margin-top: 10px; color: #f87171; font-size: 13px; font-weight: 700; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>🔥 VOCAB-MINER</h2>
+  <p>Nhập mã mở khóa 1 lần duy nhất để kết nối tới Google Sheet của bạn.</p>
+  <input id="pin" type="text" autocomplete="off" autocapitalize="off" placeholder="Nhập mã...">
+  <button id="go">Mở app học ngay</button>
+  <div id="err"></div>
+</div>
+<script>
+(function () {
+  var LS = 'VOCAB_PWA_CFG';
+  try {
+    var existing = JSON.parse(localStorage.getItem(LS) || '{}');
+    if (existing && existing.exec) { location.replace('../vocab/'); return; }
+  } catch (_) {}
+
+  var P = {"s":"oBG4ut+IyDSyOksyDfyV6Q==","i":"n2JzejxPDPP4ZxFS","c":"lzAJtOfjfSONdEAT+xYNyGbagdX2LI3EUdxiTgyRSEvLeWGRqA8+6yuEtOrLFivdRb0fJQbpMNaJsZivi3VAcqNjpH9PYrTEL/5/D3ZYYq1Z+ezpdpVulfeaiTNcQp7sklrSQ8e3t7dsw9KtTl0stmsuxG5aDENbc5cBBKAyEA=="};
+  function b64(s) {
+    var bin = atob(s), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
+
+  async function unlock() {
+    var err = document.getElementById('err');
+    var code = (document.getElementById('pin').value || '').trim();
+    if (!code) { err.textContent = 'Nhập mã mở khóa trước'; return; }
+    err.textContent = '⏳ Đang mở khóa...';
+    try {
+      var enc = new TextEncoder().encode(code);
+      var baseKey = await crypto.subtle.importKey('raw', enc, 'PBKDF2', false, ['deriveKey']);
+      var aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64(P.s), iterations: 150000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.i) }, aesKey, b64(P.c));
+      var url = new TextDecoder().decode(plain);
+      if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(url)) throw new Error('bad');
+      localStorage.setItem(LS, JSON.stringify({ exec: url }));
+      location.replace('../vocab/');
+    } catch (_) {
+      err.textContent = '❌ Sai mã mở khóa';
+    }
+  }
+
+  document.getElementById('go').onclick = unlock;
+  document.getElementById('pin').onkeydown = function (e) { if (e.key === 'Enter') unlock(); };
+})();
+</script>
+</body>
+</html>
