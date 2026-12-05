@@ -123,6 +123,7 @@
       ? caches.open(UI_CACHE).then(function (c) { return c.match(UI_KEY); }).then(function (r) { return r ? r.text() : null; })
       : Promise.resolve(null);
 
+    var startedAt = Date.now();
     getCached.then(function (old) {
       if (old) mount(old);
       fetchUi().then(function (t) {
@@ -131,8 +132,9 @@
             c.put(UI_KEY, new Response(t, { headers: { 'Content-Type': 'text/html' } }));
           });
         }
-        if (!old) mount(t);
-        else if (t !== old) {
+        if (!old || (t !== old && Date.now() - startedAt < 3000)) {
+          mount(t);
+        } else if (t !== old) {
           var u = $('upd');
           if (u) {
             u.style.display = 'block';
