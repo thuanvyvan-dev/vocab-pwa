@@ -32,7 +32,16 @@
 
   const cached = () => {
     const c = GM_getValue(KEY, '');
-    if (c) run(c, 'cache');
+    if (c) {
+      run(c, 'cache');
+    } else {
+      const warn = document.createElement('div');
+      warn.textContent = '⚠ VOCAB Worker tắt';
+      warn.title = 'PC Worker (127.0.0.1:17890) chưa chạy. Chạy install-worker.ps1 trên PC.';
+      warn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147483647;background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;padding:6px 11px;border-radius:999px;font:700 12px sans-serif;cursor:pointer;opacity:.9;';
+      warn.onclick = () => warn.remove();
+      document.body.appendChild(warn);
+    }
   };
 
   GM_xmlhttpRequest({
