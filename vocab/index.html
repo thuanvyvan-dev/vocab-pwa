@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>VOCAB-MINER</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #09090b; color: #fafafa; font-family: -apple-system, Roboto, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #09090b; }
+  #boot { padding: 48px 16px; text-align: center; color: #a1a1aa; font-weight: 700; font-size: 16px; }
+  #setup { display: none; padding: 20px; max-width: 440px; margin: 0 auto; font-size: 15px; }
+  #setup input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 12px; border: 1px solid #3f3f46; border-radius: 10px; margin: 6px 0 12px; background: #141418; color: #fafafa; }
+  #setup button { width: 100%; padding: 14px; font-size: 16px; font-weight: 800; border: none; border-radius: 12px; background: #f59e0b; color: #09090b; cursor: pointer; }
+  #sMsg { margin-top: 10px; font-weight: 700; color: #f87171; }
+  #inst { display: none; position: fixed; right: 12px; bottom: 76px; z-index: 99999; background: #fbbf24; color: #09090b; border: none; padding: 11px 16px; border-radius: 24px; font-size: 14px; font-weight: 900; box-shadow: 0 3px 12px rgba(0,0,0,.45); cursor: pointer; }
+  #upd { display: none; position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 99999; background: #1e293b; color: #fff; padding: 8px 14px; border-radius: 18px; font-size: 13px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.4); cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="boot">⚡ Đang mở VOCAB-MINER…</div>
+<div id="setup">
+  <h2 style="margin-top:0;color:#fbbf24;">🔥 VOCAB-MINER — Kết nối lần đầu</h2>
+  <div>Dán link Google Apps Script Web App (<code>.../exec</code>):<input id="sUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></div>
+  <button id="sGo">Vào học ngay</button>
+  <div id="sMsg"></div>
+</div>
+<div id="upd">🔄 Có bản mới — chạm để cập nhật</div>
+<button id="inst" type="button">📲 Cài app VOCAB-MINER</button>
+<script src="../shell.js"></script>
+</body>
+</html>
