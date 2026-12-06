@@ -97,7 +97,7 @@
     if (!f) {
       f = document.createElement('iframe');
       f.id = 'app';
-      f.setAttribute('allow', 'clipboard-write; clipboard-read');
+      f.setAttribute('allow', 'microphone; clipboard-write; clipboard-read');
       document.body.appendChild(f);
     }
     f.srcdoc = html;
@@ -105,8 +105,13 @@
     $('boot').style.display = 'none';
   }
 
+  function extractVer_(html) {
+    var m = String(html || '').match(/<meta\s+name=["']vocab-ver["']\s+content=["']([^"']+)["']/i);
+    return m ? m[1] : '';
+  }
+
   function fetchUi() {
-    return fetch(cfg.exec + '?p=ui', { cache: 'no-store' })
+    return fetch(cfg.exec + '?p=ui&_t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
@@ -137,6 +142,8 @@
         } else if (t !== old) {
           var u = $('upd');
           if (u) {
+            var newV = extractVer_(t);
+            u.textContent = '🔄 Có bản mới ' + (newV ? newV + ' ' : '') + '— chạm để cập nhật';
             u.style.display = 'block';
             u.onclick = function () { u.style.display = 'none'; mount(t); };
           }
@@ -146,6 +153,18 @@
       });
     });
   }
+
+  window.VOCAB_CHECK_UPDATE = function () {
+    return fetchUi().then(function (t) {
+      if ('caches' in window) {
+        caches.open(UI_CACHE).then(function (c) {
+          c.put(UI_KEY, new Response(t, { headers: { 'Content-Type': 'text/html' } }));
+        });
+      }
+      mount(t);
+      return { ok: true, version: extractVer_(t) };
+    });
+  };
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
