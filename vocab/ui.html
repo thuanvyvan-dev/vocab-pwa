@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@33">
+<meta name="vocab-ver" content="@34">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -543,7 +543,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@33</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@34</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -580,7 +580,7 @@
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@33)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@34)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -590,7 +590,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@33" };
+  var VM = { APP_VERSION: "@34" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -2362,28 +2362,29 @@
   // Chinese cards still on the default level (every card used to get settings.zh_level) -> their real HSK level.
   // A level set by hand (anything else) is kept. Returns [{ id, from, to }]; the server only writes rows whose
   // level is still `from` (Code.gs apiRetagLevels). Guard: tests/hsk-level.test.js.
+  // "Default" = the Settings level now OR HSK4 (the code default before 12/2026: cards were stamped with it).
   VM.planHskRetag = function (cards, defaultLevel) {
-    var def = String(defaultLevel || 'HSK4').toUpperCase();
+    var defs = [String(defaultLevel || 'HSK4').toUpperCase(), 'HSK4'];
     var out = [];
     (cards || []).forEach(function (c) {
       if (!c || c.lang !== 'zh' || !c.id) return;
       var cur = String(c.level || '').trim();
-      if (cur && cur.toUpperCase() !== def) return;
+      if (cur && defs.indexOf(cur.toUpperCase()) < 0) return;
       var to = VM.zhHskLevel(c.lemma || c.word);
       if (to && to.toUpperCase() !== cur.toUpperCase()) out.push({ id: String(c.id), from: cur, to: to });
     });
     return out;
   };
 
-  // Once per device (VOCAB_HSK_RETAG_V1), after the cards are loaded. Old server without apiRetagLevels -> try later.
+  // Once per device (VOCAB_HSK_RETAG_V2), after the cards are loaded. Old server without apiRetagLevels -> try later.
   VM.runHskRetag = function () {
     var st = VM.state;
-    try { if (localStorage.getItem('VOCAB_HSK_RETAG_V1') === '1') return Promise.resolve(0); } catch (_) {}
+    try { if (localStorage.getItem('VOCAB_HSK_RETAG_V2') === '1') return Promise.resolve(0); } catch (_) {}
     if (!st.cards || !st.cards.some(function (c) { return c.lang === 'zh'; })) return Promise.resolve(0);
     return VM.loadZhDict().then(function (d) {
       if (!d || !d.h) return 0;
       var plan = VM.planHskRetag(st.cards, st.settings && st.settings.zh_level);
-      var done = function () { try { localStorage.setItem('VOCAB_HSK_RETAG_V1', '1'); } catch (_) {} return plan.length; };
+      var done = function () { try { localStorage.setItem('VOCAB_HSK_RETAG_V2', '1'); } catch (_) {} return plan.length; };
       if (!plan.length) return done();
       var chunks = [];
       for (var i = 0; i < plan.length; i += 200) chunks.push(plan.slice(i, i + 200));
