@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VOCAB-MINER (Auto Trung / Pháp)
 // @namespace    https://github.com/thuanvyvan-dev/vocab-miner
-// @version      2.4.2
+// @version      2.4.3
 // @description  Tự động gom từ vựng tiếng Trung, Pháp, Anh, Nhật, Tây Ban Nha & Hàn khi lướt web, gửi về PC Worker (127.0.0.1:17890). Phím tắt Alt+S hoặc bôi đen đoạn văn.
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
@@ -14,7 +14,7 @@
 
 (function () {
   'use strict';
-  const SCRIPT_VER = '2.4.2';
+  const SCRIPT_VER = '2.4.3';
   if (window.top !== window.self) return;
 
   const ENDPOINT = 'http://127.0.0.1:17890/ingest';
@@ -261,11 +261,23 @@
       .join(' ');
     const recent = Array.isArray(d.recent) ? d.recent.slice(0, 5) : [];
     const recentHtml = recent.length
-      ? recent.map(r => {
+      ? recent.map((r, idx) => {
           const n = (Number(r.added) || 0) + (Number(r.staged) || 0);
           const ws = Array.isArray(r.words) && r.words.length ? (' — ' + escHtml(r.words.slice(0, 4).join(', '))) : '';
-          return '<div style="font-size:11px;color:#d4d4d8;padding:4px 0;border-top:1px solid #27272f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
-            '<b style="color:#86efac;">[' + escHtml(String(r.lang || '').toUpperCase()) + ']</b> +' + n + ws + '</div>';
+          const cardsHtml = Array.isArray(r.cards) && r.cards.length
+            ? r.cards.map(c =>
+                '<div style="margin-top:4px;padding:4px 6px;background:#1b1b22;border-radius:6px;">' +
+                  '<div><b style="color:#fbbf24;">' + escHtml(c.word) + '</b>' + (c.meaning_vi ? ' <span style="color:#86efac;">— ' + escHtml(c.meaning_vi) + '</span>' : '') + '</div>' +
+                  (c.sentence ? '<div style="font-size:10.5px;color:#a1a1aa;margin-top:2px;line-height:1.35;white-space:normal;">' + escHtml(c.sentence) + '</div>' : '') +
+                '</div>'
+              ).join('')
+            : '';
+          return '<details' + (idx === 0 ? ' open' : '') + ' style="font-size:11px;color:#d4d4d8;padding:4px 0;border-top:1px solid #27272f;">' +
+            '<summary style="cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+              '<b style="color:#86efac;">[' + escHtml(String(r.lang || '').toUpperCase()) + ']</b> +' + n + ws +
+            '</summary>' +
+            cardsHtml +
+          '</details>';
         }).join('')
       : '<div style="font-size:11px;color:#71717a;">Chưa có thẻ mới hôm nay.</div>';
 
@@ -319,7 +331,7 @@
   function toggleStatsPanel() {
     if (!statsPanel) {
       statsPanel = document.createElement('div');
-      statsPanel.style.cssText = 'position:fixed;right:14px;bottom:52px;z-index:2147483647;width:288px;max-width:calc(100vw - 28px);background:#141418;color:#fafafa;border:1px solid #27272f;border-radius:14px;padding:12px;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.6);display:none;';
+      statsPanel.style.cssText = 'position:fixed;right:14px;bottom:52px;z-index:2147483647;width:300px;max-width:calc(100vw - 28px);max-height:72vh;overflow-y:auto;background:#141418;color:#fafafa;border:1px solid #27272f;border-radius:14px;padding:12px;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.6);display:none;';
       if (document.body) document.body.appendChild(statsPanel);
     } else if (!statsPanel.isConnected && document.body) {
       document.body.appendChild(statsPanel);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@34">
+<meta name="vocab-ver" content="@35">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -540,6 +540,9 @@
       <button class="pill" data-lang="fr">FR</button>
       <button class="pill" data-lang="zh">中</button>
       <button class="pill" data-lang="en">EN</button>
+      <button class="pill" data-lang="ja">JA</button>
+      <button class="pill" data-lang="es">ES</button>
+      <button class="pill" data-lang="ko">KO</button>
     </div>
     <div class="top-prog" id="topProg" style="visibility:hidden;cursor:pointer;" title="Tạm dừng về chọn mức pin">
       <button class="back-btn" id="btnBackEntry" title="Tạm dừng (giữ tiến độ), về màn chọn mức pin / chế độ học">← Chế độ</button>
@@ -547,7 +550,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@34</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@35</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -584,7 +587,7 @@
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@34)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@35)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -594,38 +597,80 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@34" };
+  var VM = { APP_VERSION: "@35" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
       code: 'fr', badge: 'FR', cls: 'fr', tts: 'fr-FR', stt: 'fr-FR',
       levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], defaultLevel: 'A1', isSpaceLang: true,
-      fallbackDistractors: ['faites', 'pouvez', 'parler plus fort', 'ça sent bon', 'faire attention', 'au restaurant', 'trop chaud', 'la boulangerie']
+      fallbackDistractors: ['faites', 'pouvez', 'parler plus fort', 'ça sent bon', 'faire attention', 'au restaurant', 'trop chaud', 'la boulangerie'],
+      fallbackDistractorsByCat: {
+        verb: ['faire attention', 'prendre le temps', 'se rendre compte', 'mettre en place', 'tomber d’accord', 'avoir besoin de'],
+        adj: ['pratique', 'indispensable', 'compliqué', 'prévisible', 'efficace', 'raisonnable'],
+        frame: ['du coup', 'en fait', 'par contre', 'tout à fait', 'à vrai dire', 'quand même'],
+        noun: ['le trajet', 'le projet', 'la réunion', 'le budget', 'la solution', 'le résultat'],
+        slang: ['carrément', 'ouf', 'n’importe quoi', 'laisse tomber', 'c’est galère', 'sans souci']
+      }
     },
     zh: {
       code: 'zh', badge: '中', cls: 'zh', tts: 'zh-CN', stt: 'zh-CN',
       levels: ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6'], defaultLevel: 'HSK4', isSpaceLang: false,
-      fallbackDistractors: ['搞定', '拉满', '反差感', '总觉得', '直接', '送进', '流出', '太上头']
+      fallbackDistractors: ['搞定', '拉满', '反差感', '总觉得', '直接', '送进', '流出', '太上头'],
+      fallbackDistractorsByCat: {
+        verb: ['搞定', '拉满', '流出', '抓紧', '应付', '安排妥当'],
+        adj: ['靠谱', '迷离', '明显', '普通', '紧张', '尴尬'],
+        frame: ['总觉得', '难怪', '反正', '干脆', '说白了', '怪不得'],
+        noun: ['细节', '气氛', '节奏', '机会', '结果', '问题'],
+        slang: ['反差感', '太上头', '离谱', '给力', '真香', '内卷']
+      }
     },
     en: {
       code: 'en', badge: 'EN', cls: 'en', tts: 'en-US', stt: 'en-US',
       levels: ['B1', 'B2', 'C1', 'C2'], defaultLevel: 'B2', isSpaceLang: true,
-      fallbackDistractors: ['cost-prohibitive', 'on the flip side', 'boils down to', 'double-edged sword', "play devil's advocate", 'off the top of my head', 'counterproductive', 'hit a bottleneck']
+      fallbackDistractors: ['cost-prohibitive', 'on the flip side', 'boils down to', 'double-edged sword', "play devil's advocate", 'off the top of my head', 'counterproductive', 'hit a bottleneck'],
+      fallbackDistractorsByCat: {
+        verb: ['boils down to', 'follow through on', 'iron out', 'lean toward', 'rule out', 'zero in on'],
+        adj: ['cost-effective', 'counterproductive', 'time-consuming', 'straightforward', 'sustainable', 'feasible'],
+        frame: ['on the flip side', 'at the end of the day', 'for what it’s worth', 'to put it mildly', 'in the long run', 'by and large'],
+        noun: ['bottleneck', 'trade-off', 'milestone', 'consensus', 'threshold', 'constraint'],
+        slang: ['spot on', 'no-brainer', 'game changer', 'cut corners', 'call it a day', 'up in the air']
+      }
     },
     ja: {
       code: 'ja', badge: 'JA', cls: 'ja', tts: 'ja-JP', stt: 'ja-JP',
       levels: ['N5', 'N4', 'N3', 'N2', 'N1'], defaultLevel: 'N4', isSpaceLang: false,
-      fallbackDistractors: ['やってみる', '気になる', 'おかげで', 'わけにはいかない', 'つもり', 'ちょうど', 'やっぱり', 'なるほど']
+      fallbackDistractors: ['やってみる', '気になる', 'おかげで', 'わけにはいかない', 'つもり', 'ちょうど', 'やっぱり', 'なるほど'],
+      fallbackDistractorsByCat: {
+        verb: ['やってみる', '気になる', '思いつく', '間に合う', '慣れる', '見直す'],
+        adj: ['ちょうどいい', 'もったいない', 'ややこしい', '物足りない', '心強い', '頼もしい'],
+        frame: ['わけにはいかない', 'おかげで', 'やっぱり', 'とりあえず', 'せっかく', 'なるほど'],
+        noun: ['きっかけ', '予定', '工夫', '印象', '雰囲気', '条件'],
+        slang: ['やばい', 'マジで', '微妙', 'テンション上がる', 'ドンマイ', 'なるほど']
+      }
     },
     es: {
       code: 'es', badge: 'ES', cls: 'es', tts: 'es-ES', stt: 'es-ES',
       levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], defaultLevel: 'A2', isSpaceLang: true,
-      fallbackDistractors: ['darse cuenta', 'tener ganas', 'hacer falta', 'echar de menos', 'por si acaso', 'sin embargo', 'de repente', 'a menudo']
+      fallbackDistractors: ['darse cuenta', 'tener ganas', 'hacer falta', 'echar de menos', 'por si acaso', 'sin embargo', 'de repente', 'a menudo'],
+      fallbackDistractorsByCat: {
+        verb: ['darse cuenta', 'tener ganas', 'hacer falta', 'echar de menos', 'llevarse bien', 'ponerse de acuerdo'],
+        adj: ['imprescindible', 'razonable', 'complicado', 'disponible', 'eficaz', 'necesario'],
+        frame: ['por si acaso', 'sin embargo', 'de repente', 'a menudo', 'en realidad', 'al fin y al cabo'],
+        noun: ['el presupuesto', 'el resultado', 'la ventaja', 'el motivo', 'la costumbre', 'el detalle'],
+        slang: ['qué guay', 'ni idea', 'da igual', 'qué fuerte', 'vale la pena', 'a tope']
+      }
     },
     ko: {
       code: 'ko', badge: 'KO', cls: 'ko', tts: 'ko-KR', stt: 'ko-KR',
       levels: ['TOPIK1', 'TOPIK2', 'TOPIK3', 'TOPIK4', 'TOPIK5', 'TOPIK6'], defaultLevel: 'TOPIK2', isSpaceLang: true,
-      fallbackDistractors: ['눈치가 빠르다', '아/어 보다', '마련이다', '어쩔 수 없다', '덕분에', '괜찮아요', '물론이죠', '그렇군요']
+      fallbackDistractors: ['눈치가 빠르다', '아/어 보다', '마련이다', '어쩔 수 없다', '덕분에', '괜찮아요', '물론이죠', '그렇군요'],
+      fallbackDistractorsByCat: {
+        verb: ['알아보다', '해 보다', '마음에 들다', '신경 쓰다', '포기하다', '집중하다'],
+        adj: ['부담스럽다', '솔직하다', '자연스럽다', '복잡하다', '간단하다', '어색하다'],
+        frame: ['어쩔 수 없다', '덕분에', '마련이다', '오히려', '아무래도', '결국에는'],
+        noun: ['분위기', '상황', '기회', '경험', '결과', '습관'],
+        slang: ['눈치가 빠르다', '대박이다', '완전 꿀팁', '멘붕 오다', '현타 오다', '꿀잼이다']
+      }
     }
   };
 
@@ -1228,6 +1273,7 @@
     mcqChoices: [],
     mcqCardId: '',
     mcqTried: {},
+    mcqHintShown: false,
     fluencyLeft: 30,
     fluencyHit: false,
     autoTranslatingId: '',
@@ -1375,19 +1421,15 @@
     var host = document.getElementById('langPills');
     if (host) {
       var st = VM.state;
-      var has = {};
-      (st.cards || []).forEach(function (c) {
-        if (c && c.lang && String(c.status || 'LEARNING') !== 'FLAGGED') has[String(c.lang).toLowerCase()] = true;
-      });
       var list = [
         { k: 'all', lbl: 'Tất cả' },
         { k: 'fr', lbl: 'FR' },
         { k: 'zh', lbl: '中' },
-        { k: 'en', lbl: 'EN' }
+        { k: 'en', lbl: 'EN' },
+        { k: 'ja', lbl: 'JA' },
+        { k: 'es', lbl: 'ES' },
+        { k: 'ko', lbl: 'KO' }
       ];
-      [{ k: 'ja', lbl: 'JA' }, { k: 'es', lbl: 'ES' }, { k: 'ko', lbl: 'KO' }].forEach(function (it) {
-        if (has[it.k] || st.lang === it.k) list.push(it);
-      });
       host.innerHTML = list.map(function (it) {
         return '<button class="pill' + (st.lang === it.k ? ' active' : '') + '" data-lang="' + it.k + '">' + it.lbl + '</button>';
       }).join('');
@@ -1459,6 +1501,7 @@
     st.mcqChoices = [];
     st.mcqCardId = '';
     st.mcqTried = {};
+    st.mcqHintShown = false;
     st.mcqWrongWords = [];
     st.cardMisses = 0;
     st.drillPicked = '';
@@ -2818,6 +2861,23 @@
   };
 
   /* === exercises/registry.js === */
+  function matchBlankCase(text, card) {
+    var s = String(text || '').trim();
+    if (!s) return s;
+    var lang = String(card.lang || '').toLowerCase();
+    if (lang !== 'fr' && lang !== 'en' && lang !== 'es') return s;
+    var sent = String(card.sentence || '');
+    var target = String(card.word || '');
+    var idx = sent.toLowerCase().indexOf(target.toLowerCase());
+    var atStart = idx <= 0 || /[.!?¿¡]\s*$/.test(sent.slice(0, idx));
+    if (atStart) return s.charAt(0).toUpperCase() + s.slice(1);
+    if (target && target.charAt(0) === target.charAt(0).toLowerCase()) {
+      if (lang === 'en' && /^I(\b|')/.test(s)) return s;
+      return s.charAt(0).toLowerCase() + s.slice(1);
+    }
+    return s;
+  }
+
   function buildMcqChoices(card) {
     var st = VM.state;
     if (st.mcqCardId === card.id && Array.isArray(st.mcqChoices) && st.mcqChoices.length >= 2) {
@@ -2825,30 +2885,73 @@
     }
     var target = String(card.word || '').trim();
     var targetLow = target.toLowerCase();
-    var pool = [];
+    var cardCat = String(card.cat || '').toLowerCase();
+    var meta = VM.getLang(card.lang);
+    var isSpace = meta.isSpaceLang;
+    var tWords = target.split(/\s+/).filter(Boolean).length;
+    var tTail = targetLow.length >= 5 ? targetLow.slice(-3) : '';
     var seen = {};
     seen[targetLow] = true;
+    var picked = [];
 
-    st.cards.forEach(function (c) {
-      if (c.lang !== card.lang || !c.word) return;
-      var w = String(c.word).trim();
-      var wl = w.toLowerCase();
-      if (!seen[wl] && w.length <= 36) {
-        seen[wl] = true;
-        pool.push(w);
-      }
-    });
-    var fallbacks = VM.getLang(card.lang).fallbackDistractors || [];
-    fallbacks.forEach(function (w) {
-      var wl = String(w).toLowerCase();
-      if (!seen[wl]) {
-        seen[wl] = true;
-        pool.push(w);
-      }
-    });
+    function tryAdd(raw, useCase) {
+      var w = String(raw || '').trim();
+      if (!w || w.length > 44) return false;
+      var out = useCase ? matchBlankCase(w, card) : w;
+      var wl = out.toLowerCase();
+      if (seen[wl]) return false;
+      seen[wl] = true;
+      picked.push(out);
+      return true;
+    }
 
-    pool.sort(function () { return Math.random() - 0.5; });
-    var choices = [target].concat(pool.slice(0, 3)).sort(function () { return Math.random() - 0.5; });
+    // Tier 1: context-matched distractors generated by AI inside grammar.traps
+    if (card.grammar && Array.isArray(card.grammar.traps)) {
+      card.grammar.traps.forEach(function (t) {
+        if (picked.length < 3) tryAdd(t, true);
+      });
+    }
+
+    // Tier 2: competitive cards from user's own deck (same lang + same cat + similar shape)
+    if (picked.length < 3) {
+      var scored = [];
+      (st.cards || []).forEach(function (c) {
+        if (!c || c.lang !== card.lang || !c.word) return;
+        var w = String(c.word).trim();
+        var wl = w.toLowerCase();
+        if (seen[wl] || w.length > 44) return;
+        var cCat = String(c.cat || '').toLowerCase();
+        var score = 0;
+        if (cardCat && cCat) score += (cCat === cardCat ? 100 : -40);
+        else if (!cardCat && !cCat) score += 50;
+        var wWords = w.split(/\s+/).filter(Boolean).length;
+        if (isSpace ? wWords === tWords : Math.abs(w.length - target.length) <= 1) score += 30;
+        if (Math.abs(w.length - target.length) <= 4) score += 20;
+        if (tTail && wl.length >= 5 && wl.slice(-3) === tTail) score += 25;
+        if (score >= 50) scored.push({ w: w, score: score });
+      });
+      scored.sort(function (a, b) { return b.score - a.score; });
+      var top = scored.slice(0, 6).sort(function () { return Math.random() - 0.5; });
+      top.forEach(function (it) {
+        if (picked.length < 3) tryAdd(it.w, true);
+      });
+    }
+
+    // Tier 3: category-matched curated distractors, then generic language fallbacks
+    if (picked.length < 3) {
+      var byCat = (meta.fallbackDistractorsByCat && cardCat && meta.fallbackDistractorsByCat[cardCat]) || [];
+      byCat.slice().sort(function () { return Math.random() - 0.5; }).forEach(function (w) {
+        if (picked.length < 3) tryAdd(w, true);
+      });
+    }
+    if (picked.length < 3) {
+      var fallbacks = (meta.fallbackDistractors || []).slice().sort(function () { return Math.random() - 0.5; });
+      fallbacks.forEach(function (w) {
+        if (picked.length < 3) tryAdd(w, true);
+      });
+    }
+
+    var choices = [target].concat(picked.slice(0, 3)).sort(function () { return Math.random() - 0.5; });
     st.mcqCardId = card.id;
     st.mcqChoices = choices;
     st.mcqTried = {};
@@ -2918,12 +3021,15 @@
         var choices = buildMcqChoices(card);
         var tried = VM.state.mcqTried || {};
         return '<div class="scaffold-box">' + scaf + '</div>' +
+          '<div class="recall-box" style="margin:6px 0 8px;"><input class="recall-in" id="mcqRecallIn" placeholder="🧠 Nhớ ra thì gõ luôn (Enter), hoặc suy luận chọn 1 đáp án..." autocomplete="off"></div>' +
           '<div class="mcq-grid">' + choices.map(function (opt, idx) {
             var stCls = tried[idx] === 'wrong' ? ' wrong' : tried[idx] === 'right' ? ' right' : '';
             return '<button class="mcq-opt' + stCls + '" data-mcq="' + idx + '">' + VM.esc(opt) + '</button>';
           }).join('') + '</div>';
       },
       bind: function (main, card) {
+        var mri = document.getElementById('mcqRecallIn');
+        if (mri) mri.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); VM.checkInputAndFlip(card, mri.value, false); } };
         var choices = VM.state.mcqChoices || [];
         main.querySelectorAll('[data-mcq]').forEach(function (b) {
           b.onclick = function () {
@@ -3549,7 +3655,11 @@
           }).join('') + '</div>'
         : '';
 
-      var showTargetChip = card.meaning_vi && card.sentence_vi && card.meaning_vi.trim() !== card.sentence_vi.trim();
+      var hideMcqSpoil = activeExId === 'cloze_mcq' && !st.mcqHintShown;
+      var showTargetChip = !hideMcqSpoil && card.meaning_vi && card.sentence_vi && card.meaning_vi.trim() !== card.sentence_vi.trim();
+      var promptBlockHtml = hideMcqSpoil
+        ? '<div class="vi-prompt" style="font-size:13.5px;color:var(--muted);font-weight:700;">📖 Đọc câu và suy luận từ phù hợp <button class="mini-btn" id="btnMcqHint" style="margin-left:6px;">💡 Gợi ý nghĩa</button></div>'
+        : '<div class="vi-prompt">' + VM.esc(card.sentence_vi || card.meaning_vi || card.sentence) + '</div>';
       main.innerHTML = '<div class="stage"><div class="flashcard">' +
         '<div class="card-head">' +
           '<span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + langBadge + ' ' + catBadge + ' <span class="pill-tag ' + (st.cushionActive ? 'cushion' : '') + '">' + stageLabel + '</span> <button class="lvl-badge" id="btnCardLevel">' + VM.esc(curLevel) + ' ▾</button></span>' +
@@ -3561,10 +3671,13 @@
         levelPickerHtml +
         modePickerHtml +
         (showTargetChip && activeExId !== 'fluency_en' ? '<div style="text-align:center;"><span class="target-chip">Từ cần nói: ' + VM.esc(card.meaning_vi) + '</span></div>' : '') +
-        '<div class="vi-prompt">' + VM.esc(card.sentence_vi || card.meaning_vi || card.sentence) + '</div>' +
+        promptBlockHtml +
         exImpl.render(card, stage) +
         cardFootHtml +
       '</div></div>';
+
+      var bmh = document.getElementById('btnMcqHint');
+      if (bmh) bmh.onclick = function () { st.mcqHintShown = true; if (VM.noteMiss) VM.noteMiss(); VM.render(); };
 
       var bd = document.getElementById('btnDrop');
       if (bd) bd.onclick = function () { st.forceStage1 = true; VM.render(); };
@@ -4104,10 +4217,10 @@
     };
     var fr = statsFor('fr'), zh = statsFor('zh'), en = statsFor('en');
     var extraStats = [
-      { code: 'ja', lbl: 'JA', s: statsFor('ja') },
-      { code: 'es', lbl: 'ES', s: statsFor('es') },
-      { code: 'ko', lbl: 'KO', s: statsFor('ko') }
-    ].filter(function (x) { return x.s.all > 0; });
+      { code: 'ja', lbl: 'JA (' + (st.settings.ja_level || 'N4') + ')', s: statsFor('ja') },
+      { code: 'es', lbl: 'ES (' + (st.settings.es_level || 'A2') + ')', s: statsFor('es') },
+      { code: 'ko', lbl: 'KO (' + (st.settings.ko_level || 'TOPIK2') + ')', s: statsFor('ko') }
+    ];
     var extraRoadHtml = extraStats.map(function (x) {
       return '<div style="margin-top:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;"><span>' + x.lbl + '</span><span>' + x.s.done + '/' + x.s.all + ' (' + x.s.pct + '%)</span></div>' +
         '<div class="prog-track"><div class="prog-bar-fill" style="width:' + x.s.pct + '%;"></div></div></div>';
@@ -4152,7 +4265,7 @@
           : '') +
       '</div>' +
       '<div class="box">' +
-        '<button class="explain-toggle" id="btnToggleRoadLvl">🗺️ Lộ trình Thẻ từ vựng (FR/中/EN) ' + (st.roadmapOpen ? '▲' : '▼') + '</button>' +
+        '<button class="explain-toggle" id="btnToggleRoadLvl">🗺️ Lộ trình Thẻ từ vựng (6 ngôn ngữ) ' + (st.roadmapOpen ? '▲' : '▼') + '</button>' +
         (st.roadmapOpen
           ? '<div style="margin-top:10px;">' +
               '<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;"><span>FR (' + VM.esc(frL) + ')</span><span>' + fr.done + '/' + fr.all + ' (' + fr.pct + '%)</span></div>' +
