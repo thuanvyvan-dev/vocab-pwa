@@ -110,8 +110,11 @@
     return m ? m[1] : '';
   }
 
-  function fetchUi() {
-    return fetch(cfg.exec + '?p=ui&_t=' + Date.now(), { cache: 'no-store' })
+  // UI is served statically next to this shell (vocab/ui.html, published from apps-script/Index.html):
+  // faster than Apps Script and deployable without clasp. Data still goes through the /exec RPC.
+  // Falls back to /exec?p=ui if the static copy is missing.
+  function getText_(url) {
+    return fetch(url, { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
@@ -121,6 +124,32 @@
         return t;
       });
   }
+  function fetchUi() {
+    return getText_('ui.html?_t=' + Date.now()).catch(function () {
+      return getText_(cfg.exec + '?p=ui&_t=' + Date.now());
+    });
+  }
+
+  // Static JSON data next to the shell (e.g. hsk4.v1.json), cached by the service worker.
+  window.VOCAB_STATIC_JSON = function (name) {
+    if (!/^[\w.-]+\.json$/.test(String(name))) return Promise.reject(new Error('bad name'));
+    return fetch(name).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  };
+
+  // Offline pinyin dictionary for the UI (instant pinyin): fetched once, cached by the service worker.
+  var zhDictP = null;
+  window.VOCAB_ZH_DICT = function () {
+    if (!zhDictP) {
+      zhDictP = fetch('zh-dict.v1.json').then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).catch(function (e) { zhDictP = null; throw e; });
+    }
+    return zhDictP;
+  };
 
   function start() {
     var hasCaches = 'caches' in window;
