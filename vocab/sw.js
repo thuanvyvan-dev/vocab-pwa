@@ -9,7 +9,7 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 // ui.html: not handled here (the shell keeps its own cache 'vocab-ui-v1' and shows "Có bản mới").
-// Versioned data (zh-dict.v1.json, hsk4.v1.json): cache-first. Shell assets: stale-while-revalidate (instant start).
+// Versioned data (zh-dict.v2.json, hsk4.v1.json): cache-first, so new content needs a new file name. Shell assets: stale-while-revalidate (instant start).
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;

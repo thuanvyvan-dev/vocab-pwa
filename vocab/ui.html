@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@30.1-pwa">
+<meta name="vocab-ver" content="@31">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -36,6 +36,8 @@
   .pill.active { background: var(--accent); color: #09090b; }
 
   .top-prog { flex: 1; display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .back-btn { flex: none; border: 1px solid var(--line, #2a2a33); background: #18181b; color: #e4e4e7; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .back-btn:hover { border-color: #f59e0b; color: #fbbf24; }
   .prog-bar { flex: 1; height: 6px; background: var(--card2); border-radius: 999px; overflow: hidden; }
   .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .25s; }
   .prog-txt { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
@@ -188,6 +190,7 @@
   .lookup-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .lookup-w { font-size: 16px; font-weight: 900; color: #7dd3fc; }
   .lookup-mean { font-size: 14px; font-weight: 800; color: #86efac; }
+  .lookup-wait { font-size: 12px; color: var(--muted); }
   .lookup-ctx { font-size: 12px; color: #fde68a; background: rgba(245,158,11,.1); padding: 4px 8px; border-radius: 8px; }
   .lookup-pos { font-size: 12px; color: #d4d4d8; line-height: 1.45; }
   .lookup-pos b { color: #c084fc; font-weight: 800; }
@@ -515,6 +518,9 @@
   .py-grid .py-opt { font-size: 18px; font-weight: 800; letter-spacing: .5px; }
   .py-compare { margin-top: 6px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
   .zh-extra { display: flex; flex-direction: column; gap: 10px; }
+  .speech-why { margin-top: 6px; font-size: 12px; color: #fca5a5; font-weight: 700; }
+  .hsk-chip { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; color: #fbbf24; border: 1px solid #92400e; background: #1c1917; vertical-align: middle; }
+  .server-old { margin: 0 0 10px; padding: 8px 10px; border: 1px solid #92400e; background: #1c1917; color: #fbbf24; border-radius: 10px; font-size: 12px; font-weight: 700; }
 
 </style>
 </head>
@@ -530,11 +536,12 @@
       <button class="pill" data-lang="en">EN</button>
     </div>
     <div class="top-prog" id="topProg" style="visibility:hidden;cursor:pointer;" title="Tạm dừng về chọn mức pin">
+      <button class="back-btn" id="btnBackEntry" title="Tạm dừng (giữ tiến độ), về màn chọn mức pin / chế độ học">← Chế độ</button>
       <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@30.1-pwa</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@31</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -571,7 +578,7 @@
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@30.1-pwa)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@31)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -581,7 +588,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@30.1-pwa" };
+  var VM = { APP_VERSION: "@31" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -601,6 +608,26 @@
     }
   };
 
+  // Language of a drill from its own text (question / answer / traps), not from the label it was sent with:
+  // the "Tự đề 15 câu ZH" refill once got French drills from the AI and they were stored as zh.
+  // Same rule in frontend/config/languages.js (VM.drillLangOf), apps-script/Code.gs (drillLangOf_), worker/ai-enricher.js.
+  // Guard: tests/drill-lang.test.js.
+  VM.drillLangOf = function (d, declared) {
+    var t = [d && d.question, d && d.answer, d && d.traps_json, d && d.passage].map(function (x) {
+      return typeof x === 'string' ? x : (x == null ? '' : JSON.stringify(x));
+    }).join(' ');
+    var dec = String(declared || (d && d.lang) || 'fr').trim().toLowerCase();
+    if (/[㐀-鿿]/.test(t) || /[āǎēěīǐōǒūǔǖǘǚǜ]/.test(t)) return 'zh';
+    if (dec !== 'zh') return dec === 'en' ? 'en' : 'fr';
+    if (/[àâçéèêëîïôûœ]/i.test(t) || /(^|[^a-z])(le|la|les|des|du|est|que|qui|pas|vous|nous|je|tu|il|elle|on|une)([^a-z]|$)|-t-/i.test(t)) return 'fr';
+    return /[a-z]/i.test(t) ? 'en' : 'zh';
+  };
+  // Fix the lang of loaded drills in place (data already in the Sheet included).
+  VM.fixDrillLangs = function (list) {
+    (list || []).forEach(function (d) { if (d) d.lang = VM.drillLangOf(d); });
+    return list || [];
+  };
+
   VM.getLang = function (lang) {
     var k = String(lang || 'zh').toLowerCase();
     return VM.LANGS[k] || VM.LANGS.zh;
@@ -618,40 +645,38 @@
     return (VM.zh && VM.zh.dict && VM.rubyOn && VM.rubyOn()) ? VM.zhRubyHtml(seg) : VM.esc(seg);
   }
 
-  VM.tokenizeTappable = function (text, lang, activeWord) {
+  // Text split into [{ t, tap }] in order. Shared by the renderer and the lookup prefetch (core/lookup.js),
+  // so the words fetched in the background are exactly the words a user can tap.
+  VM.tapTokens = function (text, lang) {
     var s = String(text || '');
-    if (!s) return '';
-    var act = String(activeWord || '').toLowerCase();
-    var meta = VM.getLang(lang);
-    if (meta.isSpaceLang) {
-      return s.split(/([a-zA-ZÀ-ÿœæŒÆ'-]+)/).map(function (part) {
-        if (!/^[a-zA-ZÀ-ÿœæŒÆ'-]+$/.test(part)) return VM.esc(part);
-        if (part.length < 2 && !/^(a|y|à|ô|I)$/i.test(part)) return VM.esc(part);
-        var cls = 'tap-w' + (act && part.toLowerCase() === act ? ' active' : '');
-        return '<span class="' + cls + '" data-tok="' + VM.esc(part) + '">' + VM.esc(part) + '</span>';
-      }).join('');
+    if (!s) return [];
+    if (VM.getLang(lang).isSpaceLang) {
+      return s.split(/([a-zA-ZÀ-ÿœæŒÆ'-]+)/).filter(Boolean).map(function (part) {
+        var isWord = /^[a-zA-ZÀ-ÿœæŒÆ'-]+$/.test(part) && (part.length >= 2 || /^(a|y|à|ô|I)$/i.test(part));
+        return { t: part, tap: isWord };
+      });
     }
     try {
       if (typeof Intl !== 'undefined' && Intl.Segmenter) {
         var seg = new Intl.Segmenter('zh-CN', { granularity: 'word' });
-        var out = '';
-        for (var p of seg.segment(s)) {
-          if (/[\u4e00-\u9fff]/.test(p.segment)) {
-            var clsZ = 'tap-w' + (act && p.segment === activeWord ? ' active' : '');
-            out += '<span class="' + clsZ + '" data-tok="' + VM.esc(p.segment) + '">' + zhInner(p.segment) + '</span>';
-          } else {
-            out += VM.esc(p.segment);
-          }
-        }
+        var out = [];
+        for (var p of seg.segment(s)) out.push({ t: p.segment, tap: /[一-鿿]/.test(p.segment) });
         return out;
       }
     } catch (_) {}
-    return s.split(/([\u4e00-\u9fff]+)/).map(function (part) {
-      if (/^[\u4e00-\u9fff]+$/.test(part)) {
-        var clsF = 'tap-w' + (act && part === activeWord ? ' active' : '');
-        return '<span class="' + clsF + '" data-tok="' + VM.esc(part) + '">' + zhInner(part) + '</span>';
-      }
-      return VM.esc(part);
+    return s.split(/([一-鿿]+)/).filter(Boolean).map(function (part) {
+      return { t: part, tap: /^[一-鿿]+$/.test(part) };
+    });
+  };
+
+  VM.tokenizeTappable = function (text, lang, activeWord) {
+    var act = String(activeWord || '');
+    var isSpace = VM.getLang(lang).isSpaceLang;
+    return VM.tapTokens(text, lang).map(function (tk) {
+      if (!tk.tap) return VM.esc(tk.t);
+      var on = Boolean(act) && (isSpace ? tk.t.toLowerCase() === act.toLowerCase() : tk.t === act);
+      return '<span class="tap-w' + (on ? ' active' : '') + '" data-tok="' + VM.esc(tk.t) + '">' +
+        (isSpace ? VM.esc(tk.t) : zhInner(tk.t)) + '</span>';
     }).join('');
   };
 
@@ -669,6 +694,74 @@
     { inf: 'manger', mean: 'ăn', pro: 'nous', ans: 'mangeons', sent: 'Nous ___ ensemble.', traps: ['mangeons','mangons','mangez','mangent'], note: 'Đuôi -ger giữ chữ e trước -ons.' },
     { inf: 'finir', mean: 'kết thúc', pro: 'ils', ans: 'finissent', sent: 'Ils ___ à 17 heures.', traps: ['finissent','finent','finissons','finit'], note: 'Nhóm 2 (-ir) thêm -iss- ở số nhiều.' }
   ];
+
+  /* === config/fr-core.js === */
+  // Core French words whose one-word machine translation is wrong or useless ("on" -> "trên", "en" -> "trong",
+  // "a" -> "một"...): pronouns, articles, contractions, negation, question words, the most used verb forms.
+  // These meanings win over the server lookup (VM.coreMeaning in core/lookup.js); a user's own card still wins.
+  // Guard: tests/speech-score.test.js ("on" must never come back as "trên").
+  VM.FR_CORE = {
+    'on': 'người ta / chúng ta (đại từ chủ ngữ chung; văn nói "on" = nous)',
+    'je': 'tôi', "j'": 'tôi (je trước nguyên âm)', 'tu': 'bạn, cậu (thân mật)',
+    'il': 'anh ấy, nó (giống đực); "il" giả trong il faut, il y a', 'elle': 'cô ấy, nó (giống cái)',
+    'nous': 'chúng tôi, chúng ta', 'vous': 'các bạn; ông/bà/anh/chị (lịch sự)',
+    'ils': 'họ, chúng nó (nam hoặc hỗn hợp)', 'elles': 'họ (toàn nữ)',
+    'me': 'tôi, cho tôi (tân ngữ)', "m'": 'tôi, cho tôi (me trước nguyên âm)', 'te': 'bạn, cho bạn (tân ngữ)', "t'": 'bạn, cho bạn (te trước nguyên âm)',
+    'se': 'tự mình, nhau (đại từ phản thân)', "s'": 'tự mình (se trước nguyên âm) / nếu (s\'il = nếu nó)',
+    'lui': 'cho anh ấy / cô ấy; anh ấy (nhấn mạnh)', 'leur': 'cho họ; của họ', 'leurs': 'của họ (số nhiều)',
+    'moi': 'tôi (nhấn mạnh: moi aussi = tôi cũng vậy)', 'toi': 'bạn (nhấn mạnh)', 'soi': 'bản thân mình', 'eux': 'họ (nhấn mạnh)',
+    'y': 'ở đó; vào việc đó (thay cho à + …; il y a = có)', 'en': 'trong, bằng, vào (giới từ); về nó, một ít (đại từ thay cho de + …)',
+    'le': 'mạo từ xác định giống đực (không dịch); nó, anh ấy (tân ngữ)', 'la': 'mạo từ xác định giống cái (không dịch); nó, cô ấy (tân ngữ)',
+    'les': 'mạo từ xác định số nhiều (không dịch); họ, chúng (tân ngữ)', "l'": 'mạo từ / đại từ le, la trước nguyên âm',
+    'un': 'một (giống đực)', 'une': 'một (giống cái)', 'des': 'những, vài (mạo từ số nhiều); của các (de + les)',
+    'du': 'một ít (mạo từ bộ phận); của (de + le)', 'de': 'của; từ; về', "d'": 'của, từ (de trước nguyên âm)',
+    'à': 'ở, tại; đến; lúc', 'au': 'ở, đến (à + le)', 'aux': 'ở, đến (à + les)',
+    'ce': 'này, đó (giống đực); điều đó (ce que = cái mà)', 'cet': 'này (giống đực trước nguyên âm)', 'cette': 'này, đó (giống cái)',
+    'ces': 'những … này / đó', "c'": 'đó, điều đó (c\'est = đó là)', 'ça': 'cái đó, điều đó (văn nói)', 'cela': 'điều đó', 'ceci': 'cái này',
+    'mon': 'của tôi (giống đực)', 'ma': 'của tôi (giống cái)', 'mes': 'của tôi (số nhiều)',
+    'ton': 'của bạn (giống đực)', 'ta': 'của bạn (giống cái)', 'tes': 'của bạn (số nhiều)',
+    'son': 'của anh ấy / cô ấy (danh từ giống đực)', 'sa': 'của anh ấy / cô ấy (danh từ giống cái)', 'ses': 'của anh ấy / cô ấy (số nhiều)',
+    'notre': 'của chúng tôi', 'nos': 'của chúng tôi (số nhiều)', 'votre': 'của bạn (lịch sự) / của các bạn', 'vos': 'của bạn / các bạn (số nhiều)',
+    'qui': 'ai; người/cái mà (đại từ quan hệ chủ ngữ)', 'que': 'rằng; cái mà; gì', "qu'": 'rằng, mà (que trước nguyên âm)',
+    'quoi': 'cái gì', 'où': 'ở đâu; nơi mà', 'quand': 'khi nào; khi', 'comment': 'như thế nào', 'pourquoi': 'tại sao',
+    'combien': 'bao nhiêu', 'quel': 'nào, gì (giống đực)', 'quelle': 'nào, gì (giống cái)', 'quels': 'nào, gì (số nhiều)', 'quelles': 'nào, gì (số nhiều, cái)',
+    'dont': 'mà (thay cho de + …: la fille dont je parle = cô gái mà tôi nói tới)',
+    'et': 'và', 'ou': 'hoặc', 'mais': 'nhưng', 'donc': 'vì vậy, vậy thì', 'car': 'bởi vì', 'si': 'nếu; có chứ (cãi lại câu phủ định); rất',
+    'comme': 'như; vì', 'parce': 'vì (parce que = bởi vì)', 'puis': 'rồi, sau đó', 'alors': 'vậy thì; lúc đó',
+    'ne': 'không (phủ định, đi với pas / plus / jamais)', "n'": 'không (ne trước nguyên âm)', 'pas': 'không (ne … pas); bước chân',
+    'plus': 'hơn; nữa (ne … plus = không còn nữa)', 'jamais': 'không bao giờ', 'rien': 'không gì cả', 'personne': 'không ai; người',
+    'non': 'không', 'oui': 'vâng, có', 'très': 'rất', 'trop': 'quá', 'bien': 'tốt, giỏi; rõ; rất', 'beaucoup': 'nhiều; rất',
+    'peu': 'ít', 'aussi': 'cũng', 'encore': 'vẫn còn; lại; nữa', 'déjà': 'đã, rồi', 'toujours': 'luôn luôn; vẫn', 'souvent': 'thường xuyên',
+    'ici': 'ở đây', 'là': 'ở đó; đây', 'voici': 'đây là', 'voilà': 'đó là, đấy', 'maintenant': 'bây giờ',
+    "aujourd'hui": 'hôm nay', 'demain': 'ngày mai', 'hier': 'hôm qua',
+    'dans': 'trong', 'sur': 'trên; về', 'sous': 'dưới', 'avec': 'với', 'sans': 'không có', 'pour': 'để; cho', 'par': 'bởi; qua; mỗi',
+    'chez': 'ở nhà (ai), ở chỗ (ai)', 'entre': 'giữa', 'vers': 'về phía; khoảng (giờ)', 'avant': 'trước', 'après': 'sau',
+    'pendant': 'trong suốt', 'depuis': 'từ, kể từ', 'tout': 'tất cả; mọi; hoàn toàn', 'tous': 'tất cả (số nhiều)', 'toute': 'cả, toàn bộ (giống cái)',
+    'toutes': 'tất cả (số nhiều, cái)', 'autre': 'khác', 'même': 'cùng, giống; thậm chí; chính (moi-même = chính tôi)', 'chaque': 'mỗi',
+    'quelque': 'nào đó', 'quelques': 'vài',
+    'être': 'là, thì; ở', 'suis': '(je) là; ở', 'es': '(tu) là; ở', 'est': 'là, thì; ở (il / elle / on)', 'sommes': '(nous) là; ở',
+    'êtes': '(vous) là; ở', 'sont': '(ils / elles) là; ở', 'été': 'đã là (phân từ của être); mùa hè',
+    'avoir': 'có', 'ai': '(j\') có; trợ động từ quá khứ (j\'ai mangé = tôi đã ăn)', 'as': '(tu) có', 'a': 'có (il / elle / on); trợ động từ quá khứ',
+    'avons': '(nous) có', 'avez': '(vous) có', 'ont': '(ils / elles) có',
+    'aller': 'đi', 'vais': '(je) đi; sẽ (je vais + V = tôi sắp)', 'vas': '(tu) đi; sẽ', 'va': 'đi; sẽ (il / elle / on)', 'allons': '(nous) đi; nào, ta đi',
+    'allez': '(vous) đi; nào!', 'vont': '(ils / elles) đi; sẽ',
+    'faire': 'làm', 'fais': '(je / tu) làm', 'fait': 'làm (il / elle / on); đã làm', 'faisons': '(nous) làm', 'faites': '(vous) làm', 'font': '(ils / elles) làm',
+    'pouvoir': 'có thể', 'peux': '(je / tu) có thể', 'peut': 'có thể (il / elle / on)', 'pouvons': '(nous) có thể', 'pouvez': '(vous) có thể',
+    'peuvent': '(ils / elles) có thể', 'vouloir': 'muốn', 'veux': '(je / tu) muốn', 'veut': 'muốn (il / elle / on)', 'voulez': '(vous) muốn',
+    'voudrais': '(je) muốn (lịch sự: tôi muốn …)', 'devoir': 'phải', 'dois': '(je / tu) phải', 'doit': 'phải (il / elle / on)', 'devez': '(vous) phải',
+    'faut': 'cần, phải (il faut + V = cần phải …)', 'savoir': 'biết', 'sais': '(je / tu) biết', 'sait': 'biết (il / elle / on)',
+    'venir': 'đến', 'viens': '(je / tu) đến', 'vient': 'đến (il / elle / on)', 'prendre': 'lấy; dùng; đi (xe)', 'prends': '(je / tu) lấy; dùng',
+    'prend': 'lấy; dùng (il / elle / on)', 'dire': 'nói', 'dit': 'nói (il / elle / on); đã nói', 'voir': 'nhìn thấy', 'vois': '(je / tu) thấy',
+    'mettre': 'đặt; mặc', 'entendre': 'nghe thấy', 'parler': 'nói', 'manger': 'ăn', 'boire': 'uống',
+    'merci': 'cảm ơn', 'bonjour': 'xin chào', 'salut': 'chào (thân mật)'
+  };
+
+  // Pinned meaning for a word in `lang`, or '' (only French for now).
+  VM.coreMeaning = function (lang, word) {
+    if (String(lang || '').toLowerCase() !== 'fr') return '';
+    var w = String(word || '').trim().toLowerCase().replace(/’/g, "'");
+    return Object.prototype.hasOwnProperty.call(VM.FR_CORE, w) ? VM.FR_CORE[w] : '';
+  };
 
   /* === config/conjugation-engine.js === */
   VM.FR_VERB_BANK = [
@@ -1160,7 +1253,7 @@
       var raw = JSON.parse(localStorage.getItem(LS_DATA) || 'null');
       if (raw && Array.isArray(raw.cards)) {
         VM.state.cards = raw.cards;
-        if (Array.isArray(raw.drills)) VM.state.drills = raw.drills;
+        if (Array.isArray(raw.drills)) VM.state.drills = VM.fixDrillLangs(raw.drills);
         if (raw.settings) VM.state.settings = Object.assign(VM.state.settings, raw.settings);
         if (raw.dailyCounts) VM.state.dailyCounts = raw.dailyCounts;
         return true;
@@ -1561,6 +1654,102 @@
     VM.render();
   };
 
+  /* === core/speech-score.js === */
+  // Strict grading of what the speech recogniser heard against the target sentence (12/2026).
+  // Before: "heard text is a substring of the sentence" counted as correct, so saying one word passed.
+  // Now: words (FR/EN) or characters (ZH) are aligned in order (LCS); every target word must be heard,
+  // at most one extra word, and a transcript in the wrong script (Chinese while practising French) is rejected.
+  // ZH: a different character with the same pinyin + tone counts (the recogniser picks a homophone; the sound
+  // was right). Guard: tests/speech-score.test.js.
+
+  function hanOnly(s) { return String(s || '').replace(/[^㐀-鿿]/g, ''); }
+
+  // Transcript in a script that cannot be the target language.
+  VM.wrongScript = function (heard, lang) {
+    var h = String(heard || '');
+    if (!h.trim()) return false;
+    if (VM.getLang(lang).isSpaceLang) return /[㐀-鿿぀-ヿ가-힯]/.test(h);
+    return !hanOnly(h) && /[a-zA-Z]/.test(h);
+  };
+
+  // Longest common subsequence of a / b with eq(x, y); returns flags of which a[i] were matched.
+  function lcsHits(a, b, eq) {
+    var n = a.length, m = b.length, i, j;
+    var dp = [];
+    for (i = 0; i <= n; i++) { dp.push(new Array(m + 1).fill(0)); }
+    for (i = n - 1; i >= 0; i--) {
+      for (j = m - 1; j >= 0; j--) {
+        dp[i][j] = eq(a[i], b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    var hits = new Array(n).fill(false);
+    i = 0; j = 0;
+    while (i < n && j < m) {
+      if (eq(a[i], b[j])) { hits[i] = true; i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+      else j++;
+    }
+    return { hits: hits, len: dp[0][0] };
+  }
+
+  // { ok, wrongScript, hit, total, extra, pct, marks: [{ t, hit, gap }] } — marks are the target's own tokens
+  // (with accents/punctuation) for display; gap = punctuation/space not graded.
+  VM.scoreSpeech = function (heard, target, lang) {
+    var meta = VM.getLang(lang);
+    var out = { ok: false, wrongScript: VM.wrongScript(heard, lang), hit: 0, total: 0, extra: 0, pct: 0, marks: [] };
+    var tgt = String(target || '');
+    if (meta.isSpaceLang) {
+      var parts = tgt.split(/(\s+)/).filter(function (p) { return p !== ''; });
+      var graded = [];
+      parts.forEach(function (p) {
+        var n = VM.normText(p);
+        if (!n) { out.marks.push({ t: p, gap: true }); return; }
+        out.marks.push({ t: p, hit: false, n: n });
+        graded.push(out.marks.length - 1);
+      });
+      var heardToks = VM.normText(heard).split(' ').filter(Boolean);
+      var r = lcsHits(graded.map(function (k) { return out.marks[k].n; }), heardToks, function (x, y) { return x === y; });
+      graded.forEach(function (k, i) { out.marks[k].hit = r.hits[i]; });
+      out.total = graded.length;
+      out.hit = r.len;
+      out.extra = Math.max(0, heardToks.length - r.len);
+    } else {
+      var chars = Array.from(tgt);
+      var tHan = [];
+      chars.forEach(function (ch) {
+        if (/[㐀-鿿]/.test(ch)) { out.marks.push({ t: ch, hit: false }); tHan.push(out.marks.length - 1); }
+        else out.marks.push({ t: ch, gap: true });
+      });
+      var hChars = Array.from(hanOnly(heard));
+      var tStr = tHan.map(function (k) { return out.marks[k].t; }).join('');
+      var tPy = VM.zhPinyinNums ? VM.zhPinyinNums(tStr) : null;
+      var hPy = VM.zhPinyinNums ? VM.zhPinyinNums(hChars.join('')) : null;
+      var usePy = tPy && hPy && tPy.length === tHan.length && hPy.length === hChars.length;
+      var r2 = lcsHits(tHan.map(function (_, i) { return i; }), hChars.map(function (_, j) { return j; }), function (i, j) {
+        var tc = out.marks[tHan[i]].t;
+        if (tc === hChars[j]) return true;
+        return Boolean(usePy && tPy[i] && hPy[j] && String(tPy[i]).toLowerCase() === String(hPy[j]).toLowerCase());
+      });
+      tHan.forEach(function (k, i) { out.marks[k].hit = r2.hits[i]; });
+      out.total = tHan.length;
+      out.hit = r2.len;
+      out.extra = Math.max(0, hChars.length - r2.len);
+    }
+    out.marks.forEach(function (mk) { delete mk.n; });
+    out.pct = out.total ? Math.round((out.hit / out.total) * 100) : 0;
+    out.ok = !out.wrongScript && out.total > 0 && out.hit === out.total && out.extra <= 1;
+    return out;
+  };
+
+  // Target sentence with missed words in red, heard ones in green.
+  VM.speechMarksHtml = function (score) {
+    if (!score || !score.marks) return '';
+    return score.marks.map(function (mk) {
+      if (mk.gap) return VM.esc(mk.t);
+      return '<span class="' + (mk.hit ? 'w-hit' : 'w-err') + '">' + VM.esc(mk.t) + '</span>';
+    }).join('');
+  };
+
   /* === core/audio.js === */
   var recSession = null;
 
@@ -1702,6 +1891,20 @@
     }
     var targetSent = card ? card.sentence : '';
     var diffBody = targetSent ? buildWordDiffHtml(m.text, targetSent, card.lang) : VM.esc(m.text);
+    var sc = m.score;
+    if (sc && m.isSpeech) {
+      var unit = VM.getLang(card.lang).isSpaceLang ? 'từ' : 'chữ';
+      var why = sc.wrongScript
+        ? '⚠️ Máy nghe ra sai ngôn ngữ (không phải ' + VM.getLang(card.lang).badge + ') — kết quả này không tính. Nói lại; nếu lặp lại, mở app bằng Chrome.'
+        : ('Khớp ' + sc.hit + '/' + sc.total + ' ' + unit + (sc.extra > 1 ? ' · thừa ' + sc.extra + ' ' + unit : '') + ' — cần đủ 100%, không thiếu ' + unit + ' nào');
+      return '<div class="voice-box miss">' +
+        '<div class="voice-head"><span>🎙️ GIỌNG BẠN ĐỌC</span><span style="color:#f87171;">❌ Chưa đạt · ' + sc.pct + '%</span></div>' +
+        '<div class="diff-row"><span class="diff-lbl wrong">👂 Máy nghe:</span><span class="voice-text">"' + diffBody + '"</span></div>' +
+        '<div class="diff-row" style="margin-top:4px;"><span class="diff-lbl right">🎯 Câu chuẩn:</span><span class="voice-text">' + VM.speechMarksHtml(sc) + '</span></div>' +
+        '<div class="speech-why">' + VM.esc(why) + '</div>' +
+        pyCmp +
+      '</div>';
+    }
     return '<div class="voice-box miss">' +
       '<div class="voice-head"><span>' + (m.isSpeech ? '🎙️ GIỌNG BẠN ĐỌC' : '✎ BẠN NHẬP') + '</span><span style="color:#f87171;">❌ Chưa khớp</span></div>' +
       '<div class="diff-row"><span class="diff-lbl wrong">❌ Bạn nói/nhập:</span><span class="voice-text">"' + diffBody + '"</span></div>' +
@@ -1732,11 +1935,15 @@
           sr.continuous = true;
           sr.interimResults = true;
           sr.onresult = function (ev) {
+            if (!recSession || recSession.sr !== sr) return; // a stopped recogniser from an earlier card
             var seg = '';
             for (var i = 0; i < ev.results.length; i++) seg += ev.results[i][0].transcript + ' ';
             curSeg = seg.trim();
             srText = (committed ? (committed + ' ' + curSeg) : curSeg).trim();
             st.heardText = srText || 'Đang nghe...';
+            if (VM.wrongScript(srText, card.lang)) {
+              st.heardText = '⚠️ Máy đang nghe ra sai ngôn ngữ ("' + srText.slice(0, 20) + '") — không phải ' + VM.getLang(card.lang).badge + '. Bấm Dừng rồi nói lại; nếu lặp lại, mở app bằng Chrome.';
+            }
             var sh = document.getElementById('liveHeard');
             if (sh) sh.textContent = st.heardText;
             if (isFluency && srText) {
@@ -1790,7 +1997,7 @@
         if (st.recSec >= maxSec) VM.stopRecord(card, isShadow);
       }, 1000);
       recSession = {
-        stream: stream, ctx: ctx, src: src, proc: proc, chunks: chunks, sr: sr,
+        stream: stream, ctx: ctx, src: src, proc: proc, chunks: chunks, sr: sr, isFluency: Boolean(isFluency),
         getT: function () { return (srText || committed || curSeg).trim(); }, timer: timer
       };
       VM.render();
@@ -1804,7 +2011,8 @@
     recSession = null;
     st.listening = false;
     clearInterval(s.timer);
-    if (s.sr) { try { s.sr.stop(); } catch (_) {} }
+    var said = s.getT();
+    if (s.sr) { try { s.sr.onresult = null; s.sr.onend = null; s.sr.abort(); } catch (_) {} }
     try { s.proc.disconnect(); s.src.disconnect(); } catch (_) {}
     var inRate = s.ctx.sampleRate || 48000;
     try { s.ctx.close(); } catch (_) {}
@@ -1815,8 +2023,7 @@
     if (st.audioBlobUrl) { try { URL.revokeObjectURL(st.audioBlobUrl); } catch (_) {} }
     st.audioBlobUrl = URL.createObjectURL(wav);
 
-    var said = s.getT();
-    if (said) VM.checkInputAndFlip(card, said, true);
+    if (said) VM.checkInputAndFlip(card, said, true, s.isFluency);
     else {
       st.heardText = '🎙️ Đã thu âm (' + Math.max(1, st.recSec) + 's)';
       if (!isShadow && !st.revealed) VM.flipCard();
@@ -1831,13 +2038,21 @@
     }
   };
 
-  VM.checkInputAndFlip = function (card, raw, isFromSpeech) {
+  // Strict (12/2026): speech must cover EVERY word of the sentence in order (VM.scoreSpeech), or be exactly the
+  // target word; typing must be the word / lemma or the whole sentence. Fluency: own sentence containing the word.
+  VM.checkInputAndFlip = function (card, raw, isFromSpeech, isFluency) {
     var st = VM.state;
     var got = String(raw || '').trim();
     if (got) {
-      var nG = VM.normText(got), nS = VM.normText(card.sentence), nW = VM.normText(card.word);
-      var ok = nG && ((nS && (nG === nS || nS.includes(nG))) || (nW && (nG === nW || nG.includes(nW))));
-      st.recallMeta = { ok: Boolean(ok), text: got, isSpeech: Boolean(isFromSpeech) };
+      var nG = VM.normText(got), nW = VM.normText(card.word), nL = VM.normText(card.lemma || '');
+      var score = card.sentence ? VM.scoreSpeech(got, card.sentence, card.lang) : null;
+      var exactWord = Boolean(nG && (nG === nW || (nL && nG === nL)));
+      var ok;
+      if (VM.wrongScript(got, card.lang)) ok = false;
+      else if (isFluency) ok = Boolean(nW && (' ' + nG + ' ').indexOf(' ' + nW + ' ') >= 0);
+      else if (isFromSpeech) ok = exactWord || Boolean(score && score.ok);
+      else ok = exactWord || Boolean(score && score.ok && score.extra === 0);
+      st.recallMeta = { ok: Boolean(ok), text: got, isSpeech: Boolean(isFromSpeech), score: score, exactWord: exactWord };
       var prefix = isFromSpeech ? '🎙️ Giọng bạn: ' : 'Bạn nhập: ';
       st.recallHtml = ok
         ? '<span class="diff-ok">✅ Chuẩn xác: "' + VM.esc(got) + '"</span>'
@@ -1908,6 +2123,16 @@
       return VM.zh.dict;
     }).catch(function () { VM.zh.loading = null; return null; });
     return VM.zh.loading;
+  };
+
+  // Real HSK level of a word from the offline dictionary (h: HSK 2.0 first, 7 = HSK 3.0 levels 7-9):
+  // "HSK3", "HSK7-9", "Ngoài HSK" (not in the lists), or "" while the dictionary is not loaded.
+  VM.zhHskLevel = function (word) {
+    var d = VM.zh.dict;
+    var w = String(word || '').trim();
+    if (!d || !d.h || !w) return '';
+    var n = d.h[w];
+    return n ? (n >= 7 ? 'HSK7-9' : 'HSK' + n) : 'Ngoài HSK';
   };
 
   // "zhong1" -> "zhōng"; tone 5 / missing -> no mark.
@@ -2063,34 +2288,6 @@
     return out;
   };
 
-  // Persistent lookup cache (meanings from the server survive reloads → repeat taps are instant, also offline).
-  var LS_LOOKUP = 'VOCAB_LOOKUP_CACHE_V1';
-  var LOOKUP_MAX = 400;
-  var lookupStore = null;
-  function loadLookupStore() {
-    if (lookupStore) return lookupStore;
-    try { lookupStore = JSON.parse(localStorage.getItem(LS_LOOKUP) || '{}') || {}; } catch (_) { lookupStore = {}; }
-    return lookupStore;
-  }
-  VM.getLookupCached = function (lang, word, ctxId) {
-    var s = loadLookupStore();
-    var wk = lang + ':' + word;
-    if (ctxId && s[wk + ':' + ctxId]) return s[wk + ':' + ctxId];
-    if (s[wk]) return Object.assign({}, s[wk], { ctxPhrase: '', ctxMeaning: '' });
-    return null;
-  };
-  VM.setLookupCached = function (lang, word, ctxId, res) {
-    if (!res || !res.ok) return;
-    var s = loadLookupStore();
-    var slim = { ok: true, word: res.word || word, reading: res.reading || '', meaning: res.meaning || '', posList: res.posList || [], ctxPhrase: res.ctxPhrase || '', ctxMeaning: res.ctxMeaning || '' };
-    var wk = lang + ':' + word;
-    s[wk] = slim;
-    if (ctxId) s[wk + ':' + ctxId] = slim;
-    var keys = Object.keys(s);
-    if (keys.length > LOOKUP_MAX) keys.slice(0, keys.length - LOOKUP_MAX).forEach(function (k) { delete s[k]; });
-    try { localStorage.setItem(LS_LOOKUP, JSON.stringify(s)); } catch (_) {}
-  };
-
   // Pinyin line for a lookup popup: tone-coloured from the dictionary, else the server/card reading.
   VM.lookupReadingHtml = function (lang, word, reading) {
     if (lang !== 'zh') return reading ? '<span class="lookup-py">' + VM.esc(reading) + '</span>' : '';
@@ -2143,6 +2340,48 @@
     return Boolean(w) && VM.state.cards.some(function (c) { return sameWord(c, String(lang || 'zh').toLowerCase(), w) && String(c.status) !== 'FLAGGED'; });
   };
 
+  // Chinese cards still on the default level (every card used to get settings.zh_level) -> their real HSK level.
+  // A level set by hand (anything else) is kept. Returns [{ id, from, to }]; the server only writes rows whose
+  // level is still `from` (Code.gs apiRetagLevels). Guard: tests/hsk-level.test.js.
+  VM.planHskRetag = function (cards, defaultLevel) {
+    var def = String(defaultLevel || 'HSK4').toUpperCase();
+    var out = [];
+    (cards || []).forEach(function (c) {
+      if (!c || c.lang !== 'zh' || !c.id) return;
+      var cur = String(c.level || '').trim();
+      if (cur && cur.toUpperCase() !== def) return;
+      var to = VM.zhHskLevel(c.lemma || c.word);
+      if (to && to.toUpperCase() !== cur.toUpperCase()) out.push({ id: String(c.id), from: cur, to: to });
+    });
+    return out;
+  };
+
+  // Once per device (VOCAB_HSK_RETAG_V1), after the cards are loaded. Old server without apiRetagLevels -> try later.
+  VM.runHskRetag = function () {
+    var st = VM.state;
+    try { if (localStorage.getItem('VOCAB_HSK_RETAG_V1') === '1') return Promise.resolve(0); } catch (_) {}
+    if (!st.cards || !st.cards.some(function (c) { return c.lang === 'zh'; })) return Promise.resolve(0);
+    return VM.loadZhDict().then(function (d) {
+      if (!d || !d.h) return 0;
+      var plan = VM.planHskRetag(st.cards, st.settings && st.settings.zh_level);
+      var done = function () { try { localStorage.setItem('VOCAB_HSK_RETAG_V1', '1'); } catch (_) {} return plan.length; };
+      if (!plan.length) return done();
+      var chunks = [];
+      for (var i = 0; i < plan.length; i += 200) chunks.push(plan.slice(i, i + 200));
+      return chunks.reduce(function (p, ch) {
+        return p.then(function () { return VM.rpc('apiRetagLevels', [ch]); }).then(function (r) {
+          if (!r || !r.ok) throw new Error('retag failed');
+        });
+      }, Promise.resolve()).then(function () {
+        var by = {};
+        plan.forEach(function (x) { by[x.id] = x; });
+        st.cards.forEach(function (c) { var x = by[String(c.id)]; if (x && String(c.level || '') === x.from) c.level = x.to; });
+        if (VM.saveLocal) VM.saveLocal();
+        return done();
+      });
+    }).catch(function () { return 0; });
+  };
+
   VM.buildLookupCardPayload = function (o) {
     var lang = String(o.lang || 'zh').toLowerCase();
     var meta = VM.getLang(lang);
@@ -2157,7 +2396,8 @@
       slang_note: clip(o.slang_note, 300),
       sentence: sentence,
       sentence_vi: sentence === String(o.context || '').trim() ? clip(o.sentence_vi, 300) : '',
-      level: String(o.level || meta.defaultLevel),
+      // Chinese: the word's own HSK level (o.level is the level of the card it was read in).
+      level: String((lang === 'zh' && VM.zhHskLevel && VM.zhHskLevel(word)) || o.level || meta.defaultLevel),
       card_mode: 'output',
       priority: true,
       source_title: clip(o.source_title || 'Tra từ trong ngữ cảnh', 120)
@@ -2316,6 +2556,171 @@
         VM.toast('💾 Đã lưu ' + items.length + ' từ HSK4 trên máy — sẽ đẩy lên Sheet khi có mạng');
         return { added: 0, queued: items.length };
       });
+    });
+  };
+
+  /* === core/lookup.js === */
+  // Tap-to-lookup: the meaning must be on screen the moment a word is tapped.
+  // One Apps Script round trip costs ~1.5 s (4 s cold), so a lookup that only starts on tap always feels slow.
+  // Instead, as soon as a card / reading passage is on screen, ONE batch RPC (apiLookupBatch) looks up all of its
+  // tappable words in the background and fills the persistent cache -> the tap is a cache hit (0 ms).
+  // A tap that beats the batch shows what is already known on this device (own cards, HSK4 list) and joins the
+  // in-flight batch; only a word the batch did not cover falls back to apiLookupWord.
+  // Guard: tests/lookup-prefetch.test.js.
+  var LS_LOOKUP = 'VOCAB_LOOKUP_CACHE_V1';
+  var LOOKUP_MAX = 2500;
+  var BATCH_MAX = 40;
+  var lookupStore = null;
+  var inflight = {};   // lang|ctxId|key -> Promise<item|null> while a batch is fetching that word
+  var prefetched = {}; // lang|ctxId|text -> true (one batch per text per session)
+  var batchOff = false; // server has no apiLookupBatch yet (old deployment) -> per-tap lookups only
+
+  function loadStore() {
+    if (lookupStore) return lookupStore;
+    try { lookupStore = JSON.parse(localStorage.getItem(LS_LOOKUP) || '{}') || {}; } catch (_) { lookupStore = {}; }
+    return lookupStore;
+  }
+  function saveStore() {
+    var s = loadStore();
+    var keys = Object.keys(s);
+    if (keys.length > LOOKUP_MAX) keys.slice(0, keys.length - LOOKUP_MAX).forEach(function (k) { delete s[k]; });
+    try { localStorage.setItem(LS_LOOKUP, JSON.stringify(s)); } catch (_) {}
+  }
+  function put(s, k, v) { delete s[k]; s[k] = v; } // re-insert = most recent (eviction drops the oldest keys)
+  function ik(lang, ctxId, key) { return lang + '|' + (ctxId || '') + '|' + key; }
+
+  // Cache key of a word: lower-case for space languages, as written for Chinese.
+  VM.lookupKey = function (lang, word) {
+    var w = String(word || '').trim();
+    return VM.getLang(lang).isSpaceLang ? w.toLowerCase() : w;
+  };
+
+  // Word-level entry under "lang:key"; the in-context phrase under "lang:key:ctxId" ({ cp, cm }).
+  // Older entries stored the full result under the context key: still read as-is.
+  VM.getLookupCached = function (lang, key, ctxId) {
+    var s = loadStore();
+    var wk = lang + ':' + key;
+    var cx = ctxId ? s[wk + ':' + ctxId] : null;
+    if (cx && cx.ok) return cx;
+    if (!s[wk]) return null;
+    return Object.assign({}, s[wk], { ctxPhrase: cx ? cx.cp || '' : '', ctxMeaning: cx ? cx.cm || '' : '' });
+  };
+
+  function storeOne(s, lang, key, ctxId, res) {
+    if (!res || !res.ok || !String(res.meaning || '').trim()) return false; // never cache "no meaning"
+    var wk = lang + ':' + key;
+    put(s, wk, {
+      ok: true, word: res.word || key, reading: res.reading || '', meaning: String(res.meaning),
+      posList: Array.isArray(res.posList) ? res.posList : []
+    });
+    if (ctxId && res.ctxPhrase && res.ctxMeaning) put(s, wk + ':' + ctxId, { cp: res.ctxPhrase, cm: res.ctxMeaning });
+    return true;
+  }
+  VM.setLookupCached = function (lang, key, ctxId, res) {
+    if (storeOne(loadStore(), lang, key, ctxId, res)) saveStore();
+  };
+
+  // Meaning already on this device, no network: the user's own cards, then the HSK4 list.
+  VM.localMeaning = function (lang, word) {
+    var raw = String(word || '').trim();
+    var w = raw.toLowerCase();
+    if (!w) return '';
+    var cards = (VM.state && VM.state.cards) || [];
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (String(c.lang) !== lang || !c.meaning_vi) continue;
+      if (String(c.word || '').trim().toLowerCase() === w || String(c.lemma || '').trim().toLowerCase() === w) return String(c.meaning_vi);
+    }
+    var core = VM.coreMeaning ? VM.coreMeaning(lang, raw) : '';
+    if (core) return core;
+    var hl = VM.hsk && VM.hsk.list;
+    if (lang === 'zh' && Array.isArray(hl)) {
+      for (var j = 0; j < hl.length; j++) if (hl[j] && hl[j].w === raw && hl[j].vi) return String(hl[j].vi);
+    }
+    return '';
+  };
+
+  // Unique tappable words of a text (cache keys), in reading order.
+  VM.lookupWordsOf = function (text, lang) {
+    var seen = {};
+    var out = [];
+    VM.tapTokens(text, lang).forEach(function (tk) {
+      if (!tk.tap) return;
+      var k = VM.lookupKey(lang, tk.t);
+      if (k && !seen[k]) { seen[k] = true; out.push(k); }
+    });
+    return out;
+  };
+
+  // Background lookup of every tappable word of ctxText (+ extraText, e.g. the hero word) in one RPC.
+  // ctxText / ctxId must be the same values a tap passes to VM.resolveLookup. Returns the batch promise or null.
+  VM.prefetchLookups = function (lang, ctxText, ctxId, extraText) {
+    var l = String(lang || 'zh').toLowerCase();
+    var text = String(ctxText || '');
+    if (batchOff || !text.trim()) return null;
+    var pk = l + '|' + (ctxId || '') + '|' + text;
+    if (prefetched[pk]) return null;
+    prefetched[pk] = true;
+    var todo = [];
+    VM.lookupWordsOf(text, l).concat(extraText ? VM.lookupWordsOf(extraText, l) : []).forEach(function (k) {
+      if (todo.length >= BATCH_MAX || todo.indexOf(k) >= 0) return;
+      if (VM.getLookupCached(l, k, ctxId) || inflight[ik(l, ctxId, k)]) return;
+      todo.push(k);
+    });
+    if (!todo.length) return null;
+    var batch = VM.rpc('apiLookupBatch', [todo, text, l]).then(function (res) {
+      var items = (res && res.ok && res.items) || {};
+      var s = loadStore();
+      var any = false;
+      todo.forEach(function (k) { if (storeOne(s, l, k, ctxId, items[k])) any = true; });
+      if (any) saveStore();
+      return items;
+    }, function (e) {
+      if (/not allowed|not found|missing/i.test(String((e && e.message) || e))) batchOff = true;
+      return {};
+    });
+    todo.forEach(function (k) {
+      var key = ik(l, ctxId, k);
+      inflight[key] = batch.then(function (items) {
+        delete inflight[key];
+        var it = items[k];
+        return it && it.ok && String(it.meaning || '').trim() ? it : null;
+      });
+    });
+    return batch;
+  };
+
+  VM.prefetchCardLookups = function (card) {
+    if (!card || card._isDrill || !card.sentence) return null;
+    return VM.prefetchLookups(card.lang, card.sentence, card.id, card.word);
+  };
+
+  // Resolve a tap. done({ loading, data }) runs at once with what is known now and, unless that was final,
+  // once more with the server answer. Never fires a second RPC for a word a batch is already fetching.
+  VM.resolveLookup = function (lang, word, ctxText, ctxId, cb) {
+    var l = String(lang || 'zh').toLowerCase();
+    var clean = String(word || '').trim();
+    var key = VM.lookupKey(l, clean);
+    // Core words (French "on", "en", "a"…): the curated meaning beats the one-word machine translation,
+    // also over results cached before this list existed. The in-context phrase still comes from the server.
+    var core = VM.coreMeaning ? VM.coreMeaning(l, clean) : '';
+    var done = !core ? cb : function (r) {
+      cb({ loading: r.loading, data: Object.assign({}, r.data, { meaning: core, ok: true, posList: [] }) });
+    };
+    var cached = VM.getLookupCached(l, key, ctxId);
+    if (cached) { done({ loading: false, data: cached }); return; }
+    var local = VM.localMeaning(l, clean);
+    done({ loading: true, data: { word: clean, meaning: local, ok: Boolean(local) } });
+    (inflight[ik(l, ctxId, key)] || Promise.resolve(null)).then(function (hit) {
+      if (hit) return hit;
+      return VM.rpc('apiLookupWord', [clean, ctxText || '', l]).then(function (res) {
+        VM.setLookupCached(l, key, ctxId, res);
+        return res && res.ok && String(res.meaning || '').trim() ? res : null;
+      });
+    }).then(function (res) {
+      done({ loading: false, data: res || { word: clean, meaning: local || 'Không tra được nghĩa', ok: Boolean(local) } });
+    }, function () {
+      done({ loading: false, data: { word: clean, meaning: local || 'Offline — chưa tra được nghĩa', ok: Boolean(local) } });
     });
   };
 
@@ -2710,6 +3115,7 @@
       : '';
 
     main.innerHTML = '<div class="entry-wrap">' +
+      (st.serverOld ? '<div class="server-old">⚠️ Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
       '<div class="entry-hero">' +
         '<div class="streak-pill">⚡ Chuỗi ' + VM.calcStreak() + ' ngày</div>' +
         '<h1>Hôm nay pin bạn thế nào?</h1>' +
@@ -2725,6 +3131,7 @@
           '<div class="arena-entry-top"><div><div class="arena-entry-title">⚔️ Sổ NotebookLM · Diệt Boss HP</div><div class="arena-entry-sub">Bào máu từng chương về 0% · 216 mẫu chia động từ vô hạn</div></div><span class="arena-entry-badge">' + VM.esc(arenaBadge) + '</span></div>' +
           '<div class="hp-bar' + (isBossKo ? ' ko' : '') + '"><div class="hp-fill ' + hpCls + '" style="width:' + dStats.bossHp + '%;"></div></div>' +
         '</button>' +
+        '<button class="arena-entry-btn" id="btnSpeakSess"><div class="arena-entry-top"><div><div class="arena-entry-title">🎙️ Luyện nói ' + (st.lang === 'all' ? '' : VM.getLang(st.lang).badge + ' ') + '(chấm gắt)</div><div class="arena-entry-sub">Nhìn câu tiếng Việt → đọc to cả câu → máy so từng từ, sai/thiếu 1 từ là chưa đạt</div></div><span class="arena-entry-badge">10 thẻ</span></div></button>' +
         zhExtraHtml +
       '</div>' +
     '</div>';
@@ -2743,10 +3150,15 @@
     });
     main.querySelectorAll('[data-e]').forEach(function (b) {
       b.onclick = function () {
-        if (st.exerciseMode === 'listen_pinyin') st.exerciseMode = 'auto';
+        if (st.exerciseMode === 'listen_pinyin' || st.exerciseMode === 'type_speak') st.exerciseMode = 'auto';
         VM.startSession(b.getAttribute('data-e'));
       };
     });
+    var bss = document.getElementById('btnSpeakSess');
+    if (bss) bss.onclick = function () {
+      st.exerciseMode = 'type_speak';
+      VM.startSession('mid');
+    };
     var bps = document.getElementById('btnPronSess');
     if (bps) bps.onclick = function () {
       st.lang = 'zh';
@@ -2879,34 +3291,19 @@
     return out;
   };
 
-  // Pinyin shows instantly from the offline dictionary; the meaning comes from the server once and is cached
-  // in localStorage (VOCAB_LOOKUP_CACHE_V1), so repeat taps never wait on the network.
+  // Instant: the card's words were prefetched in the background (core/lookup.js), so a tap is a cache hit.
+  // Pinyin always comes from the offline dictionary.
   VM.lookupWord = function (tok, card) {
     var st = VM.state;
     var clean = String(tok || '').trim();
     if (!clean) return;
-    var isSpace = VM.getLang(card.lang).isSpaceLang;
-    var w = isSpace ? clean.toLowerCase() : clean;
     var localPy = card.lang === 'zh' ? VM.zhPinyin(clean) : '';
-    var cached = VM.getLookupCached(card.lang, w, card.id);
-    if (cached) {
-      st.lookup = { word: clean, loading: false, data: Object.assign({}, cached, { reading: localPy || cached.reading }) };
+    var first = true;
+    VM.resolveLookup(card.lang, clean, card.sentence || '', card.id, function (r) {
+      if (!first && !(st.lookup && st.lookup.word === clean)) return;
+      first = false;
+      st.lookup = { word: clean, loading: r.loading, data: Object.assign({}, r.data, { reading: localPy || r.data.reading || '' }) };
       VM.render();
-      return;
-    }
-    st.lookup = { word: clean, loading: true, data: { word: clean, reading: localPy, meaning: '' } };
-    VM.render();
-    VM.rpc('apiLookupWord', [clean, card.sentence || '', card.lang]).then(function (res) {
-      VM.setLookupCached(card.lang, w, card.id, res);
-      if (st.lookup && st.lookup.word === clean) {
-        st.lookup = { word: clean, loading: false, data: res && res.ok ? Object.assign({}, res, { reading: localPy || res.reading }) : { word: clean, reading: localPy, meaning: 'Không tra được nghĩa' } };
-        VM.render();
-      }
-    }).catch(function () {
-      if (st.lookup && st.lookup.word === clean) {
-        st.lookup = { word: clean, loading: false, data: { word: clean, reading: localPy, meaning: 'Offline — chưa tra được nghĩa' } };
-        VM.render();
-      }
     });
   };
 
@@ -2923,12 +3320,14 @@
       : '';
     return '<div class="lookup-pop">' +
       '<div class="lookup-head">' +
-        '<span><span class="lookup-w">' + VM.esc(d.word || lk.word) + '</span> ' + VM.lookupReadingHtml(cardLang, d.word || lk.word, d.reading) + '</span>' +
+        '<span><span class="lookup-w">' + VM.esc(d.word || lk.word) + '</span> ' + VM.lookupReadingHtml(cardLang, d.word || lk.word, d.reading) +
+          (cardLang === 'zh' && VM.zhHskLevel(d.word || lk.word) ? ' <span class="hsk-chip">' + VM.esc(VM.zhHskLevel(d.word || lk.word)) + '</span>' : '') + '</span>' +
         '<span style="display:flex;gap:5px;"><button class="mini-btn" id="btnLookupSpeak">🔊</button>' +
           (VM.hasCardFor(cardLang, d.word || lk.word) ? '<button class="mini-btn" disabled>✓ Đã có</button>' : '<button class="mini-btn" id="btnLookupSave">➕ Lưu thẻ</button>') +
           '<button class="mini-btn" id="btnLookupClose">✕</button></span>' +
       '</div>' +
-      (lk.loading ? '<div style="font-size:12px;color:var(--muted);">⏳ Đang tra nghĩa theo ngữ cảnh...</div>' : '<div class="lookup-mean">' + VM.esc(d.meaning || '') + '</div>') +
+      (d.meaning ? '<div class="lookup-mean">' + VM.esc(d.meaning) + '</div>' : '') +
+      (lk.loading ? '<div class="lookup-wait">⏳ ' + (d.meaning ? 'Đang tra thêm theo ngữ cảnh...' : 'Đang tra nghĩa...') + '</div>' : '') +
       ctxHtml +
       posHtml +
     '</div>';
@@ -3187,7 +3586,7 @@
             lang: card.lang,
             word: d.word || st.lookup.word,
             reading: (card.lang === 'zh' && VM.zhPinyin(d.word || st.lookup.word)) || d.reading || '',
-            meaning: (!st.lookup.loading && d.ok) ? (d.meaning || '') : '',
+            meaning: d.ok ? (d.meaning || '') : '',
             context: card.sentence,
             sentence_vi: card.sentence_vi || '',
             level: card.level || langMeta.defaultLevel,
@@ -3514,29 +3913,19 @@
     return 'full';
   }
 
-  VM.lookupDrillWord = function (word, contextText, lang) {
+  // Same instant path as the study card: the passage was prefetched when the question opened (core/lookup.js).
+  VM.lookupDrillWord = function (word, contextText, lang, ctxId) {
     var w = String(word || '').trim();
     if (!w) return;
     var st = VM.state;
     var lkLang = String(lang || 'zh').toLowerCase();
-    var cKey = lkLang === 'zh' ? w : w.toLowerCase();
     var localPy = lkLang === 'zh' ? VM.zhPinyin(w) : '';
-    var cached = VM.getLookupCached(lkLang, cKey, '');
-    if (cached) {
-      st.drillLookup = Object.assign({ loading: false, lang: lkLang, sentence: contextText || '' }, cached, { word: w, reading: localPy || cached.reading });
-      VM.renderRoadmapDrawer();
-      return;
-    }
-    st.drillLookup = { loading: true, word: w, lang: lkLang, sentence: contextText || '', reading: localPy };
-    VM.renderRoadmapDrawer();
-    VM.rpc('apiLookupWord', [w, contextText || '', lkLang]).then(function (res) {
-      VM.setLookupCached(lkLang, cKey, '', res);
-      if (!st.drillLookup || st.drillLookup.word !== w) return;
-      st.drillLookup = Object.assign({ loading: false, lang: lkLang, sentence: contextText || '' }, res || { word: w, meaning: '' }, { word: w, reading: localPy || (res && res.reading) || '' });
-      VM.renderRoadmapDrawer();
-    }).catch(function () {
-      if (!st.drillLookup || st.drillLookup.word !== w) return;
-      st.drillLookup = { loading: false, word: w, lang: lkLang, sentence: contextText || '', reading: localPy, meaning: 'Offline — chưa tra được nghĩa' };
+    var first = true;
+    VM.resolveLookup(lkLang, w, contextText || '', ctxId || '', function (r) {
+      if (!first && !(st.drillLookup && st.drillLookup.word === w)) return;
+      first = false;
+      st.drillLookup = Object.assign({ lang: lkLang, sentence: contextText || '' }, r.data,
+        { loading: r.loading, word: w, reading: localPy || r.data.reading || '' });
       VM.renderRoadmapDrawer();
     });
   };
@@ -3753,6 +4142,8 @@
         '</div>' +
         '<div class="tap-hint" style="margin-bottom:8px;">Chạm vào từ lạ trong đoạn để tra nghĩa &amp; lưu thẻ 1 chạm</div>'
       : '';
+    // Look up every word of the passage in the background now, so a tap shows the meaning at once.
+    if (hasPassage) VM.prefetchLookups(d.lang || 'zh', d.passage, 'd:' + (d.id || ''));
     var drillLkHtml = '';
     if (st.drillLookup) {
       var dlk = st.drillLookup;
@@ -3763,7 +4154,8 @@
           (VM.hasCardFor(dlk.lang, dlk.word) ? '<button class="foot-btn" disabled>✓ Đã có</button>' : '<button class="foot-btn" id="btnDLkSave" style="border-color:rgba(34,197,94,.5);color:#86efac;">+ Lưu thẻ</button>') +
           '<button class="foot-btn" id="btnDLkClose">✕</button>' +
         '</div></div>' +
-        (dlk.loading ? '<div style="font-size:12px;color:var(--muted);">Đang tra nghĩa...</div>' : '<div class="lookup-mean">' + VM.esc(dlk.meaning || 'Chưa rõ nghĩa') + '</div>' +
+        (dlk.meaning || !dlk.loading ? '<div class="lookup-mean">' + VM.esc(dlk.meaning || 'Chưa rõ nghĩa') + '</div>' : '') +
+        (dlk.loading ? '<div class="lookup-wait">⏳ ' + (dlk.meaning ? 'Đang tra thêm theo ngữ cảnh...' : 'Đang tra nghĩa...') + '</div>' :
           (dlk.ctxPhrase && dlk.ctxMeaning ? '<div class="lookup-ctx">📌 Trong đoạn <b>"' + VM.esc(dlk.ctxPhrase) + '"</b>: ' + VM.esc(dlk.ctxMeaning) + '</div>' : '')) +
       '</div>';
     }
@@ -3840,7 +4232,7 @@
       el.onclick = function () {
         var selObj = window.getSelection ? window.getSelection() : null;
         if (selObj && String(selObj).trim().length > 0) return;
-        VM.lookupDrillWord(el.getAttribute('data-tok'), d.passage || d.question, d.lang || 'zh');
+        VM.lookupDrillWord(el.getAttribute('data-tok'), d.passage || d.question, d.lang || 'zh', 'd:' + (d.id || ''));
       };
     });
     var bdClose = document.getElementById('btnDLkClose');
@@ -3856,7 +4248,7 @@
         lang: dlk.lang,
         word: dlk.word,
         reading: dlk.reading || '',
-        meaning: (!dlk.loading && dlk.ok) ? (dlk.meaning || '') : '',
+        meaning: dlk.ok ? (dlk.meaning || '') : '',
         slang_note: dlk.ctxMeaning ? ('Trong đoạn: ' + dlk.ctxPhrase + ' = ' + dlk.ctxMeaning) : '',
         context: dlk.sentence || dlk.word,
         source_title: d.chapter || 'Đấu trường Đọc hiểu'
@@ -3919,6 +4311,9 @@
 
     if (card._isDrill) VM.renderDrillCard(card);
     else VM.renderStudyCard(card);
+    // Look up this card's and the next card's words in the background, so a tap is instant (core/lookup.js).
+    VM.prefetchCardLookups(card);
+    VM.prefetchCardLookups(st.queue[1]);
   };
 
   // background=true: silent refresh after a save/import — never changes the current screen.
@@ -3927,10 +4322,11 @@
     VM.flushSyncQueue().then(function () { return VM.flushSaveQueue(); }).then(function () { return VM.rpc('apiBootstrap', []); }).then(function (data) {
       if (!data) return;
       st.cards = VM.mergePendingLocalCards(VM.unstickSavedCards(data.cards || []));
-      st.drills = data.drills || [];
+      st.drills = VM.fixDrillLangs(data.drills || []);
       st.pendingRefills = Number(data.pending_refills) || 0;
       st.settings = Object.assign(st.settings, data.settings || {});
       st.dailyCounts = data.daily_counts || {};
+      st.serverOld = (Number(data.server_version) || 1) < VM.MIN_SERVER;
       if (st.view === 'study' && st.queue.length) {
         var byId = {};
         st.cards.forEach(function (c) { byId[String(c.id)] = c; });
@@ -3943,9 +4339,12 @@
       VM.fillSettingsDrawer();
       VM.render();
       if (showToast) VM.toast('☁ Đã đồng bộ Sheet');
+      VM.runHskRetag().then(function (n) { if (n && st.view === 'entry') VM.render(); });
     }).catch(function (e) { if (showToast) VM.toast('⚠ Offline: ' + (e && e.message || e)); });
   }
   VM.bootstrap = bootstrap;
+  // Server functions this UI needs (Code.gs SERVER_VERSION_). Bump both together.
+  VM.MIN_SERVER = 2;
 
   document.querySelectorAll('#langPills .pill').forEach(function (p) {
     p.onclick = function () {
@@ -3956,9 +4355,12 @@
     };
   });
 
+  // "← Chế độ" (or a tap on the progress bar): pause the session, back to the battery / mode screen.
+  // The session is kept: the entry screen offers "▶ Tiếp tục phiên đang học".
   document.getElementById('topProg').onclick = function () {
-    if (VM.state.view === 'study') {
-      VM.saveSession();
+    var v = VM.state.view;
+    if (v === 'study') VM.saveSession();
+    if (v === 'study' || v === 'summary') {
       VM.state.view = 'entry';
       VM.render();
     }

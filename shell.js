@@ -143,7 +143,7 @@
   var zhDictP = null;
   window.VOCAB_ZH_DICT = function () {
     if (!zhDictP) {
-      zhDictP = fetch('zh-dict.v1.json').then(function (r) {
+      zhDictP = fetch('zh-dict.v2.json').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).catch(function (e) { zhDictP = null; throw e; });
