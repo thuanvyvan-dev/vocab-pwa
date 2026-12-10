@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VOCAB-MINER (Auto Trung / Pháp)
 // @namespace    https://github.com/thuanvyvan-dev/vocab-miner
-// @version      2.4.1
+// @version      2.4.2
 // @description  Tự động gom từ vựng tiếng Trung, Pháp, Anh, Nhật, Tây Ban Nha & Hàn khi lướt web, gửi về PC Worker (127.0.0.1:17890). Phím tắt Alt+S hoặc bôi đen đoạn văn.
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
@@ -14,7 +14,7 @@
 
 (function () {
   'use strict';
-  const SCRIPT_VER = '2.4.1';
+  const SCRIPT_VER = '2.4.2';
   if (window.top !== window.self) return;
 
   const ENDPOINT = 'http://127.0.0.1:17890/ingest';
@@ -50,7 +50,14 @@
   }
   // </sensitive-guard>
   function hasPasswordField() {
-    return Boolean(document.querySelector('input[type="password"], input[autocomplete="current-password"], input[autocomplete="one-time-code"], input[autocomplete^="cc-"]'));
+    const inputs = document.querySelectorAll('input[type="password"], input[autocomplete="current-password"], input[autocomplete="one-time-code"], input[autocomplete^="cc-"]');
+    for (let i = 0; i < inputs.length; i++) {
+      const el = inputs[i];
+      if (el.offsetParent !== null) return true;
+      const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (r && r.width > 0 && r.height > 0) return true;
+    }
+    return false;
   }
 
   const host = location.hostname.toLowerCase();
@@ -313,6 +320,8 @@
     if (!statsPanel) {
       statsPanel = document.createElement('div');
       statsPanel.style.cssText = 'position:fixed;right:14px;bottom:52px;z-index:2147483647;width:288px;max-width:calc(100vw - 28px);background:#141418;color:#fafafa;border:1px solid #27272f;border-radius:14px;padding:12px;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.6);display:none;';
+      if (document.body) document.body.appendChild(statsPanel);
+    } else if (!statsPanel.isConnected && document.body) {
       document.body.appendChild(statsPanel);
     }
     const show = statsPanel.style.display === 'none';
@@ -338,6 +347,8 @@
       badgeStatEl.onclick = (e) => { e.stopPropagation(); toggleStatsPanel(); };
       badge.appendChild(badgeMainEl);
       badge.appendChild(badgeStatEl);
+      if (document.body) document.body.appendChild(badge);
+    } else if (!badge.isConnected && document.body) {
       document.body.appendChild(badge);
     }
     badgeMainEl.textContent = msg;
@@ -607,23 +618,34 @@
   } else if (!isBlocked) {
     let lastUrl = location.href;
     let lastDocLang = document.documentElement.lang || '';
+    let hydrateTries = 0;
+    let hydrateTimer = null;
+    const HYDRATE_DELAYS = [1200, 3000, 6000];
+
     const scheduleAuto = () => {
       clearTimeout(autoTimer);
+      clearTimeout(hydrateTimer);
       if (isSensitivePage(location.hostname, location.pathname, hasPasswordField())) return;
       const text = extractCleanDomText();
+      const urlLang = parseLangFromPath(location.pathname);
       const lang = manualLangOverride || resolvePageLang(text, document.documentElement.lang, location.pathname);
-      activeLang = lang;
-      if (lang !== 'unknown' && text.length >= 60) {
+      const displayLang = lang !== 'unknown' ? lang : (urlLang && urlLang !== 'unsupported' ? urlLang : 'unknown');
+      activeLang = displayLang;
+
+      if (displayLang !== 'unknown') {
         const sum = badgeTotalLabel(lastHealth);
-        showBadge('⚡ ' + lang.toUpperCase() + (sum ? ' · ' + sum : ''), '#3f3f46');
+        showBadge('⚡ ' + displayLang.toUpperCase() + (sum ? ' · ' + sum : ''), '#3f3f46');
         if (!lastHealth) {
           fetchHealth((h) => {
-            if (activeLang === lang && !sentAuto) {
+            if (activeLang === displayLang && !sentAuto) {
               const s2 = badgeTotalLabel(h);
-              if (s2) showBadge('⚡ ' + lang.toUpperCase() + ' · ' + s2, '#3f3f46');
+              if (s2) showBadge('⚡ ' + displayLang.toUpperCase() + ' · ' + s2, '#3f3f46');
             }
           });
         }
+      }
+
+      if (lang !== 'unknown' && text.length >= 60) {
         autoTimer = setTimeout(() => {
           if (sentAuto) return;
           if (isSensitivePage(location.hostname, location.pathname, hasPasswordField())) return;
@@ -635,6 +657,9 @@
             sendText(fresh, false, freshLang);
           }
         }, 5000);
+      } else if (hydrateTries < HYDRATE_DELAYS.length) {
+        const delay = HYDRATE_DELAYS[hydrateTries++];
+        hydrateTimer = setTimeout(scheduleAuto, delay);
       }
     };
 
@@ -648,6 +673,7 @@
         if (curDocLang !== lastDocLang) {
           lastDocLang = curDocLang;
           sentAuto = false;
+          hydrateTries = 0;
           scheduleAuto();
         }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'class'] });
@@ -658,7 +684,10 @@
         lastUrl = location.href;
         lastDocLang = curDocLang;
         sentAuto = false;
+        hydrateTries = 0;
         scheduleAuto();
+      } else if (activeLang !== 'unknown' && badge && !badge.isConnected && document.body) {
+        document.body.appendChild(badge);
       }
     }, 1500);
   }

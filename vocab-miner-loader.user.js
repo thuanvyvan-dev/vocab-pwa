@@ -23,15 +23,19 @@
   const FALLBACK_URL = 'https://thuanvyvan-dev.github.io/vocab-pwa/vocab-miner.user.js';
 
   const run = (code, src) => {
-    try {
-      // eslint-disable-next-line no-new-func
-      new Function('GM_xmlhttpRequest', 'GM_setValue', 'GM_getValue', 'GM_registerMenuCommand', code + '\n//# sourceURL=vocab-miner.user.js')(
-        GM_xmlhttpRequest, GM_setValue, GM_getValue, GM_registerMenuCommand
-      );
-      GM_setValue('__vocabMinerSrc', src + ' ' + new Date().toISOString());
-    } catch (e) {
-      console.error('[VOCAB-MINER loader]', src, e);
-    }
+    const exec = () => {
+      try {
+        // eslint-disable-next-line no-new-func
+        new Function('GM_xmlhttpRequest', 'GM_setValue', 'GM_getValue', 'GM_registerMenuCommand', code + '\n//# sourceURL=vocab-miner.user.js')(
+          GM_xmlhttpRequest, GM_setValue, GM_getValue, GM_registerMenuCommand
+        );
+        GM_setValue('__vocabMinerSrc', src + ' ' + new Date().toISOString());
+      } catch (e) {
+        console.error('[VOCAB-MINER loader]', src, e);
+      }
+    };
+    if (document.body) exec();
+    else document.addEventListener('DOMContentLoaded', exec, { once: true });
   };
 
   const showOfflineWarn = () => {
