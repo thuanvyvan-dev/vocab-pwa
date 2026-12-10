@@ -28,7 +28,8 @@
     display: flex; align-items: center; justify-content: space-between; gap: 5px;
     padding: 8px 8px; flex-shrink: 0; border-bottom: 1px solid #18181f; min-height: 46px;
   }
-  .pills { display: flex; gap: 2px; background: var(--card); padding: 2px; border-radius: 999px; border: 1px solid var(--border); flex-shrink: 0; }
+  .pills { display: flex; gap: 2px; background: var(--card); padding: 2px; border-radius: 999px; border: 1px solid var(--border); flex-shrink: 1; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .pills::-webkit-scrollbar { display: none; }
   .pill {
     border: 0; background: transparent; color: var(--muted); padding: 4px 6px;
     border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
@@ -93,6 +94,9 @@
   .lang-tag.zh { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
   .lang-tag.fr { background: rgba(59,130,246,.16); color: #93c5fd; border: 1px solid rgba(59,130,246,.35); }
   .lang-tag.en { background: rgba(16,185,129,.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,.35); }
+  .lang-tag.ja { background: rgba(244,114,182,.16); color: #f9a8d4; border: 1px solid rgba(244,114,182,.35); }
+  .lang-tag.es { background: rgba(245,158,11,.16); color: #fcd34d; border: 1px solid rgba(245,158,11,.35); }
+  .lang-tag.ko { background: rgba(168,85,247,.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); }
   .pill-tag {
     padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
     background: rgba(56,189,248,.14); color: var(--blue); border: 1px solid rgba(56,189,248,.35);
@@ -607,6 +611,21 @@
       code: 'en', badge: 'EN', cls: 'en', tts: 'en-US', stt: 'en-US',
       levels: ['B1', 'B2', 'C1', 'C2'], defaultLevel: 'B2', isSpaceLang: true,
       fallbackDistractors: ['cost-prohibitive', 'on the flip side', 'boils down to', 'double-edged sword', "play devil's advocate", 'off the top of my head', 'counterproductive', 'hit a bottleneck']
+    },
+    ja: {
+      code: 'ja', badge: 'JA', cls: 'ja', tts: 'ja-JP', stt: 'ja-JP',
+      levels: ['N5', 'N4', 'N3', 'N2', 'N1'], defaultLevel: 'N4', isSpaceLang: false,
+      fallbackDistractors: ['やってみる', '気になる', 'おかげで', 'わけにはいかない', 'つもり', 'ちょうど', 'やっぱり', 'なるほど']
+    },
+    es: {
+      code: 'es', badge: 'ES', cls: 'es', tts: 'es-ES', stt: 'es-ES',
+      levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], defaultLevel: 'A2', isSpaceLang: true,
+      fallbackDistractors: ['darse cuenta', 'tener ganas', 'hacer falta', 'echar de menos', 'por si acaso', 'sin embargo', 'de repente', 'a menudo']
+    },
+    ko: {
+      code: 'ko', badge: 'KO', cls: 'ko', tts: 'ko-KR', stt: 'ko-KR',
+      levels: ['TOPIK1', 'TOPIK2', 'TOPIK3', 'TOPIK4', 'TOPIK5', 'TOPIK6'], defaultLevel: 'TOPIK2', isSpaceLang: true,
+      fallbackDistractors: ['눈치가 빠르다', '아/어 보다', '마련이다', '어쩔 수 없다', '덕분에', '괜찮아요', '물론이죠', '그렇군요']
     }
   };
 
@@ -619,8 +638,11 @@
       return typeof x === 'string' ? x : (x == null ? '' : JSON.stringify(x));
     }).join(' ');
     var dec = String(declared || (d && d.lang) || 'fr').trim().toLowerCase();
+    if (/[\uac00-\ud7af]/.test(t)) return 'ko';
+    if (/[\u3040-\u309f\u30a0-\u30ff]/.test(t)) return 'ja';
     if (/[㐀-鿿]/.test(t) || /[āǎēěīǐōǒūǔǖǘǚǜ]/.test(t)) return 'zh';
-    if (dec !== 'zh') return dec === 'en' ? 'en' : 'fr';
+    if (dec !== 'zh' && VM.LANGS[dec]) return dec;
+    if (/[ñ¿¡áíóú]/i.test(t) || /(^|[^a-z])(el|los|las|del|por|para|pero|está|están|tiene|tienen|nosotros|ellos|ellas)([^a-z]|$)/i.test(t)) return 'es';
     if (/[àâçéèêëîïôûœ]/i.test(t) || /(^|[^a-z])(le|la|les|des|du|est|que|qui|pas|vous|nous|je|tu|il|elle|on|une)([^a-z]|$)|-t-/i.test(t)) return 'fr';
     return /[a-z]/i.test(t) ? 'en' : 'zh';
   };
@@ -638,7 +660,8 @@
   VM.normText = function (t) {
     return String(t || '').toLowerCase().normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[.,!?。！？，、;:'"()\[\]]/g, '')
+      .normalize('NFC')
+      .replace(/[.,!?。！？，、・;:'"()\[\]「」『』¿¡’‘“”]/g, '')
       .replace(/\s+/g, ' ').trim();
   };
 
@@ -652,33 +675,43 @@
   VM.tapTokens = function (text, lang) {
     var s = String(text || '');
     if (!s) return [];
-    if (VM.getLang(lang).isSpaceLang) {
+    var k = String(lang || 'zh').toLowerCase();
+    if (k === 'ko') {
+      return s.split(/([\uac00-\ud7af]+|[a-zA-Z0-9'-]+)/).filter(Boolean).map(function (part) {
+        return { t: part, tap: /^[\uac00-\ud7af]+$/.test(part) };
+      });
+    }
+    if (VM.getLang(k).isSpaceLang) {
       return s.split(/([a-zA-ZÀ-ÿœæŒÆ'-]+)/).filter(Boolean).map(function (part) {
-        var isWord = /^[a-zA-ZÀ-ÿœæŒÆ'-]+$/.test(part) && (part.length >= 2 || /^(a|y|à|ô|I)$/i.test(part));
+        var isWord = /^[a-zA-ZÀ-ÿœæŒÆ'-]+$/.test(part) && (part.length >= 2 || /^(a|y|à|ô|I|o|e|u)$/i.test(part));
         return { t: part, tap: isWord };
       });
     }
+    var isJa = k === 'ja';
+    var tapRe = isJa ? /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/ : /[一-鿿]/;
     try {
       if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-        var seg = new Intl.Segmenter('zh-CN', { granularity: 'word' });
+        var seg = new Intl.Segmenter(isJa ? 'ja' : 'zh-CN', { granularity: 'word' });
         var out = [];
-        for (var p of seg.segment(s)) out.push({ t: p.segment, tap: /[一-鿿]/.test(p.segment) });
+        for (var p of seg.segment(s)) out.push({ t: p.segment, tap: tapRe.test(p.segment) });
         return out;
       }
     } catch (_) {}
-    return s.split(/([一-鿿]+)/).filter(Boolean).map(function (part) {
-      return { t: part, tap: /^[一-鿿]+$/.test(part) };
+    var fbRe = isJa ? /([\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fffー]+)/ : /([一-鿿]+)/;
+    return s.split(fbRe).filter(Boolean).map(function (part) {
+      return { t: part, tap: tapRe.test(part) };
     });
   };
 
   VM.tokenizeTappable = function (text, lang, activeWord) {
     var act = String(activeWord || '');
-    var isSpace = VM.getLang(lang).isSpaceLang;
-    return VM.tapTokens(text, lang).map(function (tk) {
+    var k = String(lang || 'zh').toLowerCase();
+    var isSpace = VM.getLang(k).isSpaceLang;
+    return VM.tapTokens(text, k).map(function (tk) {
       if (!tk.tap) return VM.esc(tk.t);
       var on = Boolean(act) && (isSpace ? tk.t.toLowerCase() === act.toLowerCase() : tk.t === act);
       return '<span class="tap-w' + (on ? ' active' : '') + '" data-tok="' + VM.esc(tk.t) + '">' +
-        (isSpace ? VM.esc(tk.t) : zhInner(tk.t)) + '</span>';
+        (k === 'zh' ? zhInner(tk.t) : VM.esc(tk.t)) + '</span>';
     }).join('');
   };
 
@@ -1339,6 +1372,27 @@
   };
 
   VM.syncLangPillsUi = function () {
+    var host = document.getElementById('langPills');
+    if (host) {
+      var st = VM.state;
+      var has = {};
+      (st.cards || []).forEach(function (c) {
+        if (c && c.lang && String(c.status || 'LEARNING') !== 'FLAGGED') has[String(c.lang).toLowerCase()] = true;
+      });
+      var list = [
+        { k: 'all', lbl: 'Tất cả' },
+        { k: 'fr', lbl: 'FR' },
+        { k: 'zh', lbl: '中' },
+        { k: 'en', lbl: 'EN' }
+      ];
+      [{ k: 'ja', lbl: 'JA' }, { k: 'es', lbl: 'ES' }, { k: 'ko', lbl: 'KO' }].forEach(function (it) {
+        if (has[it.k] || st.lang === it.k) list.push(it);
+      });
+      host.innerHTML = list.map(function (it) {
+        return '<button class="pill' + (st.lang === it.k ? ' active' : '') + '" data-lang="' + it.k + '">' + it.lbl + '</button>';
+      }).join('');
+      return;
+    }
     document.querySelectorAll('#langPills .pill').forEach(function (x) {
       x.classList.toggle('active', x.getAttribute('data-lang') === VM.state.lang);
     });
@@ -1506,9 +1560,9 @@
         }).join(' '));
       }
       var chunks = (card.grammar && Array.isArray(card.grammar.chunks) && card.grammar.chunks.length)
-        ? card.grammar.chunks : (sent.match(/[\u4e00-\u9fff]{1,3}|[^\u4e00-\u9fff]+/g) || [sent]);
+        ? card.grammar.chunks : (sent.match(/[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]{1,3}|[^\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]+/g) || [sent]);
       return VM.esc(chunks.map(function (ch) {
-        return /[\u4e00-\u9fff]/.test(ch) ? ch.charAt(0) + '＿'.repeat(Math.max(0, ch.length - 1)) : ch;
+        return /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(ch) ? ch.charAt(0) + '＿'.repeat(Math.max(0, ch.length - 1)) : ch;
       }).join(' '));
     }
     return '';
@@ -1681,12 +1735,16 @@
   // was right). Guard: tests/speech-score.test.js.
 
   function hanOnly(s) { return String(s || '').replace(/[^㐀-鿿]/g, ''); }
+  function jaOnly(s) { return String(s || '').replace(/[^\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/g, ''); }
 
   // Transcript in a script that cannot be the target language.
   VM.wrongScript = function (heard, lang) {
     var h = String(heard || '');
     if (!h.trim()) return false;
-    if (VM.getLang(lang).isSpaceLang) return /[㐀-鿿぀-ヿ가-힯]/.test(h);
+    var k = String(lang || 'zh').toLowerCase();
+    if (k === 'ko') return !/[\uac00-\ud7af]/.test(h) && /[a-zA-Z㐀-鿿぀-ヿ]/.test(h);
+    if (k === 'ja') return !jaOnly(h) && /[a-zA-Z가-힯]/.test(h);
+    if (VM.getLang(k).isSpaceLang) return /[㐀-鿿぀-ヿ가-힯]/.test(h);
     return !hanOnly(h) && /[a-zA-Z]/.test(h);
   };
 
@@ -1731,6 +1789,21 @@
       out.total = graded.length;
       out.hit = r.len;
       out.extra = Math.max(0, heardToks.length - r.len);
+    } else if (String(lang || '').toLowerCase() === 'ja') {
+      var jChars = Array.from(tgt);
+      var tJa = [];
+      jChars.forEach(function (ch) {
+        if (/[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(ch)) { out.marks.push({ t: ch, hit: false }); tJa.push(out.marks.length - 1); }
+        else out.marks.push({ t: ch, gap: true });
+      });
+      var hJa = Array.from(jaOnly(heard));
+      var rJa = lcsHits(tJa.map(function (_, i) { return i; }), hJa.map(function (_, j) { return j; }), function (i, j) {
+        return out.marks[tJa[i]].t === hJa[j];
+      });
+      tJa.forEach(function (k, i) { out.marks[k].hit = rJa.hits[i]; });
+      out.total = tJa.length;
+      out.hit = rJa.len;
+      out.extra = Math.max(0, hJa.length - rJa.len);
     } else {
       var chars = Array.from(tgt);
       var tHan = [];
@@ -2809,16 +2882,17 @@
         }
       } else {
         var segs = [];
+        var isJa = String(card.lang || '').toLowerCase() === 'ja';
         try {
           if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-            var seg = new Intl.Segmenter('zh-CN', { granularity: 'word' });
+            var seg = new Intl.Segmenter(isJa ? 'ja' : 'zh-CN', { granularity: 'word' });
             for (var p of seg.segment(sent)) {
               var pt = p.segment.trim();
-              if (pt && !/^[。！？!?，,、;:'"()\[\]]+$/.test(pt)) segs.push(pt);
+              if (pt && !/^[。！？!?，,、・;:'"()\[\]「」『』]+$/.test(pt)) segs.push(pt);
             }
           }
         } catch (_) {}
-        if (!segs.length) segs = sent.match(/[\u4e00-\u9fff]{1,3}|[^\u4e00-\u9fff\s。！？!?，,、;:'"()\[\]]+/g) || [sent];
+        if (!segs.length) segs = sent.match(/[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]{1,3}|[^\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff\s。！？!?，,、・;:'"()\[\]「」『』]+/g) || [sent];
         if (segs.length <= 7) {
           raw = segs;
         } else {
@@ -3991,13 +4065,18 @@
       ? '🏆 KO Toàn bộ!'
       : ('Còn ' + stats.bossHp + '% HP · Đã hạ ' + stats.mastered + '/' + stats.total);
 
+    var dlangList = [
+      { k: 'all', lbl: 'Tất cả (' + cntOf('all') + ')' },
+      { k: 'fr', lbl: 'FR (' + cntOf('fr') + ')' },
+      { k: 'zh', lbl: '中 HSK (' + cntOf('zh') + ')' },
+      { k: 'en', lbl: 'EN (' + cntOf('en') + ')' }
+    ];
+    [{ k: 'ja', lbl: 'JA' }, { k: 'es', lbl: 'ES' }, { k: 'ko', lbl: 'KO' }].forEach(function (it) {
+      var c = cntOf(it.k);
+      if (c > 0 || st.drillLang === it.k) dlangList.push({ k: it.k, lbl: it.lbl + ' (' + c + ')' });
+    });
     var dlangHtml = '<div class="dlang-tabs">' +
-      [
-        { k: 'all', lbl: 'Tất cả (' + cntOf('all') + ')' },
-        { k: 'fr', lbl: 'FR (' + cntOf('fr') + ')' },
-        { k: 'zh', lbl: '中 HSK (' + cntOf('zh') + ')' },
-        { k: 'en', lbl: 'EN (' + cntOf('en') + ')' }
-      ].map(function (t) {
+      dlangList.map(function (t) {
         return '<button class="dlang-pill ' + (st.drillLang === t.k ? 'active' : '') + '" data-dlang="' + t.k + '">' + t.lbl + '</button>';
       }).join('') +
     '</div>';
@@ -4024,6 +4103,15 @@
       return { all: all.length, done: done, pct: all.length ? Math.round((done / all.length) * 100) : 0 };
     };
     var fr = statsFor('fr'), zh = statsFor('zh'), en = statsFor('en');
+    var extraStats = [
+      { code: 'ja', lbl: 'JA', s: statsFor('ja') },
+      { code: 'es', lbl: 'ES', s: statsFor('es') },
+      { code: 'ko', lbl: 'KO', s: statsFor('ko') }
+    ].filter(function (x) { return x.s.all > 0; });
+    var extraRoadHtml = extraStats.map(function (x) {
+      return '<div style="margin-top:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;"><span>' + x.lbl + '</span><span>' + x.s.done + '/' + x.s.all + ' (' + x.s.pct + '%)</span></div>' +
+        '<div class="prog-track"><div class="prog-bar-fill" style="width:' + x.s.pct + '%;"></div></div></div>';
+    }).join('');
     var frL = st.settings.fr_level || 'A1', zhL = st.settings.zh_level || 'HSK4', enL = st.settings.en_level || 'B2';
 
     var promptJson = 'Dựa trên các nguồn đã chọn, hãy tạo ĐÚNG 1 JSON array (không viết gì thêm ngoài JSON) gồm 20 câu hỏi trắc nghiệm 4 lựa chọn tập trung vào các bẫy dễ sai nhất (chính tả số, être/avoir, chia động từ, quel/quelle, giới từ, phủ định, cặp từ dễ nhầm). Mỗi phần tử có 7 field:\n{"chapter":"Tên chương/buổi ngắn gọn","prompt_vi":"Nghĩa/số cần điền hoặc để trống, CẤM spoil ngữ pháp","question":"Câu hoàn chỉnh có đúng 1 chỗ trống ___","answer":"đáp án đúng","traps":["đáp án đúng","bẫy 1","bẫy 2","bẫy 3"],"keys":[{"text":"từ mấu chốt trong question","type":"subj|time|gram|ctx","tag":"nhãn 1-2 chữ"}],"note":"Công thức KEY => ĐÁP ÁN 1 dòng"}';
@@ -4076,6 +4164,7 @@
               '<div><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;"><span>EN (' + VM.esc(enL) + ')</span><span>' + en.done + '/' + en.all + ' (' + en.pct + '%)</span></div>' +
               '<div class="prog-track"><div class="prog-bar-fill" style="width:' + en.pct + '%;"></div></div>' +
               '<div class="lvl-row">' + ['B1', 'B2', 'C1', 'C2'].map(function (l) { return '<button class="lvl-pill ' + (enL === l ? 'active' : '') + '" data-enl="' + l + '">' + l + '</button>'; }).join('') + '</div></div>' +
+              extraRoadHtml +
             '</div>'
           : '') +
       '</div>';
@@ -4367,6 +4456,7 @@
         VM.restoreSession();
       }
       VM.saveLocal();
+      VM.syncLangPillsUi();
       VM.fillSettingsDrawer();
       VM.render();
       if (showToast) VM.toast('☁ Đã đồng bộ Sheet');
@@ -4377,14 +4467,17 @@
   // Server functions this UI needs (Code.gs SERVER_VERSION_). Bump both together.
   VM.MIN_SERVER = 2;
 
-  document.querySelectorAll('#langPills .pill').forEach(function (p) {
-    p.onclick = function () {
+  var langPillsEl = document.getElementById('langPills');
+  if (langPillsEl) {
+    langPillsEl.onclick = function (ev) {
+      var p = ev.target && ev.target.closest ? ev.target.closest('.pill') : null;
+      if (!p) return;
       VM.state.lang = p.getAttribute('data-lang');
-      document.querySelectorAll('#langPills .pill').forEach(function (x) { x.classList.toggle('active', x === p); });
+      VM.syncLangPillsUi();
       if (VM.state.view === 'study') VM.startSession(VM.state.energy);
       else if (VM.state.view === 'entry') VM.render();
     };
-  });
+  }
 
   // "← Chế độ" (or a tap on the progress bar): pause the session, back to the battery / mode screen.
   // The session is kept: the entry screen offers "▶ Tiếp tục phiên đang học".
@@ -4470,6 +4563,7 @@
   VM.loadLocal();
   VM.unstickSavedCards(VM.state.cards);
   VM.state.cards = VM.mergePendingLocalCards(VM.state.cards);
+  VM.syncLangPillsUi();
   VM.restoreSession();
   VM.render();
   bootstrap(false);
