@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@35">
+<meta name="vocab-ver" content="@36">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -63,6 +63,13 @@
     display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
     background: rgba(245,158,11,.14); color: var(--accent2); border: 1px solid rgba(245,158,11,.35); margin-bottom: 12px;
   }
+  .hero-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; margin-bottom: 12px; }
+  .hero-pills .streak-pill { margin-bottom: 0; }
+  .safe-pill {
+    display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
+    background: var(--card2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .safe-pill.on { background: rgba(34,197,94,.14); color: #86efac; border-color: rgba(34,197,94,.45); }
   .entry-hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 900; }
   .entry-hero p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
   .battery-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -322,12 +329,15 @@
   .src-tag { font-size: 11.5px; color: var(--muted); max-width: 100%; word-break: break-word; line-height: 1.35; }
   .src-link { color: #93c5fd; text-decoration: none; }
   .src-link:hover { text-decoration: underline; }
-  .foot-actions { display: flex; gap: 6px; margin-left: auto; }
+  .foot-actions { display: flex; gap: 5px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
   .foot-btn {
     border: 1px solid var(--border); background: var(--card2); color: var(--muted);
     padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
   }
   .foot-btn.flag-btn { border-color: rgba(245,158,11,.45); color: var(--accent2); }
+  .foot-btn.del-btn { border-color: rgba(239,68,68,.35); color: #fca5a5; }
+  .foot-btn.ban-btn { border-color: rgba(161,161,170,.35); color: #d4d4d8; }
+  .foot-btn.nsfw-btn.on { border-color: rgba(244,114,182,.6); background: rgba(244,114,182,.16); color: #f9a8d4; }
   .entry-lvls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
   .resume-btn {
     width: 100%; border: 1.5px solid var(--accent); background: rgba(245,158,11,.15); color: #fde68a;
@@ -550,7 +560,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@35</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@36</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -583,11 +593,12 @@
       <div class="field"><label>Azure Speech Key (tùy chọn — chấm từng âm tiết)</label><input id="setAzKey" type="password" placeholder="Dán key Azure Free F0..."></div>
       <div class="field"><label>Azure Region</label><input id="setAzReg" placeholder="southeastasia"></div>
       <div class="field"><label>Âm thanh & Giọng đọc mẫu</label><select id="setSound"><option value="1">Bật</option><option value="0">Tắt</option></select></div>
+      <div class="field"><label>🛡 Chế độ an toàn (ẩn thẻ NSFW 18+)</label><select id="setSafe"><option value="0">Tắt (hiện tất cả)</option><option value="1">Bật (ẩn thẻ 18+)</option></select></div>
       <div class="field"><label>Giờ nhắc hàng ngày (vd: 8,20)</label><input id="setHours" placeholder="8,20"></div>
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@35)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@36)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -597,7 +608,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@35" };
+  var VM = { APP_VERSION: "@36" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -1245,7 +1256,8 @@
     settings: {
       sprint_size: '10', sound_enabled: '1', notify_hours: '8,20', ntfy_topic: '',
       fr_level: 'A1', zh_level: 'HSK4', en_level: 'B2',
-      azure_speech_region: 'southeastasia', azure_configured: '0'
+      azure_speech_region: 'southeastasia', azure_configured: '0',
+      safe_mode_default: '0'
     },
     dailyCounts: {},
     queue: [],
@@ -1305,6 +1317,10 @@
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
     });
+  };
+
+  VM.isSafeMode = function () {
+    return String((VM.state.settings && VM.state.settings.safe_mode_default) || '0') === '1';
   };
 
   VM.todayKey = function () {
@@ -1446,7 +1462,7 @@
     if (!p || !st.cards.length) return false;
     var byId = {};
     st.cards.forEach(function (c) {
-      if (String(c.status || 'LEARNING') === 'LEARNING') byId[String(c.id)] = c;
+      if (String(c.status || 'LEARNING') === 'LEARNING' && !(VM.isSafeMode() && c.is_nsfw)) byId[String(c.id)] = c;
     });
     var q = [];
     p.queue.forEach(function (item) {
@@ -1511,6 +1527,12 @@
   };
 
   /* === core/scheduler.js === */
+  function isSafeOn() {
+    if (VM.isSafeMode) return VM.isSafeMode();
+    var s = VM.state && VM.state.settings;
+    return String((s && s.safe_mode_default) || '0') === '1';
+  }
+
   VM.startSession = function (energy) {
     var st = VM.state;
     VM.clearSession();
@@ -1518,6 +1540,7 @@
     var count = energy === 'low' ? 5 : energy === 'high' ? 15 : (parseInt(st.settings.sprint_size, 10) || 10);
     var pool = st.cards.filter(function (c) {
       if (String(c.status || 'LEARNING') !== 'LEARNING') return false;
+      if (isSafeOn() && c.is_nsfw) return false;
       if (st.lang !== 'all' && c.lang !== st.lang) return false;
       if (st.levelFilter !== 'all' && String(c.level || '').toUpperCase() !== st.levelFilter) return false;
       return true;
@@ -1766,6 +1789,87 @@
     if (!st.queue.length) { VM.clearSession(); VM.flushSyncQueue(); st.view = 'summary'; }
     else VM.saveSession();
     VM.resetCardTransient();
+    VM.render();
+  };
+
+  function advanceAfterCardRemoval(st, replaceToast, emptyToast) {
+    if (st.reserve.length) {
+      st.queue.push(st.reserve.shift());
+      VM.toast(replaceToast);
+    } else {
+      st.totalCount = Math.max(1, st.doneCount + st.queue.length);
+      VM.toast(emptyToast);
+    }
+    VM.saveLocal();
+    if (!st.queue.length) { VM.clearSession(); VM.flushSyncQueue(); st.view = 'summary'; }
+    else VM.saveSession();
+    VM.resetCardTransient();
+    VM.render();
+  }
+
+  VM.deleteCurrentCard = function () {
+    var st = VM.state;
+    var card = st.queue.shift();
+    if (!card || card._isDrill) return;
+    st.cards = st.cards.filter(function (c) { return String(c.id) !== String(card.id); });
+    st.reserve = st.reserve.filter(function (c) { return String(c.id) !== String(card.id); });
+    VM.rpc('apiMarkWord', [card.id, 'delete']).catch(function () {});
+    advanceAfterCardRemoval(
+      st,
+      '🗑 Đã xóa thẻ & bù 1 thẻ mới (gặp lại từ này vẫn farm được)',
+      '🗑 Đã xóa thẻ (lần sau gặp từ này vẫn farm lại được)'
+    );
+  };
+
+  VM.banCurrentWord = function () {
+    var st = VM.state;
+    var card = st.queue.shift();
+    if (!card || card._isDrill) return;
+    card.status = 'FLAGGED';
+    card.flag_reason = 'trash';
+    VM.rpc('apiMarkWord', [card.id, 'trash']).catch(function () {});
+    advanceAfterCardRemoval(
+      st,
+      '🚫 Đã cấm từ này & bù 1 thẻ mới',
+      '🚫 Đã cấm từ này — không farm lại nữa'
+    );
+  };
+
+  VM.toggleCurrentCardNsfw = function () {
+    var st = VM.state;
+    var card = st.queue[0];
+    if (!card || card._isDrill) return;
+    card.is_nsfw = !card.is_nsfw;
+    VM.rpc('apiUpdateCard', [card.id, { is_nsfw: card.is_nsfw }]).catch(function () {});
+    if (card.is_nsfw && VM.isSafeMode()) {
+      st.queue.shift();
+      advanceAfterCardRemoval(
+        st,
+        '🔞 Đã gắn NSFW, ẩn & bù 1 thẻ mới',
+        '🔞 Đã gắn NSFW & ẩn khỏi phiên này'
+      );
+      return;
+    }
+    VM.saveLocal();
+    VM.toast(card.is_nsfw ? '🔞 Đã gắn nhãn NSFW' : '🛡 Đã gỡ nhãn NSFW');
+    VM.render();
+  };
+
+  VM.toggleSafeMode = function () {
+    var st = VM.state;
+    var next = VM.isSafeMode() ? '0' : '1';
+    st.settings.safe_mode_default = next;
+    if (next === '1' && st.view === 'study') {
+      st.queue = st.queue.filter(function (c) { return c._isDrill || !c.is_nsfw; });
+      st.reserve = st.reserve.filter(function (c) { return !c.is_nsfw; });
+      if (!st.queue.length) {
+        VM.clearSession();
+        st.view = 'entry';
+      }
+    }
+    VM.saveLocal();
+    VM.rpc('apiSaveSettings', [{ safe_mode_default: next }]).catch(function () {});
+    VM.toast(next === '1' ? '🛡 Đã bật Ẩn NSFW (18+)' : '🔓 Đã tắt Ẩn NSFW — hiện tất cả thẻ');
     VM.render();
   };
 
@@ -3281,9 +3385,13 @@
     var st = VM.state;
     var main = document.getElementById('mainView');
     var lvlMap = {};
+    var nsfwCount = 0;
+    var safeOn = VM.isSafeMode();
     st.cards.forEach(function (c) {
       if (String(c.status || 'LEARNING') !== 'LEARNING') return;
       if (st.lang !== 'all' && c.lang !== st.lang) return;
+      if (c.is_nsfw) nsfwCount++;
+      if (safeOn && c.is_nsfw) return;
       var lv = String(c.level || '').toUpperCase().trim();
       if (lv) lvlMap[lv] = true;
     });
@@ -3320,7 +3428,12 @@
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">⚠️ Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
       '<div class="entry-hero">' +
-        '<div class="streak-pill">⚡ Chuỗi ' + VM.calcStreak() + ' ngày</div>' +
+        '<div class="hero-pills">' +
+          '<div class="streak-pill">⚡ Chuỗi ' + VM.calcStreak() + ' ngày</div>' +
+          '<button class="safe-pill' + (safeOn ? ' on' : '') + '" id="btnToggleSafe" title="Bật/tắt ẩn thẻ 18+ (NSFW)">' +
+            (safeOn ? ('🛡 Đang ẩn NSFW' + (nsfwCount ? ' (' + nsfwCount + ')' : '')) : '🛡 Ẩn NSFW: Tắt') +
+          '</button>' +
+        '</div>' +
         '<h1>Hôm nay pin bạn thế nào?</h1>' +
         '<p>Chọn 1 mức nhẹ nhàng để bắt đầu ngay. Không áp lực, không dồn thẻ tồn.</p>' +
         lvlChipsHtml +
@@ -3348,6 +3461,8 @@
 
     var brs = document.getElementById('btnResumeSess');
     if (brs) brs.onclick = function () { if (VM.restoreSession()) VM.render(); };
+    var bts = document.getElementById('btnToggleSafe');
+    if (bts) bts.onclick = VM.toggleSafeMode;
     main.querySelectorAll('[data-lf]').forEach(function (b) {
       b.onclick = function () { st.levelFilter = b.getAttribute('data-lf'); VM.render(); };
     });
@@ -3631,6 +3746,9 @@
     var cardFootHtml = '<div class="card-foot">' +
       formatSourceHtml(card) +
       '<span class="foot-actions">' +
+        '<button class="foot-btn nsfw-btn' + (card.is_nsfw ? ' on' : '') + '" id="btnToggleNsfw" title="Gắn hoặc gỡ nhãn NSFW (18+)">🔞' + (card.is_nsfw ? ' NSFW' : '') + '</button>' +
+        '<button class="foot-btn del-btn" id="btnDeleteCard" title="Xóa thẻ này (nếu sau gặp lại từ này vẫn farm lại được)">🗑 Xóa thẻ</button>' +
+        '<button class="foot-btn ban-btn" id="btnBanWord" title="Cấm từ này vĩnh viễn (không farm lại, không tính thuộc)">🚫 Cấm từ</button>' +
         '<button class="foot-btn" id="btnMasterCard" title="Đã thuộc hẳn, không cần ôn lại">★ Thuộc hẳn</button>' +
         '<button class="foot-btn flag-btn" id="btnFlag" title="Giữ từ này, nhờ AI viết câu ví dụ khác">🚩 AI viết câu khác</button>' +
       '</span>' +
@@ -3833,6 +3951,12 @@
     if (bMast) bMast.onclick = function () { VM.gradeCard('master'); };
     var bFlag = document.getElementById('btnFlag');
     if (bFlag) bFlag.onclick = VM.flagCurrentCard;
+    var bDel = document.getElementById('btnDeleteCard');
+    if (bDel) bDel.onclick = VM.deleteCurrentCard;
+    var bBan = document.getElementById('btnBanWord');
+    if (bBan) bBan.onclick = VM.banCurrentWord;
+    var bNsfw = document.getElementById('btnToggleNsfw');
+    if (bNsfw) bNsfw.onclick = VM.toggleCurrentCardNsfw;
   };
 
   /* === ui/drawers.js === */
@@ -4510,6 +4634,8 @@
     document.getElementById('setAzKey').placeholder = s.azure_configured === '1' ? '✅ Đã lưu key' : 'Dán key Azure Free F0...';
     document.getElementById('setAzReg').value = s.azure_speech_region || 'southeastasia';
     document.getElementById('setSound').value = s.sound_enabled || '1';
+    var ss = document.getElementById('setSafe');
+    if (ss) ss.value = s.safe_mode_default || '0';
     document.getElementById('setHours').value = s.notify_hours || '8,20';
     document.getElementById('setTopic').value = s.ntfy_topic || '';
   };
@@ -4633,12 +4759,19 @@
       sprint_size: document.getElementById('setSprint').value || '10',
       azure_speech_region: document.getElementById('setAzReg').value.trim() || 'southeastasia',
       sound_enabled: document.getElementById('setSound').value,
+      safe_mode_default: (document.getElementById('setSafe') && document.getElementById('setSafe').value) || '0',
       notify_hours: document.getElementById('setHours').value || '8,20'
     };
     var ak = document.getElementById('setAzKey').value.trim();
     if (ak) { ns.azure_speech_key = ak; ns.azure_configured = '1'; }
     VM.state.settings = Object.assign(VM.state.settings, ns);
+    if (ns.safe_mode_default === '1' && VM.state.view === 'study') {
+      VM.state.queue = VM.state.queue.filter(function (c) { return c._isDrill || !c.is_nsfw; });
+      VM.state.reserve = VM.state.reserve.filter(function (c) { return !c.is_nsfw; });
+      if (!VM.state.queue.length) { VM.clearSession(); VM.state.view = 'entry'; }
+    }
     VM.saveLocal();
+    VM.render();
     VM.rpc('apiSaveSettings', [ns]).then(function () { VM.toast('💾 Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); });
   };
   function triggerAppUpdate() {
