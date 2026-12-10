@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@32">
+<meta name="vocab-ver" content="@33">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -521,6 +521,8 @@
   .speech-why { margin-top: 6px; font-size: 12px; color: #fca5a5; font-weight: 700; }
   .hsk-chip { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; color: #fbbf24; border: 1px solid #92400e; background: #1c1917; vertical-align: middle; }
   .server-old { margin: 0 0 10px; padding: 8px 10px; border: 1px solid #92400e; background: #1c1917; color: #fbbf24; border-radius: 10px; font-size: 12px; font-weight: 700; }
+  .grade-cap { text-align: center; font-size: 12px; font-weight: 700; color: #fca5a5; margin: 0 0 6px; }
+  .g-btn.g-locked { opacity: 0.3; cursor: not-allowed; }
 
 </style>
 </head>
@@ -541,7 +543,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@32</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@33</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -578,7 +580,7 @@
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@32)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@33)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -588,7 +590,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@32" };
+  var VM = { APP_VERSION: "@33" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -1404,6 +1406,7 @@
     st.mcqCardId = '';
     st.mcqTried = {};
     st.mcqWrongWords = [];
+    st.cardMisses = 0;
     st.drillPicked = '';
     st.fluencyLeft = 30;
     st.fluencyHit = false;
@@ -1521,8 +1524,23 @@
     return { hardIv: hardIv, goodIv: goodIv, easyIv: easyIv };
   };
 
+  // Wrong answers on this card before grading (wrong pinyin / choice / tiles / speech or typing miss) cap the grade:
+  // 1 miss -> at most "Khó", 2+ -> "Quên". Pressing "Tốt" after guessing 3 tones used to count as known.
+  // Guard: tests/grade-cap.test.js.
+  var GRADE_ORDER = ['forget', 'hard', 'know', 'easy'];
+  VM.noteMiss = function () { VM.state.cardMisses = (Number(VM.state.cardMisses) || 0) + 1; };
+  VM.maxGrade = function () {
+    var n = Number(VM.state.cardMisses) || 0;
+    return n >= 2 ? 'forget' : n === 1 ? 'hard' : 'easy';
+  };
+  VM.gradeAllowed = function (mode) {
+    var i = GRADE_ORDER.indexOf(mode);
+    return i < 0 || i <= GRADE_ORDER.indexOf(VM.maxGrade());
+  };
+
   VM.gradeCard = function (mode) {
     var st = VM.state;
+    if (!VM.gradeAllowed(mode)) mode = VM.maxGrade();
     var card = st.queue.shift();
     if (!card) return;
     var now = Date.now();
@@ -2053,6 +2071,7 @@
       else if (isFromSpeech) ok = exactWord || Boolean(score && score.ok);
       else ok = exactWord || Boolean(score && score.ok && score.extra === 0);
       st.recallMeta = { ok: Boolean(ok), text: got, isSpeech: Boolean(isFromSpeech), score: score, exactWord: exactWord };
+      if (!ok && VM.noteMiss) VM.noteMiss();
       var prefix = isFromSpeech ? '🎙️ Giọng bạn: ' : 'Bạn nhập: ';
       st.recallHtml = ok
         ? '<span class="diff-ok">✅ Chuẩn xác: "' + VM.esc(got) + '"</span>'
@@ -2846,6 +2865,7 @@
             } else {
               VM.state.mcqTried[idx] = 'wrong';
               if (!VM.state.mcqWrongWords.includes(chosen)) VM.state.mcqWrongWords.push(chosen);
+              VM.noteMiss();
               VM.playTone(260, 0.08);
               VM.render();
             }
@@ -2896,6 +2916,7 @@
           if (ok) {
             VM.checkInputAndFlip(card, built, false);
           } else {
+            VM.noteMiss();
             VM.playTone(280, 0.08);
             VM.toast('Thứ tự chưa khớp hẳn — thử chỉnh lại hoặc bấm Lật!');
           }
@@ -3031,6 +3052,7 @@
               VM.render();
               setTimeout(function () { VM.flipCard(); }, 280);
             } else {
+              if (st.pyTried[idx] !== 'wrong') VM.noteMiss();
               st.pyTried[idx] = 'wrong';
               st.recallMeta = { ok: false, text: shown, isSpeech: false, pinyin: true };
               VM.playTone(260, 0.08);
@@ -3602,6 +3624,12 @@
         '<button class="g-btn know" id="gKnow">Tốt<span>' + ivs.goodIv + ' ngày</span></button>' +
         '<button class="g-btn easy" id="gEasy">Dễ<span>' + ivs.easyIv + ' ngày</span></button>' +
       '</div>';
+      var capNote = st.cardMisses ? '<div class="grade-cap">❌ Sai ' + st.cardMisses + ' lần trước khi đúng → tối đa "' + ({ forget: 'Quên', hard: 'Khó' })[VM.maxGrade()] + '" (thẻ sẽ quay lại sớm)</div>' : '';
+      if (capNote) ctrls.insertAdjacentHTML('afterbegin', capNote);
+      ['gHard', 'gKnow', 'gEasy'].forEach(function (id) {
+        var m = { gHard: 'hard', gKnow: 'know', gEasy: 'easy' }[id];
+        if (!VM.gradeAllowed(m)) { var b = document.getElementById(id); b.disabled = true; b.classList.add('g-locked'); }
+      });
       document.getElementById('gForget').onclick = function () { VM.gradeCard('forget'); };
       document.getElementById('gHard').onclick = function () { VM.gradeCard('hard'); };
       document.getElementById('gKnow').onclick = function () { VM.gradeCard('know'); };
