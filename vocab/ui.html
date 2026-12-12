@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@35">
+<meta name="vocab-ver" content="@36">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -724,7 +724,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@35</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@36</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -766,7 +766,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@35)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@36)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -794,7 +794,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@35" };
+  var VM = { APP_VERSION: "@36" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -7235,6 +7235,7 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
     var soProg = ((dom === 'cs_ai' || dom === 'ops_mgmt') && VM.sysOpsStarterProgress) ? VM.sysOpsStarterProgress() : null;
     var csExtraHtml = (dom === 'cs_ai' && csProg)
       ? '<div class="cs-tier-box">' +
+          '<button type="button" class="btn-primary" id="btnBridgeFarm" style="width:100%;padding:11px;font-size:13px;margin-bottom:8px;">⚡ AI Farm ngay (+4 thẻ CS từ số 0)</button>' +
           '<div class="arena-entry-top"><div><div class="arena-entry-title">💻 Bộ khởi động 18 thẻ CS &amp; AI</div><div class="arena-entry-sub">Nạp nhanh 1 chạm theo 3 tầng: Flow → Backend/Data → Applied AI (≤12 dòng/thẻ)</div></div>' +
           '<span class="arena-entry-badge">' + csProg.done + '/' + csProg.total + '</span></div>' +
           '<div class="cs-tier-grid">' +
@@ -7252,6 +7253,7 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
         '</div>'
       : (dom === 'ops_mgmt' && soProg
         ? '<div class="cs-tier-box">' +
+            '<button type="button" class="btn-primary" id="btnBridgeFarm" style="width:100%;padding:11px;font-size:13px;margin-bottom:8px;">⚡ AI Farm ngay (+4 Case Ops)</button>' +
             '<div class="cs-tier-grid">' +
               '<button type="button" class="mini-btn" data-sotier="ops">⚙️ Nạp 6 Case Ops &amp; Kinh tế đơn vị (' + soProg.byGroup.ops.done + '/6)</button>' +
             '</div>' +
@@ -7404,6 +7406,49 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
         }
       };
     });
+    var bbf = document.getElementById('btnBridgeFarm');
+    if (bbf) bbf.onclick = function () {
+      var origTxt = bbf.textContent;
+      bbf.disabled = true;
+      bbf.textContent = '⏳ Đang gọi AI cục bộ sinh 4 thẻ...';
+      var bridgeUrl = 'http' + ':' + '//127.0.0.1:17890/auto-farm';
+      var trackArg = dom === 'ops_mgmt' ? 'ops_mgmt' : 'cs_zero';
+      fetch(bridgeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ track: trackArg, max: 4, force: true })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Bridge error');
+        var list = Array.isArray(res.cards) ? res.cards : [];
+        var seen = {};
+        (st.cards || []).forEach(function (c) { if (c.word) seen[String(c.word).toLowerCase()] = true; });
+        var now = Date.now();
+        var added = 0;
+        list.forEach(function (c, i) {
+          var wk = String(c.word || '').toLowerCase();
+          if (!wk || seen[wk]) return;
+          seen[wk] = true;
+          added++;
+          st.cards.push(Object.assign({}, c, {
+            id: c.id || ('bf_' + now + '_' + i),
+            status: 'LEARNING',
+            due: now,
+            reps: 0,
+            lapses: 0,
+            state: 0,
+            schema_version: 3
+          }));
+        });
+        if (added && VM.saveLocalCards) VM.saveLocalCards(st.cards);
+        else if (added && VM.saveLocal) VM.saveLocal();
+        VM.toast('✅ Đã farm thêm ' + (res.added || added || list.length) + ' thẻ mới!');
+        if (st.view === 'entry') VM.render();
+      }).catch(function () {
+        bbf.disabled = false;
+        bbf.textContent = origTxt;
+        VM.toast('⚠️ Chưa bật cầu nối AI — mở widget 0-Alaya-Bridge trên điện thoại (hoặc npm run worker trên PC)');
+      });
+    };
     if (showZh && !VM.hsk.list) VM.loadHskList().then(function (l) { if (l && st.view === 'entry') VM.render(); });
   };
 
@@ -8826,37 +8871,58 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
           sentence: c.sentence, sentence_vi: c.sentence_vi, distractors: c.distractors || []
         };
       });
-      VM.rpc('apiQueueAuditBatch', [payload]).then(function (res) {
-        if (res && res.mode === 'immediate' && Array.isArray(res.proposals)) {
-          st.auditBusy = false;
-          st.auditProposals = res.proposals.map(function (p) { return normalizeProposal(p, origById[String(p.id)]); }).filter(Boolean);
-          VM.renderAuditDrawer();
-          VM.toast('✅ AI đã trả về ' + st.auditProposals.length + ' thẻ đề xuất!');
-          return;
-        }
-        if (res && res.jobId) {
-          st.auditJobId = res.jobId;
-          VM.toast('🤖 Đã gửi lô cho PC Worker — tự cập nhật Diff View khi xong...');
-          if (auditTimer) clearInterval(auditTimer);
-          auditTimer = setInterval(function () {
-            VM.rpc('apiCheckAuditJob', [res.jobId]).then(function (chk) {
-              if (chk && chk.done) {
-                clearInterval(auditTimer); auditTimer = null;
-                st.auditBusy = false;
-                st.auditProposals = (chk.proposals || []).map(function (p) { return normalizeProposal(p, origById[String(p.id)]); }).filter(Boolean);
-                VM.renderAuditDrawer();
-                VM.toast('✅ Đã nhận Diff View (' + st.auditProposals.length + ' thẻ)!');
-              }
-            }).catch(function () {});
-          }, 5000);
-        } else {
-          st.auditBusy = false;
-          VM.renderAuditDrawer();
-        }
-      }).catch(function (e) {
+      var bridgeAuditUrl = 'http' + ':' + '//127.0.0.1:17890/audit-batch';
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var tId = ctrl ? setTimeout(function () { ctrl.abort(); }, 90000) : null;
+      fetch(bridgeAuditUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cards: payload }),
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        if (tId) clearTimeout(tId);
+        if (!r.ok) throw new Error('bridge_http_' + r.status);
+        return r.json();
+      }).then(function (bRes) {
+        if (!bRes || !bRes.ok || !Array.isArray(bRes.proposals)) throw new Error('bridge_invalid');
         st.auditBusy = false;
-        VM.toast('⚠ Lỗi gửi Batch Audit: ' + (e && e.message || e));
+        st.auditProposals = bRes.proposals.map(function (p) { return normalizeProposal(p, origById[String(p.id)]); }).filter(Boolean);
         VM.renderAuditDrawer();
+        VM.toast('✅ AI cục bộ đã sửa ' + st.auditProposals.length + ' thẻ — xem Diff View!');
+      }).catch(function () {
+        if (tId) clearTimeout(tId);
+        VM.rpc('apiQueueAuditBatch', [payload]).then(function (res) {
+          if (res && res.mode === 'immediate' && Array.isArray(res.proposals)) {
+            st.auditBusy = false;
+            st.auditProposals = res.proposals.map(function (p) { return normalizeProposal(p, origById[String(p.id)]); }).filter(Boolean);
+            VM.renderAuditDrawer();
+            VM.toast('✅ AI đã trả về ' + st.auditProposals.length + ' thẻ đề xuất!');
+            return;
+          }
+          if (res && res.jobId) {
+            st.auditJobId = res.jobId;
+            VM.toast('🤖 Đã gửi lô cho PC Worker — tự cập nhật Diff View khi xong...');
+            if (auditTimer) clearInterval(auditTimer);
+            auditTimer = setInterval(function () {
+              VM.rpc('apiCheckAuditJob', [res.jobId]).then(function (chk) {
+                if (chk && chk.done) {
+                  clearInterval(auditTimer); auditTimer = null;
+                  st.auditBusy = false;
+                  st.auditProposals = (chk.proposals || []).map(function (p) { return normalizeProposal(p, origById[String(p.id)]); }).filter(Boolean);
+                  VM.renderAuditDrawer();
+                  VM.toast('✅ Đã nhận Diff View (' + st.auditProposals.length + ' thẻ)!');
+                }
+              }).catch(function () {});
+            }, 5000);
+          } else {
+            st.auditBusy = false;
+            VM.renderAuditDrawer();
+          }
+        }).catch(function (e) {
+          st.auditBusy = false;
+          VM.toast('⚠ Lỗi gửi Batch Audit: ' + (e && e.message || e));
+          VM.renderAuditDrawer();
+        });
       });
     };
 
