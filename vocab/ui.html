@@ -2,9 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@40">
+<meta name="vocab-ver" content="@41">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -736,7 +736,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@40</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@41</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -778,7 +778,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@40)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@41)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -808,7 +808,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@40" };
+  var VM = { APP_VERSION: "@41" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -6900,13 +6900,20 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
           VM.render();
         };
         var bh = document.getElementById('btnHintWord');
-        if (bh) bh.onclick = function () {
-          var typed = ri ? ri.value : '';
-          st.scaffoldHints = (Number(st.scaffoldHints) || 0) + 1;
-          VM.render();
-          var ri2 = document.getElementById('recallIn');
-          if (ri2) { ri2.value = typed; ri2.focus(); }
-        };
+        if (bh) {
+          bh.onpointerdown = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+          };
+          bh.onclick = function (e) {
+            if (e) e.stopPropagation();
+            var typed = ri ? ri.value : '';
+            st.scaffoldHints = (Number(st.scaffoldHints) || 0) + 1;
+            VM.render();
+            var ri2 = document.getElementById('recallIn');
+            if (ri2) ri2.value = typed;
+          };
+        }
         main.querySelectorAll('[data-acc]').forEach(function (b) {
           b.onclick = function () {
             var ch = b.getAttribute('data-acc') || '';
