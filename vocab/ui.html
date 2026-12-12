@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@37">
+<meta name="vocab-ver" content="@38">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -724,7 +724,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@37</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@38</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -766,7 +766,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@37)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@38)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -794,7 +794,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@37" };
+  var VM = { APP_VERSION: "@38" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -1094,13 +1094,396 @@
 (function (VM) {
 
   VM.CS_STARTER_TIERS = [
-    { id: '1', tag: 'tier1-flow', title: 'Tầng 1: Flow Foundation', desc: 'Biến, closure, reference, vòng lặp (6 thẻ)' },
-    { id: '2', tag: 'tier2-backend', title: 'Tầng 2: Backend & Data', desc: 'Event Loop, TOCTOU, SQL NULL/JOIN, Idempotency (6 thẻ)' },
-    { id: '3', tag: 'tier3-ai', title: 'Tầng 3: Applied AI Engineering', desc: 'JSON fence, timeout/retry, RAG chunking, prompt leak (6 thẻ)' }
+    { id: '0', tag: 'tier0-zero', title: 'Tầng 0: Bắt đầu từ số 0', desc: 'Biến, if/else, vòng lặp, hàm, mảng, đọc lỗi (12 thẻ)' },
+    { id: '1', tag: 'tier1-flow', title: 'Tầng 1: Nền tảng luồng chạy', desc: 'Biến, closure, tham chiếu, vòng lặp (6 thẻ)' },
+    { id: '2', tag: 'tier2-backend', title: 'Tầng 2: Backend và dữ liệu', desc: 'Event Loop, TOCTOU, SQL NULL/JOIN, Idempotency (6 thẻ)' },
+    { id: '3', tag: 'tier3-ai', title: 'Tầng 3: Kỹ thuật AI ứng dụng', desc: 'JSON fence, timeout/retry, chia đoạn RAG, rò rỉ prompt (6 thẻ)' }
   ];
 
   var PACK = [
-    // === TIER 1: FLOW FOUNDATION (6) ===
+    // === TIER 0: BẮT ĐẦU TỪ SỐ 0 (12) ===
+    {
+      id: 'cs_t0_js_string_plus_number',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-variable-box-concat',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'variable'],
+      meaning_vi: '5010',
+      sentence: 'Biến giống một chiếc hộp đựng giá trị. Cộng chuỗi với số thì JavaScript nối chữ lại, không cộng toán học.',
+      payload: {
+        lang: 'js',
+        question: 'Đoạn code này in ra gì? Hãy nhớ: "50" trong ngoặc kép là chữ, không phải số.',
+        code: [
+          'let price = "50";',
+          'let fee = 10;',
+          'let total = price + fee;',
+          'console.log(total);'
+        ].join('\n'),
+        focus_line: 3,
+        expected: '5010',
+        expected_aliases: ['"5010"'],
+        trace_steps: [
+          'Dòng 1: hộp price chứa chữ "50" (có ngoặc kép nên là chuỗi, không phải số).',
+          'Dòng 2: hộp fee chứa số 10.',
+          'Dòng 3: chuỗi + số thì JavaScript đổi số thành chữ rồi nối lại: "50" + "10" = "5010".'
+        ],
+        takeaway: 'Có ngoặc kép là chữ. Chữ + số sẽ bị nối lại chứ không cộng. Muốn cộng thì đổi sang số bằng Number("50").'
+      }
+    },
+    {
+      id: 'cs_t0_js_reassign_variable',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-variable-reassign',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'variable'],
+      meaning_vi: '7',
+      sentence: 'Gán lại giá trị: lấy giá trị cũ trong hộp ra tính, rồi bỏ kết quả mới vào lại chính hộp đó.',
+      payload: {
+        lang: 'js',
+        question: 'Sau khi chạy hết, console.log in ra số nào?',
+        code: [
+          'let x = 5;',
+          'x = x + 2;',
+          'console.log(x);'
+        ].join('\n'),
+        focus_line: 2,
+        expected: '7',
+        trace_steps: [
+          'Dòng 1: tạo hộp x và bỏ số 5 vào.',
+          'Dòng 2: máy lấy x hiện tại (5), cộng 2 được 7, rồi cất 7 vào lại hộp x. Số 5 cũ mất đi.',
+          'Dòng 3: in giá trị đang nằm trong hộp x là 7.'
+        ],
+        takeaway: 'Dấu = trong lập trình nghĩa là "cất giá trị bên phải vào hộp bên trái", không phải so sánh bằng nhau.'
+      }
+    },
+    {
+      id: 'cs_t0_js_assign_vs_compare',
+      domain: 'cs_ai',
+      card_type: 'cs_debug',
+      language: 'en',
+      level: 'A0',
+      word: 'js-assign-vs-equals',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'condition'],
+      meaning_vi: 'Viết = (gán) thay vì === (so sánh) trong if nên điều kiện luôn đúng',
+      sentence: 'Tìm dòng khiến người 15 tuổi vẫn được báo là đủ 18 tuổi.',
+      payload: {
+        lang: 'js',
+        question: 'Biến age = 15 nhưng chương trình vẫn in "Đủ 18 tuổi". Chạm vào dòng bị lỗi.',
+        code: [
+          'let age = 15;',
+          'if (age = 18) {',
+          '  console.log("Đủ 18 tuổi");',
+          '} else {',
+          '  console.log("Chưa đủ 18");',
+          '}'
+        ].join('\n'),
+        bug_lines: [2],
+        expected: 'Dòng 2: age = 18 là phép gán (cất 18 vào age) nên luôn đúng. Phải viết age === 18 để so sánh.',
+        fix_diff: {
+          before: 'if (age = 18) {',
+          after: 'if (age === 18) {'
+        },
+        rubric: [
+          { id: 'r1', criterion: 'Nhận ra một dấu = là gán giá trị, không phải so sánh', must_have: true },
+          { id: 'r2', criterion: 'Biết sửa thành === để so sánh', must_have: true }
+        ],
+        takeaway: '= là gán, === là so sánh. Trong if luôn dùng === để hỏi "có bằng nhau không".'
+      }
+    },
+    {
+      id: 'cs_t0_js_if_else_branch',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-if-else-branch',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'condition'],
+      meaning_vi: 'Đạt',
+      sentence: 'if / else if / else: máy kiểm tra điều kiện từ trên xuống và chỉ chạy nhánh đúng đầu tiên.',
+      payload: {
+        lang: 'js',
+        question: 'Với score = 7, chương trình in ra chữ gì?',
+        code: [
+          'let score = 7;',
+          'if (score >= 8) {',
+          '  console.log("Giỏi");',
+          '} else if (score >= 5) {',
+          '  console.log("Đạt");',
+          '} else {',
+          '  console.log("Trượt");',
+          '}'
+        ].join('\n'),
+        focus_line: 4,
+        expected: 'Đạt',
+        trace_steps: [
+          'Dòng 2: 7 >= 8 là sai, bỏ qua nhánh "Giỏi".',
+          'Dòng 4: 7 >= 5 là đúng, chạy nhánh này và in "Đạt".',
+          'Đã có nhánh đúng nên máy bỏ qua nhánh else còn lại.'
+        ],
+        takeaway: 'Máy kiểm tra điều kiện từ trên xuống, nhánh nào đúng trước thì chạy và bỏ qua phần còn lại.'
+      }
+    },
+    {
+      id: 'cs_t0_js_array_index_zero',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-array-index-zero',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'array'],
+      meaning_vi: 'a, b',
+      sentence: 'Mảng đánh số vị trí từ 0, nên phần tử đầu tiên nằm ở arr[0], không phải arr[1].',
+      payload: {
+        lang: 'js',
+        question: 'Hai dòng console.log in ra lần lượt những gì?',
+        code: [
+          'const arr = ["a", "b", "c"];',
+          'console.log(arr[0]);',
+          'console.log(arr[1]);'
+        ].join('\n'),
+        focus_line: 2,
+        expected: 'a, b',
+        expected_aliases: ['a b', 'a\nb'],
+        trace_steps: [
+          'Mảng có 3 phần tử, vị trí đánh số 0, 1, 2 (không phải 1, 2, 3).',
+          'arr[0] là phần tử đầu tiên, in "a".',
+          'arr[1] là phần tử thứ hai, in "b".'
+        ],
+        takeaway: 'Vị trí (chỉ số) trong mảng bắt đầu từ 0. Phần tử cuối cùng nằm ở arr.length - 1.'
+      }
+    },
+    {
+      id: 'cs_t0_js_for_sum',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-for-loop-sum',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'loop'],
+      meaning_vi: '10',
+      sentence: 'Vòng lặp for lặp lại cùng một việc nhiều lần; ở đây biến sum cộng dồn qua mỗi vòng.',
+      payload: {
+        lang: 'js',
+        question: 'Sau khi vòng lặp chạy xong, console.log in ra số nào?',
+        code: [
+          'let sum = 0;',
+          'for (let i = 1; i <= 4; i++) {',
+          '  sum = sum + i;',
+          '}',
+          'console.log(sum);'
+        ].join('\n'),
+        focus_line: 3,
+        expected: '10',
+        trace_steps: [
+          'Bắt đầu sum = 0. Vòng lặp cho i chạy lần lượt 1, 2, 3, 4.',
+          'Mỗi vòng cộng i vào sum: 0+1=1, 1+2=3, 3+3=6, 6+4=10.',
+          'i = 5 không còn thỏa i <= 4 nên dừng lặp, in sum = 10.'
+        ],
+        takeaway: 'Cộng dồn là mẫu quen thuộc: khai báo biến bằng 0 trước vòng lặp, rồi cộng thêm vào nó ở mỗi vòng.'
+      }
+    },
+    {
+      id: 'cs_t0_js_off_by_one_undefined',
+      domain: 'cs_ai',
+      card_type: 'cs_debug',
+      language: 'en',
+      level: 'A0',
+      word: 'js-off-by-one-undefined',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'loop'],
+      meaning_vi: 'Lệch 1: dùng <= arr.length làm vòng lặp đọc thêm một phần tử không tồn tại (undefined)',
+      sentence: 'Tìm dòng khiến vòng lặp in thêm một dòng undefined ở cuối.',
+      payload: {
+        lang: 'js',
+        question: 'Mảng chỉ có 3 số nhưng chương trình in ra 4 dòng, dòng cuối là undefined. Chạm vào dòng bị lỗi.',
+        code: [
+          'const arr = [10, 20, 30];',
+          'for (let i = 0; i <= arr.length; i++) {',
+          '  console.log(arr[i]);',
+          '}'
+        ].join('\n'),
+        bug_lines: [2],
+        expected: 'Dòng 2: arr.length = 3 nhưng vị trí hợp lệ chỉ là 0, 1, 2. Dùng <= làm i chạy tới 3 và đọc arr[3] (undefined). Phải dùng i < arr.length.',
+        fix_diff: {
+          before: 'for (let i = 0; i <= arr.length; i++) {',
+          after: 'for (let i = 0; i < arr.length; i++) {'
+        },
+        rubric: [
+          { id: 'r1', criterion: 'Nhận ra vị trí cuối cùng hợp lệ là length - 1, không phải length', must_have: true },
+          { id: 'r2', criterion: 'Biết đổi <= thành < trong điều kiện dừng', must_have: true }
+        ],
+        takeaway: 'Duyệt mảng chuẩn: for (let i = 0; i < arr.length; i++). Dùng <= sẽ đọc lố một phần tử.'
+      }
+    },
+    {
+      id: 'cs_t0_js_return_vs_log',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-return-vs-console-log',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'function'],
+      meaning_vi: '5, undefined',
+      sentence: 'return trả kết quả về cho nơi gọi hàm; console.log chỉ in chữ ra màn hình.',
+      payload: {
+        lang: 'js',
+        question: 'Đoạn code này in ra những gì, theo thứ tự?',
+        code: [
+          'function add(a, b) {',
+          '  console.log(a + b);',
+          '}',
+          'let result = add(2, 3);',
+          'console.log(result);'
+        ].join('\n'),
+        focus_line: 4,
+        expected: '5, undefined',
+        expected_aliases: ['5 undefined'],
+        trace_steps: [
+          'Dòng 4 gọi add(2, 3): bên trong hàm, console.log in ra 5.',
+          'Hàm không có return nên không trả gì về, result nhận giá trị undefined.',
+          'Dòng 5 in result, ra undefined.'
+        ],
+        takeaway: 'Muốn lấy kết quả của hàm để dùng tiếp thì phải return. console.log chỉ để nhìn, không đưa giá trị ra ngoài.'
+      }
+    },
+    {
+      id: 'cs_t0_js_function_params',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-function-parameters',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'function'],
+      meaning_vi: 'NaN',
+      sentence: 'Tham số là chỗ nhận giá trị khi gọi hàm; gọi thiếu giá trị thì tham số đó là undefined.',
+      payload: {
+        lang: 'js',
+        question: 'Hàm add(a, b) cần 2 số nhưng bị gọi với 1 số. Dòng console.log in ra gì?',
+        code: [
+          'function add(a, b) {',
+          '  return a + b;',
+          '}',
+          'console.log(add(2));'
+        ].join('\n'),
+        focus_line: 4,
+        expected: 'NaN',
+        trace_steps: [
+          'Gọi add(2): a nhận 2, còn b không có giá trị nào truyền vào nên là undefined.',
+          'Dòng 2 tính 2 + undefined: không phải phép cộng số hợp lệ nên ra NaN (không phải số).',
+          'return trả NaN về, console.log in ra NaN.'
+        ],
+        takeaway: 'Khi gọi hàm phải truyền đủ đối số theo thứ tự tham số: add(2, 3). Thiếu đối số thì tham số là undefined.'
+      }
+    },
+    {
+      id: 'cs_t0_js_object_lookup',
+      domain: 'cs_ai',
+      card_type: 'cs_trace',
+      language: 'en',
+      level: 'A0',
+      word: 'js-object-key-lookup',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'object'],
+      meaning_vi: 'Lan, 20',
+      sentence: 'Object giống cuốn từ điển: tra giá trị bằng tên khoá, bằng dấu chấm hoặc ngoặc vuông.',
+      payload: {
+        lang: 'js',
+        question: 'Hai dòng console.log in ra lần lượt những gì?',
+        code: [
+          'const user = { name: "Lan", age: 20 };',
+          'console.log(user.name);',
+          'console.log(user["age"]);'
+        ].join('\n'),
+        focus_line: 2,
+        expected: 'Lan, 20',
+        expected_aliases: ['Lan 20', 'Lan\n20'],
+        trace_steps: [
+          'Object user có 2 khoá: name (giá trị "Lan") và age (giá trị 20).',
+          'user.name tra khoá name, in ra Lan.',
+          'user["age"] tra khoá age bằng ngoặc vuông, in ra 20.'
+        ],
+        takeaway: 'Tra theo tên khoá: user.name hoặc user["name"]. Mảng tra theo số thứ tự, object tra theo tên.'
+      }
+    },
+    {
+      id: 'cs_t0_js_null_property',
+      domain: 'cs_ai',
+      card_type: 'cs_debug',
+      language: 'en',
+      level: 'A0',
+      word: 'js-undefined-property-error',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'null'],
+      meaning_vi: 'Đọc thuộc tính của giá trị rỗng (undefined/null) gây lỗi TypeError',
+      sentence: 'Tìm dòng bị văng lỗi "Cannot read properties of undefined".',
+      payload: {
+        lang: 'js',
+        question: 'Chương trình báo lỗi TypeError: Cannot read properties of undefined (reading "name"). Chạm vào dòng gây ra lỗi.',
+        code: [
+          'const users = { an: { name: "An" } };',
+          'const u = users.binh;',
+          'console.log(u.name);'
+        ].join('\n'),
+        bug_lines: [3],
+        expected: 'Dòng 3: u là undefined (users không có khoá binh) nên không thể đọc u.name. Cần kiểm tra u có giá trị trước khi dùng.',
+        fix_diff: {
+          before: 'console.log(u.name);',
+          after: 'if (u) console.log(u.name);'
+        },
+        rubric: [
+          { id: 'r1', criterion: 'Nhận ra u là undefined nên không đọc được thuộc tính name', must_have: true },
+          { id: 'r2', criterion: 'Biết kiểm tra giá trị rỗng (if (u) hoặc u?.name) trước khi đọc thuộc tính', must_have: false }
+        ],
+        takeaway: 'Không đọc thuộc tính của null hay undefined. Hãy kiểm tra có giá trị chưa, hoặc dùng u?.name.'
+      }
+    },
+    {
+      id: 'cs_t0_js_read_error_message',
+      domain: 'cs_ai',
+      card_type: 'cs_debug',
+      language: 'en',
+      level: 'A0',
+      word: 'js-read-error-message',
+      source_title: 'Alaya Starter T0',
+      tags: ['tier0-zero', 'javascript', 'error'],
+      meaning_vi: 'Đọc thông báo lỗi để biết đúng tên biến sai và dòng gây lỗi',
+      sentence: 'Thông báo lỗi nói rõ tên lỗi, tên biến sai và vị trí dòng. Hãy đọc kỹ trước khi sửa.',
+      payload: {
+        lang: 'js',
+        question: 'Máy báo: ReferenceError: nme is not defined (tại dòng 3). Chạm vào dòng gây ra lỗi.',
+        code: [
+          'const name = "Mai";',
+          'const age = 20;',
+          'console.log(nme);',
+          'console.log(age);'
+        ].join('\n'),
+        bug_lines: [3],
+        expected: 'Dòng 3: viết sai tên biến thành nme (không tồn tại), phải là name.',
+        fix_diff: {
+          before: 'console.log(nme);',
+          after: 'console.log(name);'
+        },
+        rubric: [
+          { id: 'r1', criterion: 'Đọc ra "is not defined" nghĩa là tên biến đó chưa được khai báo', must_have: true },
+          { id: 'r2', criterion: 'Tìm đúng số dòng trong thông báo và sửa nme thành name', must_have: true }
+        ],
+        takeaway: 'Đọc lỗi theo thứ tự: tên lỗi, nội dung lỗi, số dòng. Phần lớn lỗi người mới gặp là gõ sai tên biến.'
+      }
+    },
+
+    // === TIER 1: NỀN TẢNG LUỒNG CHẠY (6) ===
     {
       id: 'cs_t1_py_mutable_default',
       domain: 'cs_ai',
@@ -1110,11 +1493,11 @@
       word: 'py-mutable-default',
       source_title: 'Alaya Starter T1',
       tags: ['tier1-flow', 'python', 'state'],
-      meaning_vi: 'Mutable default list dung chung giua cac lan goi ham',
-      sentence: 'Tim dong gay ro ri du lieu giua 2 lan goi add_item().',
+      meaning_vi: 'Danh sách mặc định (mutable default) bị dùng chung giữa các lần gọi hàm',
+      sentence: 'Tìm dòng gây rò rỉ dữ liệu giữa 2 lần gọi add_item().',
       payload: {
         lang: 'py',
-        question: 'Tai sao goi add_item("b") lai tra ve ["a", "b"]? Cham dong loi.',
+        question: 'Vì sao gọi add_item("b") lại trả về ["a", "b"]? Chạm vào dòng bị lỗi.',
         code: [
           'def add_item(item, bucket=[]):',
           '    bucket.append(item)',
@@ -1125,16 +1508,16 @@
           'print(len(second), second)'
         ].join('\n'),
         bug_lines: [1],
-        expected: 'Dong 1: tham so mac dinh [] chi duoc tao 1 luc dinh nghia ham.',
+        expected: 'Dòng 1: tham số mặc định [] chỉ được tạo một lần lúc định nghĩa hàm, nên mọi lần gọi dùng chung một danh sách.',
         fix_diff: {
           before: 'def add_item(item, bucket=[]):',
           after: 'def add_item(item, bucket=None):\n    if bucket is None: bucket = []'
         },
         rubric: [
-          { id: 'r1', criterion: 'Nhan ra default [] chi khoi tao 1 lan luc def ham chay', must_have: true },
-          { id: 'r2', criterion: 'Biet cach sua bang bucket=None roi tao list moi ben trong', must_have: true }
+          { id: 'r1', criterion: 'Nhận ra [] mặc định chỉ được tạo một lần lúc hàm được định nghĩa', must_have: true },
+          { id: 'r2', criterion: 'Biết sửa bằng bucket=None rồi tạo danh sách mới bên trong hàm', must_have: true }
         ],
-        takeaway: 'Khong bao gio dat mutable object ([], {}) lam default argument trong Python.'
+        takeaway: 'Đừng bao giờ đặt đối tượng có thể thay đổi ([], {}) làm giá trị mặc định của tham số trong Python.'
       }
     },
     {
@@ -1147,10 +1530,10 @@
       source_title: 'Alaya Starter T1',
       tags: ['tier1-flow', 'javascript', 'closure'],
       meaning_vi: '3, 3, 3',
-      sentence: 'Trace output cua doan closure voi var trong vong lap.',
+      sentence: 'Lần theo kết quả của closure khi dùng var trong vòng lặp.',
       payload: {
         lang: 'js',
-        question: 'Doan code nay in ra ket qua gi (theo thu tu)?',
+        question: 'Đoạn code này in ra kết quả gì (theo thứ tự)?',
         code: [
           'const handlers = [];',
           'for (var i = 0; i < 3; i++) {',
@@ -1163,11 +1546,11 @@
         expected: '3, 3, 3',
         expected_aliases: ['[3, 3, 3]', '3 3 3'],
         trace_steps: [
-          'var i co function/global scope, ca 3 closure cung tham chieu 1 bien i.',
-          'Vong lap ket thuc khi i === 3.',
-          'Luc goi handlers.map(fn => fn()), i da bang 3 nen tra ve [3, 3, 3].'
+          'var i thuộc phạm vi hàm/toàn cục, nên cả 3 closure cùng trỏ vào một biến i duy nhất.',
+          'Vòng lặp kết thúc khi i === 3.',
+          'Lúc gọi handlers.map(fn => fn()), i đã bằng 3 nên kết quả là [3, 3, 3].'
         ],
-        takeaway: 'Dung let trong vong for de moi lan lap co mot lexical binding rieng.'
+        takeaway: 'Dùng let trong vòng for để mỗi lần lặp có một biến i riêng.'
       }
     },
     {
@@ -1180,10 +1563,10 @@
       source_title: 'Alaya Starter T1',
       tags: ['tier1-flow', 'python', 'reference'],
       meaning_vi: '[[1, 9], [2]]',
-      sentence: 'Trace gia tri bien grid sau khi sua ban sao nong (slice copy).',
+      sentence: 'Lần theo giá trị biến grid sau khi sửa bản sao nông (slice copy).',
       payload: {
         lang: 'py',
-        question: 'print(grid) in ra gia tri nao?',
+        question: 'print(grid) in ra giá trị nào?',
         code: [
           'grid = [[1], [2]]',
           'clone = grid[:]',
@@ -1195,11 +1578,11 @@
         expected: '[[1, 9], [2]]',
         expected_aliases: ['1 9 2'],
         trace_steps: [
-          'grid[:] tao list ngoai moi nhung van tro toi cung 2 inner list.',
-          'clone[0].append(9) sua truc tiep inner list dau tien -> grid[0] thanh [1, 9].',
-          'clone.append([3]) chi them vao list ngoai clone, khong doi grid.'
+          'grid[:] tạo danh sách ngoài mới nhưng vẫn trỏ tới cùng 2 danh sách con.',
+          'clone[0].append(9) sửa trực tiếp danh sách con đầu tiên, nên grid[0] cũng thành [1, 9].',
+          'clone.append([3]) chỉ thêm vào danh sách ngoài của clone, không làm đổi grid.'
         ],
-        takeaway: 'Slice [:] hay .copy() chi la shallow copy; nested structure can copy.deepcopy().'
+        takeaway: 'Slice [:] hay .copy() chỉ là bản sao nông; cấu trúc lồng nhau cần copy.deepcopy().'
       }
     },
     {
@@ -1211,11 +1594,11 @@
       word: 'js-off-by-one-slice',
       source_title: 'Alaya Starter T1',
       tags: ['tier1-flow', 'javascript', 'bounds'],
-      meaning_vi: 'Bat dau tu index 1 va dung <= arr.length gay undefined o cuoi',
-      sentence: 'Tim dong gay loi undefined va bo sot phan tu dau mang.',
+      meaning_vi: 'Bắt đầu từ chỉ số 1 và dùng <= arr.length gây undefined ở cuối',
+      sentence: 'Tìm dòng gây lỗi undefined và bỏ sót phần tử đầu mảng.',
       payload: {
         lang: 'js',
-        question: 'Ham sumPositive thuong xuyen tra ve NaN khi chay that. Cham dong loi.',
+        question: 'Hàm sumPositive thường trả về NaN khi chạy thật. Chạm vào dòng bị lỗi.',
         code: [
           'function sumPositive(nums) {',
           '  let total = 0;',
@@ -1226,16 +1609,16 @@
           '}'
         ].join('\n'),
         bug_lines: [3],
-        expected: 'Dong 3: mang 0-indexed phai bat dau tu i = 0 va dung i < nums.length.',
+        expected: 'Dòng 3: mảng đánh số từ 0 nên phải bắt đầu i = 0 và dừng khi i < nums.length.',
         fix_diff: {
           before: 'for (let i = 1; i <= nums.length; i++) {',
           after: 'for (let i = 0; i < nums.length; i++) {'
         },
         rubric: [
-          { id: 'r1', criterion: 'Phat hien bo sot nums[0] vi i = 1', must_have: false },
-          { id: 'r2', criterion: 'Phat hien doc vuot bien nums[nums.length] (undefined) do <=', must_have: true }
+          { id: 'r1', criterion: 'Phát hiện bỏ sót nums[0] vì i bắt đầu từ 1', must_have: false },
+          { id: 'r2', criterion: 'Phát hiện đọc vượt biên nums[nums.length] (undefined) do dùng <=', must_have: true }
         ],
-        takeaway: 'Mang 0-indexed luon di cap i = 0 voi dieu kien i < arr.length.'
+        takeaway: 'Mảng đánh số từ 0 thì luôn lặp theo cặp i = 0 với điều kiện i < arr.length.'
       }
     },
     {
@@ -1247,11 +1630,11 @@
       word: 'py-dict-iter-mutate',
       source_title: 'Alaya Starter T1',
       tags: ['tier1-flow', 'python', 'iteration'],
-      meaning_vi: 'Xoa key ngay trong luc lap dict gay RuntimeError',
-      sentence: 'Tim dong gay crash RuntimeError: dictionary changed size.',
+      meaning_vi: 'Xoá key ngay trong lúc lặp dict gây RuntimeError',
+      sentence: 'Tìm dòng gây crash RuntimeError: dictionary changed size.',
       payload: {
         lang: 'py',
-        question: 'Ham loc cache het han nay crash giua chung khi co key can xoa. Cham dong loi.',
+        question: 'Hàm lọc cache hết hạn này bị crash giữa chừng khi có key cần xoá. Chạm vào các dòng bị lỗi.',
         code: [
           'def prune_expired(cache, now):',
           '    for key, exp in cache.items():',
@@ -1260,16 +1643,16 @@
           '    return len(cache)'
         ].join('\n'),
         bug_lines: [2, 4],
-        expected: 'Duyet list(cache.items()) hoac dung dict comprehension thay vi del khi dang lap.',
+        expected: 'Hãy lặp trên list(cache.items()) hoặc dùng dict comprehension thay vì xoá khi đang lặp.',
         fix_diff: {
           before: '    for key, exp in cache.items():',
           after: '    for key, exp in list(cache.items()):'
         },
         rubric: [
-          { id: 'r1', criterion: 'Biet khong duoc sua kich thuoc dict trong khi dang iterate .items()', must_have: true },
-          { id: 'r2', criterion: 'De xuat snapshot list(cache.items()) hoac tao dict moi', must_have: false }
+          { id: 'r1', criterion: 'Biết không được đổi kích thước dict trong khi đang lặp qua .items()', must_have: true },
+          { id: 'r2', criterion: 'Đề xuất lặp trên bản sao list(cache.items()) hoặc tạo dict mới', must_have: false }
         ],
-        takeaway: 'Muon xoa phan tu khi lap dict/set, luon lap tren ban sao hoac tao collection moi.'
+        takeaway: 'Muốn xoá phần tử khi lặp dict/set, hãy lặp trên bản sao hoặc tạo tập hợp mới.'
       }
     },
     {
@@ -1282,10 +1665,10 @@
       source_title: 'Alaya Starter T1',
       tags: ['tier1-flow', 'javascript', 'scope'],
       meaning_vi: '10, 25',
-      sentence: 'Trace gia tri sau khi goi ham voi primitive vs object.',
+      sentence: 'Lần theo giá trị sau khi gọi hàm với kiểu nguyên thuỷ và với object.',
       payload: {
         lang: 'js',
-        question: 'console.log cuoi cung in ra 2 so nao?',
+        question: 'console.log cuối cùng in ra 2 số nào?',
         code: [
           'let count = 10;',
           'const box = { val: 20 };',
@@ -1300,15 +1683,15 @@
         expected: '10, 25',
         expected_aliases: ['10 25'],
         trace_steps: [
-          'Tham so count che bien count ngoai va nhan ban sao gia tri 10 -> ben ngoai van la 10.',
-          'Tham so target nhan tham chieu toi object box -> sua target.val lam box.val thanh 25.',
-          'Ket qua: 10, 25.'
+          'Tham số count che biến count bên ngoài và nhận bản sao giá trị 10, nên bên ngoài vẫn là 10.',
+          'Tham số target nhận tham chiếu tới object box, nên sửa target.val làm box.val thành 25.',
+          'Kết quả: 10, 25.'
         ],
-        takeaway: 'Gan lai tham so (rebind) chi anh huong local scope; mutate property thi doi ca ben ngoai.'
+        takeaway: 'Gán lại tham số chỉ ảnh hưởng bên trong hàm; sửa thuộc tính của object thì thay đổi cả bên ngoài.'
       }
     },
 
-    // === TIER 2: BACKEND & DATA (6) ===
+    // === TIER 2: BACKEND VÀ DỮ LIỆU (6) ===
     {
       id: 'cs_t2_js_event_loop',
       domain: 'cs_ai',
@@ -1319,10 +1702,10 @@
       source_title: 'Alaya Starter T2',
       tags: ['tier2-backend', 'event-loop', 'async'],
       meaning_vi: 'A, C, B',
-      sentence: 'Trace thu tu log giua synchronous, Promise.then va setTimeout.',
+      sentence: 'Lần theo thứ tự log giữa code đồng bộ, Promise.then và setTimeout.',
       payload: {
         lang: 'js',
-        question: 'Thu tu cac chu cai duoc in ra man hinh la gi?',
+        question: 'Thứ tự các chữ cái được in ra màn hình là gì?',
         code: [
           'console.log("A");',
           'setTimeout(() => console.log("B"), 0);',
@@ -1334,11 +1717,11 @@
         expected: 'A, C, B',
         expected_aliases: ['A C B', 'A -> C -> B'],
         trace_steps: [
-          '1. Call stack chay dong bo truoc -> in "A".',
-          '2. setTimeout day callback vao Macrotask Queue; Promise.then vao Microtask Queue.',
-          '3. Het call stack, Event Loop xa sach Microtask Queue ("C") truoc khi lay Macrotask ("B").'
+          '1. Call stack chạy code đồng bộ trước nên in "A".',
+          '2. setTimeout đẩy callback vào hàng đợi Macrotask; Promise.then đẩy vào hàng đợi Microtask.',
+          '3. Hết call stack, Event Loop xả sạch hàng đợi Microtask ("C") trước khi lấy Macrotask ("B").'
         ],
-        takeaway: 'Microtasks (Promise.then/await) luon chay truoc Macrotasks (setTimeout) sau moi turn.'
+        takeaway: 'Microtask (Promise.then, await) luôn chạy trước Macrotask (setTimeout) sau mỗi lượt.'
       }
     },
     {
@@ -1350,11 +1733,11 @@
       word: 'backend-toctou-inventory',
       source_title: 'Alaya Starter T2',
       tags: ['tier2-backend', 'concurrency', 'race-condition'],
-      meaning_vi: 'Race condition TOCTOU tru kho am khi 2 request den dong thoi',
-      sentence: 'Tim dong code gay ban vuot ton kho (oversell) khi chay dong thoi.',
+      meaning_vi: 'Race condition TOCTOU làm kho bị âm khi 2 request đến cùng lúc',
+      sentence: 'Tìm dòng code gây bán vượt tồn kho (oversell) khi chạy đồng thời.',
       payload: {
         lang: 'py',
-        question: 'Khi 2 user mua mon cuoi cung cung luc, kho bi am. Cham cac dong gay race condition.',
+        question: 'Khi 2 người mua món cuối cùng cùng lúc, kho bị âm. Chạm vào các dòng gây race condition.',
         code: [
           'def buy_item(db, item_id, qty):',
           '    stock = db.scalar("SELECT stock FROM items WHERE id=?", item_id)',
@@ -1364,16 +1747,16 @@
           '    return True'
         ].join('\n'),
         bug_lines: [2, 5],
-        expected: 'Check stock roi UPDATE tach roi gay TOCTOU; phai tru atomic WHERE stock >= qty.',
+        expected: 'Kiểm tra tồn kho rồi mới UPDATE ở hai bước tách rời gây TOCTOU; phải trừ nguyên tử với WHERE stock >= qty.',
         fix_diff: {
           before: '    db.execute("UPDATE items SET stock = ? WHERE id=?", stock - qty, item_id)',
           after: '    cur = db.execute("UPDATE items SET stock = stock - ? WHERE id=? AND stock >= ?", qty, item_id, qty)'
         },
         rubric: [
-          { id: 'r1', criterion: 'Nhan ra Time-of-Check (dong 2) va Time-of-Use (dong 5) khong atomic', must_have: true },
-          { id: 'r2', criterion: 'Biet fix bang atomic UPDATE ... WHERE stock >= qty hoac row lock', must_have: true }
+          { id: 'r1', criterion: 'Nhận ra lúc kiểm tra (dòng 2) và lúc dùng (dòng 5) không nguyên tử', must_have: true },
+          { id: 'r2', criterion: 'Biết sửa bằng UPDATE nguyên tử ... WHERE stock >= qty hoặc khoá hàng', must_have: true }
         ],
-        takeaway: 'Check-then-act ngoai transaction se vo khi concurrency; day dieu kien xuong atomic SQL.'
+        takeaway: 'Kiểm tra rồi mới làm (check-then-act) bên ngoài transaction sẽ vỡ khi chạy đồng thời; hãy đẩy điều kiện xuống SQL nguyên tử.'
       }
     },
     {
@@ -1385,11 +1768,11 @@
       word: 'sql-left-join-where-trap',
       source_title: 'Alaya Starter T2',
       tags: ['tier2-backend', 'sql', 'join'],
-      meaning_vi: 'Loc bang phai trong WHERE lam mat het dong NULL cua LEFT JOIN',
-      sentence: 'Tim dong SQL am tham bien LEFT JOIN thanh INNER JOIN.',
+      meaning_vi: 'Lọc bảng phải trong WHERE làm mất hết dòng NULL của LEFT JOIN',
+      sentence: 'Tìm dòng SQL âm thầm biến LEFT JOIN thành INNER JOIN.',
       payload: {
         lang: 'sql',
-        question: 'Query can dem don paid cua MOI user (ke ca user chua mua gi = 0), nhung lai mat user moi. Cham dong loi.',
+        question: 'Query cần đếm đơn đã thanh toán của MỌI user (kể cả user chưa mua gì thì bằng 0), nhưng lại mất user mới. Chạm vào dòng bị lỗi.',
         code: [
           'SELECT u.id, COUNT(o.id) AS paid_orders',
           'FROM users u',
@@ -1398,16 +1781,16 @@
           'GROUP BY u.id;'
         ].join('\n'),
         bug_lines: [4],
-        expected: 'Dong 4 loc o.status trong WHERE loai bo cac dong o.* NULL. Phai dua vao ON.',
+        expected: 'Dòng 4 lọc o.status trong WHERE sẽ loại các dòng o.* bị NULL. Phải đưa điều kiện vào ON.',
         fix_diff: {
           before: "LEFT JOIN orders o ON o.user_id = u.id\nWHERE o.status = 'paid'",
           after: "LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'"
         },
         rubric: [
-          { id: 'r1', criterion: 'Hieu WHERE loc sau khi JOIN nen dong NULL cua bang phai bi loai bo', must_have: true },
-          { id: 'r2', criterion: 'Chuyen dieu kien bang phai (o.status = paid) len menh de ON', must_have: true }
+          { id: 'r1', criterion: 'Hiểu WHERE lọc sau khi JOIN nên dòng NULL của bảng phải bị loại bỏ', must_have: true },
+          { id: 'r2', criterion: 'Chuyển điều kiện của bảng phải (o.status = paid) lên mệnh đề ON', must_have: true }
         ],
-        takeaway: 'Dieu kien loc bang phai trong LEFT JOIN dat o ON, khong dat o WHERE.'
+        takeaway: 'Điều kiện lọc của bảng phải trong LEFT JOIN hãy đặt ở ON, đừng đặt ở WHERE.'
       }
     },
     {
@@ -1419,11 +1802,11 @@
       word: 'api-retry-double-charge',
       source_title: 'Alaya Starter T2',
       tags: ['tier2-backend', 'api', 'idempotency'],
-      meaning_vi: 'Retry POST thanh toan ma khong co Idempotency-Key gay tru tien 2 lan',
-      sentence: 'Tim dong code gay double-charge khi mang lag va client retry.',
+      meaning_vi: 'Thử lại (retry) POST thanh toán mà không có Idempotency-Key gây trừ tiền 2 lần',
+      sentence: 'Tìm dòng code gây trừ tiền hai lần khi mạng lag và client thử lại.',
       payload: {
         lang: 'js',
-        question: 'Khi gateway timeout sau khi da tru tien, vong retry gay tru tien nhieu lan. Cham dong loi.',
+        question: 'Khi gateway timeout sau khi đã trừ tiền, vòng retry khiến trừ tiền nhiều lần. Chạm vào các dòng bị lỗi.',
         code: [
           'async function chargeOrder(orderId, amount) {',
           '  for (let attempt = 0; attempt < 3; attempt++) {',
@@ -1436,16 +1819,16 @@
           '}'
         ].join('\n'),
         bug_lines: [3, 5],
-        expected: 'Retry POST khong co Idempotency-Key rieng cho giao dich -> server xu ly thanh 2 don doc lap.',
+        expected: 'Retry POST mà không có Idempotency-Key riêng cho giao dịch thì server xử lý thành 2 đơn độc lập.',
         fix_diff: {
           before: '      method: "POST",\n      body: JSON.stringify({ orderId, amount })',
           after: '      method: "POST",\n      headers: { "Idempotency-Key": orderId },\n      body: JSON.stringify({ orderId, amount })'
         },
         rubric: [
-          { id: 'r1', criterion: 'Nhan ra POST khong tu idempotent khi retry qua mang', must_have: true },
-          { id: 'r2', criterion: 'Gui kem Idempotency-Key on dinh (theo orderId/txId) de server deduplicate', must_have: true }
+          { id: 'r1', criterion: 'Nhận ra POST không tự idempotent khi thử lại qua mạng', must_have: true },
+          { id: 'r2', criterion: 'Gửi kèm Idempotency-Key ổn định (theo orderId/txId) để server loại trùng', must_have: true }
         ],
-        takeaway: 'Tuyet doi khong retry thao tac ghi/thanh toan neu thieu Idempotency-Key.'
+        takeaway: 'Tuyệt đối không retry thao tác ghi/thanh toán nếu thiếu Idempotency-Key.'
       }
     },
     {
@@ -1457,11 +1840,11 @@
       word: 'py-auth-fail-open',
       source_title: 'Alaya Starter T2',
       tags: ['tier2-backend', 'security', 'auth'],
-      meaning_vi: 'Ham xac thuc fail-open khi token rong hoac except nuot loi',
-      sentence: 'Tim dong gay lo hong Auth Bypass khi JWT hong hoac thieu user.',
+      meaning_vi: 'Hàm xác thực fail-open: token rỗng hoặc except nuốt lỗi vẫn cho qua',
+      sentence: 'Tìm dòng gây lỗ hổng bỏ qua xác thực (Auth Bypass) khi JWT hỏng hoặc thiếu user.',
       payload: {
         lang: 'py',
-        question: 'Request gui token rac van qua duoc cong admin. Cham cac dong gay fail-open.',
+        question: 'Request gửi token rác vẫn vào được cổng admin. Chạm vào các dòng gây fail-open.',
         code: [
           'def is_admin(req, jwt_lib):',
           '    token = req.headers.get("Authorization", "")',
@@ -1474,16 +1857,16 @@
           '    return True'
         ].join('\n'),
         bug_lines: [8, 9],
-        expected: 'except: pass nuot loi decode roi roi xuong return True mac dinh (fail-open).',
+        expected: 'except: pass nuốt lỗi decode rồi chạy xuống return True mặc định (fail-open).',
         fix_diff: {
           before: '    except Exception:\n        pass\n    return True',
           after: '        return True\n    except Exception:\n        return False'
         },
         rubric: [
-          { id: 'r1', criterion: 'Nhan ra exception khi decode token bi nuot roi roi xuong return True (fail-open)', must_have: true },
-          { id: 'r2', criterion: 'Chuyen mac dinh ve return False va chi True sau khi verify thanh cong', must_have: true }
+          { id: 'r1', criterion: 'Nhận ra exception khi decode token bị nuốt rồi chạy xuống return True (fail-open)', must_have: true },
+          { id: 'r2', criterion: 'Chuyển mặc định về return False và chỉ trả True sau khi xác minh thành công', must_have: true }
         ],
-        takeaway: 'Auth va permission check phai luon Fail-Closed (mac dinh return False).'
+        takeaway: 'Kiểm tra xác thực và phân quyền phải luôn fail-closed (mặc định return False).'
       }
     },
     {
@@ -1496,10 +1879,10 @@
       source_title: 'Alaya Starter T2',
       tags: ['tier2-backend', 'sql', 'null'],
       meaning_vi: '0',
-      sentence: 'Trace ket qua cua NOT IN khi subquery co chua 1 gia tri NULL.',
+      sentence: 'Lần theo kết quả của NOT IN khi subquery có chứa một giá trị NULL.',
       payload: {
         lang: 'sql',
-        question: 'Bang users co 3 id (1, 2, 3). Subquery tra ve (2, NULL). Query tra ve COUNT bang bao nhieu?',
+        question: 'Bảng users có 3 id (1, 2, 3). Subquery trả về (2, NULL). Query trả về COUNT bằng bao nhiêu?',
         code: [
           '-- users.id = {1, 2, 3}',
           '-- banned.user_id = {2, NULL}',
@@ -1510,15 +1893,15 @@
         focus_line: 5,
         expected: '0',
         trace_steps: [
-          'id NOT IN (2, NULL) tuong duong (id != 2 AND id != NULL).',
-          'Trong SQL 3-valued logic, bat ky phep so sanh voi NULL deu ra UNKNOWN.',
-          'TRUE AND UNKNOWN = UNKNOWN -> WHERE loc sach moi dong -> COUNT(*) = 0!'
+          'id NOT IN (2, NULL) tương đương (id != 2 AND id != NULL).',
+          'Trong logic 3 giá trị của SQL, mọi phép so sánh với NULL đều ra UNKNOWN.',
+          'TRUE AND UNKNOWN = UNKNOWN nên WHERE loại sạch mọi dòng và COUNT(*) = 0!'
         ],
-        takeaway: 'Dung NOT EXISTS hoac loc WHERE user_id IS NOT NULL thay cho NOT IN.'
+        takeaway: 'Hãy dùng NOT EXISTS hoặc lọc WHERE user_id IS NOT NULL thay cho NOT IN.'
       }
     },
 
-    // === TIER 3: APPLIED AI ENGINEERING (6) ===
+    // === TIER 3: KỸ THUẬT AI ỨNG DỤNG (6) ===
     {
       id: 'cs_t3_py_llm_json_fence',
       domain: 'cs_ai',
@@ -1528,11 +1911,11 @@
       word: 'ai-json-markdown-fence',
       source_title: 'Alaya Starter T3',
       tags: ['tier3-ai', 'llm', 'structured-output'],
-      meaning_vi: 'Goi thang json.loads len text LLM hay bi vo vi boc ```json va thieu fallback',
-      sentence: 'Tim dong de crash JSONDecodeError khi LLM tra ve markdown fence.',
+      meaning_vi: 'Gọi thẳng json.loads lên văn bản của LLM dễ vỡ vì bị bọc ```json và thiếu phương án dự phòng',
+      sentence: 'Tìm dòng dễ gây crash JSONDecodeError khi LLM trả về markdown fence.',
       payload: {
         lang: 'py',
-        question: 'Production thinh thoang crash JSONDecodeError du da dan prompt "only JSON". Cham dong loi.',
+        question: 'Hệ thống thật thỉnh thoảng crash JSONDecodeError dù prompt đã dặn "only JSON". Chạm vào dòng bị lỗi.',
         code: [
           'def extract_lead(llm, email_text):',
           '    prompt = f"Extract name, budget as JSON only:\\n{email_text}"',
@@ -1541,16 +1924,16 @@
           '    return data["budget"]'
         ].join('\n'),
         bug_lines: [4],
-        expected: 'Dong 4 parse thang raw ma khong strip markdown fence / regex tim JSON object / retry.',
+        expected: 'Dòng 4 phân tích thẳng raw mà không gỡ markdown fence, không dùng regex tìm đối tượng JSON, không thử lại.',
         fix_diff: {
           before: '    data = json.loads(raw)',
           after: '    m = re.search(r"\\{[\\s\\S]*\\}", raw)\n    data = json.loads(m.group(0) if m else raw)'
         },
         rubric: [
-          { id: 'r1', criterion: 'Biet LLM van co the boc ```json ... ``` hoac them chu dau/cuoi du prompt cam', must_have: true },
-          { id: 'r2', criterion: 'Can boc/strip fence hoac dung Structured Output schema + try/except validation', must_have: true }
+          { id: 'r1', criterion: 'Biết LLM vẫn có thể bọc ```json ... ``` hoặc thêm chữ ở đầu/cuối dù prompt đã cấm', must_have: true },
+          { id: 'r2', criterion: 'Cần gỡ fence hoặc dùng Structured Output kèm schema và try/except để kiểm tra', must_have: true }
         ],
-        takeaway: 'Khong bao gio tin text LLM la JSON thuan; luon ep Schema + sanitize + validate.'
+        takeaway: 'Đừng bao giờ tin văn bản LLM là JSON thuần; hãy ép schema, làm sạch và kiểm tra hợp lệ.'
       }
     },
     {
@@ -1562,11 +1945,11 @@
       word: 'ai-infinite-retry-no-timeout',
       source_title: 'Alaya Starter T3',
       tags: ['tier3-ai', 'reliability', 'rate-limit'],
-      meaning_vi: 'Call LLM thieu timeout va retry vo han khong backoff lam treo worker',
-      sentence: 'Tim dong code gay treo thread pool & retry storm khi gap 429/hang.',
+      meaning_vi: 'Gọi LLM thiếu timeout và thử lại vô hạn không backoff làm treo worker',
+      sentence: 'Tìm dòng code gây treo thread pool và bão retry khi gặp 429 hoặc treo mạng.',
       payload: {
         lang: 'py',
-        question: 'Khi nha cung cap LLM bi 429 hoac treo mang, ca server bi treo theo. Cham cac dong loi.',
+        question: 'Khi nhà cung cấp LLM bị 429 hoặc treo mạng, cả server bị treo theo. Chạm vào các dòng lỗi.',
         code: [
           'def ask_model(client, msg):',
           '    while True:',
@@ -1576,16 +1959,16 @@
           '            continue'
         ].join('\n'),
         bug_lines: [2, 4, 6],
-        expected: 'while True khong gioi han lan thu, khong sleep/backoff, va client.post thieu timeout.',
+        expected: 'while True không giới hạn số lần thử, không sleep/backoff, và client.post thiếu timeout.',
         fix_diff: {
           before: '    while True:\n        try:\n            return client.post("/v1/chat", json={"msg": msg})',
           after: '    for i in range(3):\n        try:\n            return client.post("/v1/chat", json={"msg": msg}, timeout=12)'
         },
         rubric: [
-          { id: 'r1', criterion: 'Phat hien client.post thieu timeout -> ket noi treo vo han', must_have: true },
-          { id: 'r2', criterion: 'Phat hien while True + continue khong max_retries & khong exponential backoff/jitter', must_have: true }
+          { id: 'r1', criterion: 'Phát hiện client.post thiếu timeout nên kết nối có thể treo vô hạn', must_have: true },
+          { id: 'r2', criterion: 'Phát hiện while True + continue không có max_retries và không có exponential backoff/jitter', must_have: true }
         ],
-        takeaway: 'Moi call LLM bat buoc co timeout + max_retries + exponential backoff + fallback.'
+        takeaway: 'Mỗi lần gọi LLM bắt buộc có timeout, max_retries, exponential backoff và phương án dự phòng.'
       }
     },
     {
@@ -1597,11 +1980,11 @@
       word: 'rag-zero-overlap-chunk',
       source_title: 'Alaya Starter T3',
       tags: ['tier3-ai', 'rag', 'chunking'],
-      meaning_vi: 'Cat chunk co dinh khong co overlap lam dut doi ngu nghia giua ranh gioi',
-      sentence: 'Tim dong gay dut mach ngu nghia khi cat van ban RAG.',
+      meaning_vi: 'Cắt đoạn cố định không có phần chồng lấn (overlap) làm đứt mạch ngữ nghĩa ở ranh giới',
+      sentence: 'Tìm dòng gây đứt mạch ngữ nghĩa khi cắt văn bản cho RAG.',
       payload: {
         lang: 'py',
-        question: 'Bot RAG hay tra loi sai cac dieu khoan nam ngay giua 2 doan van ban. Cham dong loi.',
+        question: 'Bot RAG hay trả lời sai các điều khoản nằm ngay giữa 2 đoạn văn bản. Chạm vào dòng bị lỗi.',
         code: [
           'def chunk_doc(text, size=500):',
           '    chunks = []',
@@ -1610,16 +1993,16 @@
           '    return chunks'
         ].join('\n'),
         bug_lines: [3],
-        expected: 'Buoc nhay bang dung size khien overlap = 0 va cat ngang giua cau/doan.',
+        expected: 'Bước nhảy đúng bằng size khiến overlap = 0 và cắt ngang giữa câu/đoạn.',
         fix_diff: {
           before: '    for start in range(0, len(text), size):',
           after: '    step = max(1, size - 80)\n    for start in range(0, len(text), step):'
         },
         rubric: [
-          { id: 'r1', criterion: 'Nhan ra step = size lam chunk_overlap = 0, dut ngu canh ranh gioi', must_have: true },
-          { id: 'r2', criterion: 'Bo sung overlap (10-20%) hoac tach theo ranh gioi cau/paragraph', must_have: false }
+          { id: 'r1', criterion: 'Nhận ra step = size làm chunk_overlap = 0, đứt ngữ cảnh ở ranh giới', must_have: true },
+          { id: 'r2', criterion: 'Bổ sung overlap (10-20%) hoặc tách theo ranh giới câu/đoạn', must_have: false }
         ],
-        takeaway: 'RAG chunking can tach theo cau/section va luon giu chunk overlap 10-20%.'
+        takeaway: 'Chia đoạn cho RAG nên tách theo câu/mục và luôn giữ chunk overlap 10-20%.'
       }
     },
     {
@@ -1631,11 +2014,11 @@
       word: 'ai-shared-prompt-leak',
       source_title: 'Alaya Starter T3',
       tags: ['tier3-ai', 'security', 'state-leak'],
-      meaning_vi: 'Mutate mang BASE_MSGS dung chung module lam lo du lieu nguoi dung A sang B',
-      sentence: 'Tim dong gay ro ri hoi thoai giua cac user khac nhau.',
+      meaning_vi: 'Sửa trực tiếp mảng BASE_MSGS dùng chung của module làm lộ dữ liệu người dùng A sang B',
+      sentence: 'Tìm dòng gây rò rỉ hội thoại giữa các user khác nhau.',
       payload: {
         lang: 'js',
-        question: 'User B thinh thoang thay AI tra loi nhac toi ten va don hang cua User A. Cham dong loi.',
+        question: 'User B thỉnh thoảng thấy AI trả lời nhắc tới tên và đơn hàng của User A. Chạm vào các dòng bị lỗi.',
         code: [
           'const BASE_MSGS = [{ role: "system", content: "Be concise" }];',
           'export async function chat(llm, userMsg) {',
@@ -1646,16 +2029,16 @@
           '}'
         ].join('\n'),
         bug_lines: [3, 4],
-        expected: 'Dong 3 chi gan tham chieu toi BASE_MSGS; dong 4 push thang vao mang dung chung module.',
+        expected: 'Dòng 3 chỉ gán tham chiếu tới BASE_MSGS; dòng 4 push thẳng vào mảng dùng chung của module.',
         fix_diff: {
           before: '  const msgs = BASE_MSGS;\n  msgs.push({ role: "user", content: userMsg });',
           after: '  const msgs = [...BASE_MSGS, { role: "user", content: userMsg }];'
         },
         rubric: [
-          { id: 'r1', criterion: 'Phat hien const msgs = BASE_MSGS chi sao chep reference, khong clone mang', must_have: true },
-          { id: 'r2', criterion: 'Biet fix bang [...BASE_MSGS, newMsg] de tao mang moi cho moi request', must_have: true }
+          { id: 'r1', criterion: 'Phát hiện const msgs = BASE_MSGS chỉ sao chép tham chiếu, không nhân bản mảng', must_have: true },
+          { id: 'r2', criterion: 'Biết sửa bằng [...BASE_MSGS, newMsg] để tạo mảng mới cho mỗi request', must_have: true }
         ],
-        takeaway: 'Khong bao gio mutate mang prompt template dung chung module giua cac request.'
+        takeaway: 'Đừng bao giờ sửa mảng prompt mẫu dùng chung của module giữa các request.'
       }
     },
     {
@@ -1668,10 +2051,10 @@
       source_title: 'Alaya Starter T3',
       tags: ['tier3-ai', 'reliability', 'fallback'],
       meaning_vi: 'fallback:haiku',
-      sentence: 'Trace luong xu ly khi model chinh timeout va cache rong.',
+      sentence: 'Lần theo luồng xử lý khi model chính bị timeout và cache đang rỗng.',
       payload: {
         lang: 'py',
-        question: 'route_answer("hi") tra ve gia tri gi khi primary() nem TimeoutError?',
+        question: 'route_answer("hi") trả về giá trị gì khi call_pro() ném TimeoutError?',
         code: [
           'def route_answer(q, cache={}):',
           '    if q in cache: return "cache:" + cache[q]',
@@ -1685,11 +2068,11 @@
         focus_line: 5,
         expected: 'fallback:ok',
         trace_steps: [
-          '1. q = "hi" chua co trong cache -> bo qua dong 2.',
-          '2. call_pro(q) nem TimeoutError -> nhay vao except TimeoutError.',
-          '3. call_haiku(q) tra "ok", ghi cache["hi"] = "ok", ham return "fallback:ok".'
+          '1. q = "hi" chưa có trong cache nên bỏ qua dòng 2.',
+          '2. call_pro(q) ném TimeoutError nên nhảy vào except TimeoutError.',
+          '3. call_haiku(q) trả "ok", ghi cache["hi"] = "ok", hàm return "fallback:ok".'
         ],
-        takeaway: 'Graceful degradation: khi model lon timeout, ha cap ve model nhanh va ghi cache.'
+        takeaway: 'Hạ cấp êm (graceful degradation): khi model lớn bị timeout, chuyển sang model nhanh hơn và ghi cache.'
       }
     },
     {
@@ -1701,11 +2084,11 @@
       word: 'rag-post-filter-drop',
       source_title: 'Alaya Starter T3',
       tags: ['tier3-ai', 'rag', 'multi-tenant'],
-      meaning_vi: 'Loc tenant_id SAU khi search top_k=5 khien user nhan ve 0 ket qua du DB co du lieu',
-      sentence: 'Tim dong gay mat ket qua tim kiem khi dung post-filtering trong RAG.',
+      meaning_vi: 'Lọc tenant_id SAU khi search top_k=5 khiến người dùng nhận về 0 kết quả dù DB có dữ liệu',
+      sentence: 'Tìm dòng làm mất kết quả tìm kiếm khi dùng post-filtering trong RAG.',
       payload: {
         lang: 'py',
-        question: 'Tenant #99 co 20 tai lieu chuan, nhung ask_rag tra ve mang rong []. Cham dong loi.',
+        question: 'Tenant #99 có 20 tài liệu chuẩn, nhưng ask_rag trả về mảng rỗng []. Chạm vào các dòng bị lỗi.',
         code: [
           'def retrieve_docs(vdb, query, tenant_id):',
           '    hits = vdb.search(query, top_k=5)',
@@ -1713,16 +2096,16 @@
           '    return allowed'
         ].join('\n'),
         bug_lines: [2, 3],
-        expected: 'Search top_k=5 toan he thong truoc roi moi loc tenant_id khien top 5 toan doc cua tenant khac.',
+        expected: 'Search top_k=5 trên toàn hệ thống rồi mới lọc tenant_id khiến top 5 toàn là của tenant khác.',
         fix_diff: {
           before: '    hits = vdb.search(query, top_k=5)\n    allowed = [d for d in hits if d.tenant_id == tenant_id]',
           after: '    allowed = vdb.search(query, top_k=5, filter={"tenant_id": tenant_id})'
         },
         rubric: [
-          { id: 'r1', criterion: 'Hieu post-filter loai bo top_k toan cuc sau khi da cat con 5 ket qua', must_have: true },
-          { id: 'r2', criterion: 'Chuyen sang pre-filter (metadata filter ben trong vector DB query)', must_have: true }
+          { id: 'r1', criterion: 'Hiểu post-filter loại bỏ kết quả sau khi top_k toàn cục đã bị cắt còn 5', must_have: true },
+          { id: 'r2', criterion: 'Chuyển sang pre-filter (lọc metadata ngay bên trong truy vấn vector DB)', must_have: true }
         ],
-        takeaway: 'Multi-tenant RAG bat buoc dung metadata pre-filter trong Vector DB, khong post-filter.'
+        takeaway: 'RAG nhiều tenant bắt buộc dùng pre-filter theo metadata trong Vector DB, không post-filter.'
       }
     }
   ];
@@ -1803,7 +2186,7 @@
     });
 
     if (!fresh.length) {
-      if (VM.toast) VM.toast('Bo ' + (tierMeta ? tierMeta.title : '18 the CS') + ' da co san trong may!', 'ok');
+      if (VM.toast) VM.toast('Bộ ' + (tierMeta ? tierMeta.title : '30 thẻ CS') + ' đã có sẵn trong máy!', 'ok');
       return Promise.resolve({ ok: true, added: 0, total: PACK.length });
     }
 
@@ -1828,7 +2211,7 @@
       };
     });
 
-    if (VM.toast) VM.toast('Da nap ' + localItems.length + ' the CS & AI thuc chien!', 'ok');
+    if (VM.toast) VM.toast('Đã nạp ' + localItems.length + ' thẻ CS & AI thực chiến!', 'ok');
 
     if (typeof VM.rpc !== 'function') {
       return Promise.resolve({ ok: true, added: localItems.length });
@@ -7236,9 +7619,10 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
     var csExtraHtml = (dom === 'cs_ai' && csProg)
       ? '<div class="cs-tier-box">' +
           '<button type="button" class="btn-primary" id="btnBridgeFarm" style="width:100%;padding:11px;font-size:13px;margin-bottom:8px;">⚡ AI Farm ngay (+4 thẻ CS từ số 0)</button>' +
-          '<div class="arena-entry-top"><div><div class="arena-entry-title">💻 Bộ khởi động 18 thẻ CS &amp; AI</div><div class="arena-entry-sub">Nạp nhanh 1 chạm theo 3 tầng: Flow → Backend/Data → Applied AI (≤12 dòng/thẻ)</div></div>' +
+          '<div class="arena-entry-top"><div><div class="arena-entry-title">💻 Bộ khởi động 30 thẻ CS &amp; AI (từ số 0)</div><div class="arena-entry-sub">Nạp nhanh 1 chạm theo 3 tầng: Flow → Backend/Data → Applied AI (≤12 dòng/thẻ)</div></div>' +
           '<span class="arena-entry-badge">' + csProg.done + '/' + csProg.total + '</span></div>' +
           '<div class="cs-tier-grid">' +
+            '<button type="button" class="mini-btn active" data-cstier="0">🌱 Tầng 0: Từ số 0 (' + csProg.byTier['0'].done + '/12)</button>' +
             '<button type="button" class="mini-btn" data-cstier="1">Tầng 1: Flow (' + csProg.byTier['1'].done + '/6)</button>' +
             '<button type="button" class="mini-btn" data-cstier="2">Tầng 2: Backend (' + csProg.byTier['2'].done + '/6)</button>' +
             '<button type="button" class="mini-btn" data-cstier="3">Tầng 3: Applied AI (' + csProg.byTier['3'].done + '/6)</button>' +
