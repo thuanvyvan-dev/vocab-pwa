@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@41">
+<meta name="vocab-ver" content="@42">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -736,7 +736,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@41</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@42</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -778,7 +778,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@41)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@42)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -808,7 +808,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@41" };
+  var VM = { APP_VERSION: "@42" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -4844,18 +4844,30 @@
     };
   }
 
-  function gradeSpaceTargetOnly(gotWords, targetStr, lang) {
-    var tgtTokens = spaceTokenizeWithGaps(targetStr, 0, targetStr.length);
+  function gradeSpaceTargetOnly(gotWords, targetStr, lang, fullSentence) {
+    var sent = String(fullSentence || '').trim();
+    var sp = (sent && VM.findTargetSpan) ? VM.findTargetSpan(sent, targetStr, lang) : null;
+    var marks;
     var graded = [];
-    tgtTokens.forEach(function (tk, idx) { if (!tk.gap) graded.push(idx); });
+    if (sp) {
+      marks = spaceTokenizeWithGaps(sent, sp.start, sp.end);
+      marks.forEach(function (tk, idx) {
+        if (tk.gap) return;
+        if (tk.isTarget) graded.push(idx);
+        else tk.status = 'ctx';
+      });
+    }
+    if (!graded.length) {
+      marks = spaceTokenizeWithGaps(targetStr, 0, targetStr.length);
+      marks.forEach(function (tk, idx) { if (!tk.gap) graded.push(idx); });
+    }
     if (!graded.length) return finalizeResult(0, false, false, 0, false, [], [], false);
 
-    var al = alignSpaceTokens(graded.map(function (k) { return tgtTokens[k]; }), gotWords);
+    var al = alignSpaceTokens(graded.map(function (k) { return marks[k]; }), gotWords);
     var accentWarnings = [];
     var sum = 0;
     var hasNear = false;
     var exactAll = al.extra === 0;
-    var marks = tgtTokens.map(function (tk) { return Object.assign({}, tk); });
 
     graded.forEach(function (k, idx) {
       var res = al.aligned[idx];
@@ -4989,7 +5001,12 @@
     }
     var meta = VM.getLang(lang);
     if (!meta.isSpaceLang) {
-      return gradeZh(got, card || {}, Boolean(o.targetOnly));
+      if (o.targetOnly || o.allowTargetPhrase) {
+        var zhP = gradeZh(got, card || {}, true);
+        var zhF = gradeZh(got, card || {}, false);
+        return zhP.score >= zhF.score ? zhP : zhF;
+      }
+      return gradeZh(got, card || {}, false);
     }
 
     var gotClean = VM.stripPunct(got);
@@ -5017,12 +5034,13 @@
       return finalizeResult(fScore, targetOkF, nearHit, 0, false, [], accentWarn, targetOkF && lenBonus && !nearHit);
     }
 
-    // Stage 1 (target-only): when user inputs only up to target length, grade against target alone.
-    if (o.targetOnly && targetTokens.length && gotWords.length <= targetTokens.length) {
-      return gradeSpaceTargetOnly(gotWords, targetWord, lang);
+    var sent = String((card && card.sentence) || targetWord).trim();
+    var phraseRes = null;
+    if ((o.targetOnly || o.allowTargetPhrase) && targetTokens.length && gotWords.length <= targetTokens.length + 1) {
+      phraseRes = gradeSpaceTargetOnly(gotWords, targetWord, lang, sent);
+      if (o.targetOnly && gotWords.length <= targetTokens.length) return phraseRes;
     }
 
-    var sent = String((card && card.sentence) || targetWord).trim();
     var sp = VM.findTargetSpan ? VM.findTargetSpan(sent, targetWord, lang) : null;
     var tgtStart = sp ? sp.start : -1;
     var tgtEnd = sp ? sp.end : -1;
@@ -5075,14 +5093,17 @@
     var auxRatio = auxCnt ? (auxSum / auxCnt) : 1;
     var targetOk = tgtCnt > 0 ? (tgtRatio >= 0.75) : true;
     var totalScore = (tgtRatio * tgtMax) + (auxRatio * auxMax);
-    return finalizeResult(totalScore, targetOk, targetNear, al.extra, false, marks, accentWarnings, exactAll);
+    var fullRes = finalizeResult(totalScore, targetOk, targetNear, al.extra, false, marks, accentWarnings, exactAll);
+    if (phraseRes && phraseRes.score >= fullRes.score) return phraseRes;
+    return fullRes;
   };
 
   VM.renderPartialMarksHtml = function (marks) {
     if (!Array.isArray(marks) || !marks.length) return '';
     return marks.map(function (mk) {
       if (mk.gap) return VM.esc(mk.t);
-      var cls = mk.status === 'hit' ? 'w-hit'
+      var cls = mk.status === 'ctx' ? 'w-ctx'
+        : mk.status === 'hit' ? 'w-hit'
         : (mk.status === 'accent' || mk.status === 'near') ? 'w-warn'
         : 'w-err';
       return '<span class="' + cls + (mk.isTarget ? ' w-tgt' : '') + '">' + VM.esc(mk.t) + '</span>';
@@ -5713,8 +5734,9 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       var stage = VM.getStage ? VM.getStage(card) : 1;
       var exMode = VM.resolveExerciseMode ? VM.resolveExerciseMode(card) : 'type_speak';
       var targetOnly = !isFluency && stage === 1 && exMode !== 'word_tiles';
+      var allowTargetPhrase = !isFluency && !isFromSpeech && exMode !== 'word_tiles';
       var partial = VM.gradeRecall
-        ? VM.gradeRecall(got, card, { isSpeech: Boolean(isFromSpeech), isFluency: Boolean(isFluency), targetOnly: targetOnly })
+        ? VM.gradeRecall(got, card, { isSpeech: Boolean(isFromSpeech), isFluency: Boolean(isFluency), targetOnly: targetOnly, allowTargetPhrase: allowTargetPhrase })
         : null;
 
       if (partial) {
