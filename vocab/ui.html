@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@36">
+<meta name="vocab-ver" content="@37">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -724,7 +724,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@36</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@37</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -766,7 +766,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@36)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@37)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -794,7 +794,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@36" };
+  var VM = { APP_VERSION: "@37" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -8645,6 +8645,8 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
   /* === ui/audit-drawer.js === */
   // Batch Audit Diff View Drawer + Unified Add-Card (v2) Drawer
   var auditTimer = null;
+  var auditAllTimer = null;
+  var BRIDGE_BASE = 'http' + ':' + '//127.0.0.1:17890';
 
   var ISSUE_LABELS = {
     schema_old: 'Schema cũ',
@@ -8660,13 +8662,35 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
     VM.renderAuditDrawer();
     var dr = document.getElementById('drawerAudit');
     if (dr) dr.classList.add('open');
+    pollAuditAllStatus();
   };
 
   function closeAuditDrawer() {
     var dr = document.getElementById('drawerAudit');
     if (dr) dr.classList.remove('open');
     if (auditTimer) { clearInterval(auditTimer); auditTimer = null; }
+    if (auditAllTimer) { clearInterval(auditAllTimer); auditAllTimer = null; }
     if (VM.state.view === 'entry') VM.renderEntry();
+  }
+
+  function pollAuditAllStatus() {
+    fetch(BRIDGE_BASE + '/audit-all/status').then(function (r) { return r.json(); }).then(function (s) {
+      if (!s || !s.ok) return;
+      var wasRunning = Boolean(VM.state.auditAll && VM.state.auditAll.running);
+      VM.state.auditAll = s;
+      if (s.running && !auditAllTimer) {
+        auditAllTimer = setInterval(pollAuditAllStatus, 3000);
+      } else if (!s.running && auditAllTimer) {
+        clearInterval(auditAllTimer);
+        auditAllTimer = null;
+        if (wasRunning) {
+          VM.toast('✅ Đã tự động nâng cấp xong ' + (s.updated || 0) + '/' + (s.total || 0) + ' thẻ!');
+          if (VM.bootstrap) VM.bootstrap(false, true);
+        }
+      }
+      var dr = document.getElementById('drawerAudit');
+      if (dr && dr.classList.contains('open')) VM.renderAuditDrawer();
+    }).catch(function () {});
   }
 
   function applyProposalsLocally(appliedList) {
@@ -8758,8 +8782,30 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
     var origById = {};
     (st.cards || []).forEach(function (c) { origById[String(c.id)] = c; });
 
-    var summaryHtml = '<div class="box">' +
-      '<h3>🛠️ Quét &amp; Nâng cấp thẻ cũ lên Schema v2</h3>' +
+    var aa = st.auditAll || {};
+    var aaPct = aa.total ? Math.min(100, Math.round(((aa.done || 0) / aa.total) * 100)) : 0;
+    var auditAllHtml = (flagged.length || aa.total)
+      ? '<div class="box" style="border:1px solid rgba(56,189,248,.35);">' +
+          '<h3 style="margin-bottom:6px;">🚀 Nâng cấp TẤT CẢ tự động (không cần duyệt Diff)</h3>' +
+          '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">AI xử lý: <b>agy (Gemini)</b> → dự phòng <b>claude (Haiku)</b>. Ghi thẳng từng lô 15 thẻ lên Sheet (giữ nguyên SRS), thoát app vẫn chạy ngầm không mất.</div>' +
+          (aa.running
+            ? '<div style="margin-bottom:8px;">' +
+                '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>⏳ Đang xử lý lô ' + (aa.batchIndex || 1) + '/' + (aa.batchTotal || 1) + '</span><b>' + (aa.done || 0) + '/' + (aa.total || 0) + ' (' + aaPct + '%)</b></div>' +
+                '<div style="height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + aaPct + '%;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width .3s;"></div></div>' +
+                '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Đã lưu Sheet: <b style="color:#86efac;">' + (aa.updated || 0) + '</b> · Lỗi/bỏ qua: <b>' + (aa.failed || 0) + '</b></div>' +
+              '</div>' +
+              '<button class="btn-sec" id="btnStopAuditAll" style="width:100%;padding:9px;font-size:12px;">⏹ Tạm dừng sau lô hiện tại</button>'
+            : (aa.total && aa.done
+                ? '<div style="font-size:12px;background:rgba(34,197,94,.12);padding:8px 10px;border-radius:8px;margin-bottom:8px;">✅ Lần chạy gần nhất: đã xử lý <b>' + aa.done + '/' + aa.total + '</b> · Lưu Sheet: <b style="color:#86efac;">' + (aa.updated || 0) + '</b> · Lỗi: <b>' + (aa.failed || 0) + '</b>' + (aa.lastError ? (' (' + VM.esc(aa.lastError) + ')') : '') + '</div>'
+                : '') +
+              (flagged.length
+                ? '<button class="btn-primary" id="btnRunAuditAll" style="width:100%;padding:12px;font-size:13px;">🚀 Tự động nâng cấp TẤT CẢ (' + flagged.length + ' thẻ)</button>'
+                : '')) +
+        '</div>'
+      : '';
+
+    var summaryHtml = auditAllHtml + '<div class="box">' +
+      '<h3>🛠️ Hoặc chạy từng lô &amp; xem Diff View</h3>' +
       '<div class="audit-stats">' +
         '<span class="audit-chip">Tổng cần sửa: <b>' + flagged.length + '</b></span>' +
         '<span class="audit-chip">Schema v1: <b>' + counts.schema_old + '</b></span>' +
@@ -8856,6 +8902,45 @@ function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"
       if (!parsed.length) { VM.toast('⚠ JSON chưa đúng định dạng hoặc thiếu id/word/sentence'); return; }
       st.auditProposals = parsed;
       VM.renderAuditDrawer();
+    };
+
+    var bRunAll = document.getElementById('btnRunAuditAll');
+    if (bRunAll) bRunAll.onclick = function () {
+      if (!flagged.length) return;
+      bRunAll.disabled = true;
+      var allPayload = flagged.map(function (it) {
+        var c = it.card;
+        return {
+          id: c.id, lang: c.lang, domain: VM.cardDomain ? VM.cardDomain(c) : 'languages',
+          level: c.level, word: c.word, lemma: c.lemma, reading: c.reading,
+          meaning_vi: c.meaning_vi, slang_note: c.slang_note,
+          sentence: c.sentence, sentence_vi: c.sentence_vi, distractors: c.distractors || []
+        };
+      });
+      fetch(BRIDGE_BASE + '/audit-all/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cards: allPayload, batchSize: 15 })
+      }).then(function (r) { return r.json(); }).then(function (s) {
+        if (!s || !s.ok) throw new Error((s && s.error) || 'Start failed');
+        st.auditAll = s;
+        VM.toast('🚀 Đã khởi động chạy ngầm ' + allPayload.length + ' thẻ — bạn có thể đóng app bình thường!');
+        if (auditAllTimer) clearInterval(auditAllTimer);
+        auditAllTimer = setInterval(pollAuditAllStatus, 3000);
+        VM.renderAuditDrawer();
+      }).catch(function () {
+        bRunAll.disabled = false;
+        VM.toast('⚠️ Chưa bật cầu nối AI — mở widget 0-Alaya-Bridge trên điện thoại (hoặc npm run worker trên PC)');
+      });
+    };
+
+    var bStopAll = document.getElementById('btnStopAuditAll');
+    if (bStopAll) bStopAll.onclick = function () {
+      bStopAll.disabled = true;
+      fetch(BRIDGE_BASE + '/audit-all/stop', { method: 'POST' }).then(function () {
+        VM.toast('⏹ Sẽ dừng sau khi xong lô đang chạy...');
+        pollAuditAllStatus();
+      }).catch(function () {});
     };
 
     var bRun = document.getElementById('btnRunAuditBatch');
