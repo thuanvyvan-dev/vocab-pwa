@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@49">
+<meta name="vocab-ver" content="@50">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -726,6 +726,10 @@
   .lp-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:16px 0; line-height:1.65; }
   .core-metrics { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0 8px; font-size:13px; }
   .core-metrics strong { display:block; font-size:17px; margin-top:6px; }
+  .core-metrics div:nth-child(3) { grid-column:1/-1; }
+  #pathBody .core-metrics div:nth-child(3) strong { display:inline; margin-left:10px; }
+  #applyNote,#applyLink,#refSearch { display:block; width:100%; box-sizing:border-box; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:16px; margin:8px 0; }
+  #pathBody textarea { min-height:100px; }
   .core-sub { display:block; overflow-wrap:anywhere; margin-top:4px; }
   #pathBody .lp-row .mini-btn { flex-shrink:0; }
   #pathBody .lp-row span { min-width:0; overflow-wrap:anywhere; }
@@ -766,7 +770,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@49</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@50</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -808,7 +812,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@49)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@50)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -838,7 +842,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@49" };
+  var VM = { APP_VERSION: "@50" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -865,28 +869,113 @@ function alayaV1_(tax, core) {
   }
   function key(lang,lemma,pos) {
     const s=slug(lemma);
-    if (!s || !/^[a-z]{2,3}$/.test(lang) || !tax.POS.includes(pos)) throw Error('Invalid node');
+    if (!s || !/^[a-z]{2,12}$/.test(lang) || !(lang==='tech'?tax.TECH_TYPE:tax.POS).includes(pos)) throw Error('Invalid node');
     return lang+':'+s+':'+pos.toLowerCase();
   }
   const catalog=new Map();
+  const version=1;
+  function migrate(from,steps) {
+    if(!Number.isInteger(from)||from<0||from>version)throw Error('Unsupported schema version');
+    for(let v=from+1;v<=version;v++){
+      if(typeof steps[v]!=='function')throw Error('Missing migration '+v);
+      steps[v]();
+    }
+    return version;
+  }
+  function validKey(k){
+    if(typeof k!=='string'||!(/^[a-z]{2,12}:[\p{L}\p{N}_]+:[a-z]+$/u.test(k)))return false;
+    const [subject,,type]=k.split(':');
+    return (subject==='tech'?tax.TECH_TYPE:tax.POS).includes(type.toUpperCase());
+  }
   for (const n of core) {
-    validate(n);
-    if (key(n.lang,n.lemma,n.pos)!==n.node_key || catalog.has(n.node_key)) throw Error('Bad core key');
+    validate(n);validate(n.extra_json);
+    if (!validKey(n.node_key)||n.node_key.split(':')[0]!==n.subject||!n.title||!n.summary||!tax.DURABILITY.includes(n.durability)||
+        (n.subject==='fr'&&key('fr',n.title,n.extra_json.pos)!==n.node_key)||catalog.has(n.node_key))throw Error('Bad core key '+n.node_key);
     catalog.set(n.node_key,n);
   }
+  for(const n of core)for(const pre of n.extra_json.prerequisites||[])if(!catalog.has(pre))throw Error('Unknown prerequisite '+pre);
+  function parsed(v,empty){
+    if(!v)return empty;
+    return typeof v==='string'?JSON.parse(v):v;
+  }
+  function priority(c) {
+    return c.durability==='CORE_PRINCIPLE'?0:c.durability==='EPHEMERAL_TOOL'?2:1;
+  }
+  function eligible(c){
+    return c.status!=='REFERENCE'&&priority(c)!==2&&c.payload?.durability!=='EPHEMERAL_TOOL';
+  }
+  function queue(pool,now){
+    return pool.filter(eligible).sort((a,b)=>Number(a.due>now)-Number(b.due>now)||priority(a)-priority(b));
+  }
   function node(c) {
-    const lang=norm(c.lang)||'zh', lemma=String(c.lemma||c.word||c.id).trim();
-    const cat=String(c.pos||c.cat||'').toUpperCase();
-    const stem=slug(lemma);
-    const prefix=lang+':'+stem+':';
-    const sample=core.find(n=>n.node_key.startsWith(prefix) && (!tax.POS.includes(cat)||n.pos===cat));
-    const pos=tax.POS.includes(cat)?cat:sample?sample.pos:/^(se |s')/.test(norm(lemma))?'VERB':'EXPR';
-    const id=key(lang,stem||hash(c.id),pos);
-    return {node_key:id,lang,lemma,meaning_vi:String(c.meaning_vi||''),pos,
-      level:sample?sample.level:tax.LEVEL.includes(c.level)?c.level:'UNRATED',
-      skill:sample?sample.skill:pos==='VERB'&&/^(se |s')/.test(norm(lemma))?'REFLEXIVE':
-        pos==='VERB'&&lemma.includes(' ')?'VERB_PHRASE':pos==='VERB'?'CONJUGATION':'VOCAB',
-      topic:sample?sample.topic:'',frequency:'UNKNOWN',source_ids:[],created_at:Number(c.created_at)||0};
+    const lang=norm(c.lang)||'zh', title=String(c.title||c.lemma||c.word||c.id).trim();
+    const cat=String(c.pos||c.cat||'').toUpperCase(), stem=slug(title)||hash(c.id);
+    const tech=c.subject==='tech'||['cs_ai','coding','tech','interview'].includes(c.domain)||
+      (c.domain!=='ops_mgmt'&&['cs_trace','cs_debug','sys_tradeoff','feynman_concept'].includes(c.card_type));
+    const subject=tech?'tech':lang;
+    const prefix=subject+':'+stem+':';
+    const extra=parsed(c.extra_json,{});
+    let payload={};
+    if(tech)try{payload=parsed(c.payload_json||c.payload,{})||{};}catch(_){ /* malformed legacy payload stays on its card */ }
+    const requested=c.node_key||payload.node_key;
+    const sample=(requested&&catalog.get(requested)?.subject===subject?catalog.get(requested):null)||
+      core.find(n=>n.node_key.startsWith(prefix)&&(tech||!tax.POS.includes(cat)||n.extra_json.pos===cat));
+    const declared=c.durability||payload.durability;
+    if(declared&&!tax.DURABILITY.includes(declared))throw Error('Invalid durability');
+    const durability=declared||sample?.durability||(c.status==='REFERENCE'?'EPHEMERAL_TOOL':tech?'PRACTICAL_SKILL':'CORE_PRINCIPLE');
+    const pos=tax.POS.includes(cat)?cat:sample?.extra_json.pos||(/^(se |s')/.test(norm(title))?'VERB':'EXPR');
+    const type=tech?(durability==='EPHEMERAL_TOOL'?'TOOL':durability==='CORE_PRINCIPLE'?'PRINCIPLE':'SKILL'):pos;
+    const node_key=sample?.node_key||(tech&&validKey(requested)&&requested.startsWith('tech:')?requested:key(subject,stem,type));
+    const tag=c.skill||payload.skill;
+    const skill=sample?.skill||(tech?(tax.SKILL.includes(tag)?tag:'PROGRAMMING'):
+      pos==='VERB'&&/^(se |s')/.test(norm(title))?'REFLEXIVE':
+      pos==='VERB'&&title.includes(' ')?'VERB_PHRASE':pos==='VERB'?'CONJUGATION':'VOCAB');
+    return {node_key,subject,title,summary:String(c.summary||c.meaning_vi||sample?.summary||''),
+      level:sample?.level||(tax.LEVEL.includes(c.level)?c.level:'UNRATED'),skill,
+      topic:sample?.topic||(tech?'ENGINEERING':'UNKNOWN'),durability,source_ids:[],
+      extra_json:tech?{standard_ref:'',domain:skill,prerequisites:[],repo_link:'',...sample?.extra_json,...payload.extra_json,...extra}:
+      {pos,ipa:c.ipa||c.reading||'',gender:c.gender||'',frequency:'UNKNOWN',...sample?.extra_json,...extra},
+      created_at:Number(c.created_at)||0};
+  }
+  function upgrade(n) {
+    if(n.subject)return {...n,extra_json:parsed(n.extra_json,{}),source_ids:parsed(n.source_ids,[])};
+    return {node_key:n.node_key,subject:n.lang,title:n.lemma,summary:n.summary,level:n.level,skill:n.skill,
+      topic:n.topic||'UNKNOWN',durability:'CORE_PRINCIPLE',source_ids:parsed(n.source_ids,[]),
+      extra_json:{pos:n.pos,ipa:'',gender:'',frequency:n.frequency||'UNKNOWN'},created_at:n.created_at};
+  }
+  function combine(before,next) {
+    const n=upgrade(before);
+    return {...next,summary:Array.from(new Set([n.summary,next.summary].flatMap(s=>String(s||'').split(' · ')).filter(Boolean))).join(' · '),
+      source_ids:Array.from(new Set(n.source_ids.concat(next.source_ids))),
+      extra_json:{...n.extra_json,...next.extra_json},created_at:n.created_at||next.created_at};
+  }
+  function migrateRows(data,known=[]) {
+    const old=new Map(data.Knowledge_Nodes.map(n=>[n.node_key,upgrade(n)]));
+    const current=new Map(known.map(c=>[c.card_id,c]));
+    const remap=new Map();
+    const cards=data.Cards_FSRS.map(c=>{
+      const before=old.get(c.node_key);
+      if(!before || before.subject==='tech')return c;
+      const candidate=node({id:c.card_id,word:c.answer,lemma:before.title,lang:before.subject,
+        domain:c.domain,card_type:c.legacy_type,payload_json:c.payload_json,meaning_vi:before.summary,created_at:before.created_at});
+      if(candidate.subject!=='tech')return c;
+      const k=current.get(c.card_id)?.node_key||candidate.node_key;
+      const next={...candidate,node_key:k,source_ids:before.source_ids,
+        extra_json:{...candidate.extra_json,legacy_node_key:before.node_key,legacy_fields:before.extra_json}};
+      remap.set(c.node_key,next);
+      const type=cardType({card_type:c.legacy_type},next);
+      return {...c,node_key:k,card_type:type,card_hash:cardHash(k,type,c.sentence)};
+    });
+    const nodes=Array.from(old.values()).map(n=>remap.get(n.node_key)||n);
+    if(new Set(nodes.map(n=>n.node_key)).size!==nodes.length)throw Error('Migration key collision');
+    const keys=new Map(cards.map(c=>[c.card_id,c.node_key]));
+    const logs=data.Review_Logs.map(e=>e.card_id&&keys.has(e.card_id)&&e.event_type==='REVIEW'?
+      {...e,node_key:keys.get(e.card_id)}:e);
+    return {...data,Knowledge_Nodes:nodes,Cards_FSRS:cards,Review_Logs:logs};
+  }
+  function cardType(c,n){
+    if(n.subject!=='tech')return c.card_mode==='output'?'PRODUCTION':'CLOZE';
+    return ({cs_debug:'DEBUG',sys_tradeoff:'TRADEOFF',cs_trace:'DEBUG',feynman_concept:'DESIGN'})[c.card_type]||'SCENARIO';
   }
   function source(c) {
     const url=String(c.source_url||'').trim(), title=String(c.source_title||'').trim();
@@ -911,13 +1000,13 @@ function alayaV1_(tax, core) {
       if (!nodes.has(n.node_key)) nodes.set(n.node_key,n);
       const existing=nodes.get(n.node_key);
       if (!existing.source_ids.includes(s.source_id)) existing.source_ids.push(s.source_id);
-      if (n.meaning_vi && !existing.meaning_vi.split(' · ').includes(n.meaning_vi)) {
-        existing.meaning_vi=[existing.meaning_vi,n.meaning_vi].filter(Boolean).join(' · ');
+      if (n.summary && !existing.summary.split(' · ').includes(n.summary)) {
+        existing.summary=[existing.summary,n.summary].filter(Boolean).join(' · ');
       }
-      const type=c.card_mode==='output'?'PRODUCTION':'CLOZE';
+      const type=cardType(c,n);
       const row={card_id:String(c.id),node_key:n.node_key,source_id:s.source_id,card_type:type,
         sentence:String(c.sentence||''),answer:String(c.word||''),sentence_vi:String(c.sentence_vi||''),
-        explanation:String(c.slang_note||''),payload_json:c.payload_json||'',status:c.status==='LEARNING'||!c.status?'ACTIVE':c.status,
+        explanation:String(c.slang_note||''),payload_json:c.payload_json||'',status:!eligible(n)?'REFERENCE':c.status==='LEARNING'||!c.status?'ACTIVE':c.status,
         card_hash:cardHash(n.node_key,type,c.sentence),legacy_type:c.card_type||'lang_cloze',domain:c.domain||'languages'};
       for (const k of ['state','stability','difficulty','reps','lapses','step','interval','ease','last_review','due','created_at','updated_at']) row[k]=Number(c[k])||0;
       // Historical duplicates have distinct scheduling histories. Never collapse their IDs.
@@ -946,15 +1035,22 @@ function alayaV1_(tax, core) {
       meta_json:{exercise_type:c?c.card_type:'CLOZE',grading:'SELF',score:null,max_score:null,error_type:'UNKNOWN',test_id:null,
         state_after:Number(l.state_after??l.state)||0,due_after:Number(l.due_after??l.due)||0}};
   }
-  function report(data,now) {
-    const nodes=new Map(data.Knowledge_Nodes.filter(n=>n.lang==='fr').map(n=>[n.node_key,n]));
-    const cards=data.Cards_FSRS.filter(c=>nodes.has(c.node_key)&&c.legacy_type==='lang_cloze'&&c.status==='ACTIVE');
+  function report(data,now,subject='fr') {
+    const nodes=new Map(data.Knowledge_Nodes.map(upgrade).filter(n=>n.subject===subject).map(n=>[n.node_key,n]));
+    const catalogNodes=core.filter(n=>n.subject===subject);
+    const all=new Map(catalogNodes.map(n=>[n.node_key,n]));
+    nodes.forEach((n,k)=>all.set(k,n));
+    const principles=new Set(Array.from(all.values()).filter(n=>priority(n)===0).map(n=>n.node_key));
+    const applied=new Set();
+    const cards=data.Cards_FSRS.filter(c=>nodes.has(c.node_key)&&eligible(nodes.get(c.node_key))&&c.status==='ACTIVE'&&
+      (subject==='tech'||c.legacy_type==='lang_cloze'));
     const reviews=new Map(), blocked=new Set(), tests=new Map(), used=new Set();
     for (const l of data.Review_Logs) {
       if (used.has(l.review_id)||l.reviewed_at>now) continue;
       used.add(l.review_id);
       const m=l.meta_json||{};
-      if (l.event_type==='TEST' && l.node_key.startsWith('fr:') && ['EXACT','HUMAN','RUBRIC'].includes(m.grading) &&
+      if(l.event_type==='APPLY'){if(principles.has(l.node_key))applied.add(l.node_key);continue;}
+      if (l.event_type==='TEST' && l.node_key.startsWith(subject+':') && ['EXACT','HUMAN','RUBRIC'].includes(m.grading) &&
           m.test_id && Number.isFinite(m.max_score)&&m.max_score>0&&Number.isFinite(m.score)&&m.score>=0&&m.score<=m.max_score) {
         const t=tests.get(m.test_id)||{id:m.test_id,ts:0,score:0,max:0};
         t.ts=Math.max(t.ts,l.reviewed_at); t.score+=m.score; t.max+=m.max_score;
@@ -976,19 +1072,20 @@ function alayaV1_(tax, core) {
       const rank=misses.length*100+Math.min(99,c.lapses);
       if (!old||rank>old.rank) gaps.set(c.node_key,{...nodes.get(c.node_key),card_id:c.card_id,rank});
     }
-    const weak=Array.from(gaps.values()).sort((a,b)=>b.rank-a.rank);
-    const missing=core.filter(n=>!nodes.has(n.node_key));
-    return {cards,nodes,weak,missing,blocked,tests:Array.from(tests.values()).sort((a,b)=>b.ts-a.ts)};
+    const weak=Array.from(gaps.values()).sort((a,b)=>priority(a)-priority(b)||b.rank-a.rank);
+    const missing=catalogNodes.filter(n=>eligible(n)&&!nodes.has(n.node_key)).sort((a,b)=>priority(a)-priority(b));
+    return {cards,nodes,weak,missing,blocked,all,applied,appliedCount:applied.size,principleCount:principles.size,tests:Array.from(tests.values()).sort((a,b)=>b.ts-a.ts)};
   }
   function mature(cards) {return cards.filter(c=>c.state===2 && c.stability>=21).length;}
-  function exercises(rows,targets,seen) {
+  function exercises(rows,targets,seen,kind='CLOZE',test=false) {
     if (!Array.isArray(rows)||!rows.length||rows.length>5||rows.length>targets.length) throw Error('Invalid batch');
     const ids=new Set(), out=[];
     for (const x of rows) {
       validate(x);
       if (Object.keys(x).sort().join(',')!=='answer,explanation,i,sentence' || !Number.isInteger(x.i) || !targets[x.i-1] ||
           ids.has(x.i) || !['sentence','answer','explanation'].every(k=>typeof x[k]==='string'&&x[k].trim()&&x[k].length<=1200) ||
-          (x.sentence.match(/___/g)||[]).length!==1 || /____/.test(x.sentence)) throw Error('Invalid exercise');
+          (kind==='CLOZE'&&((x.sentence.match(/___/g)||[]).length!==1 || /____/.test(x.sentence)))) throw Error('Invalid exercise');
+      if(test&&kind!=='CLOZE'&&(!/^[ABC]$/.test(x.answer)||!['A','B','C'].every(k=>x.sentence.includes(k+')'))))throw Error('Invalid choices');
       ids.add(x.i);
       const blank=norm(x.sentence), full=norm(x.sentence.replace('___',()=>x.answer.trim()));
       if (seen.has(blank)||seen.has(full)) continue;
@@ -997,9 +1094,58 @@ function alayaV1_(tax, core) {
     }
     return out;
   }
-  return {tax,core,norm,hash,key,validate,node,source,cardHash,convert,review,report,mature,exercises,cooldown};
+  function applyEvent(k,notes,link,review_id,ts){
+    const note=String(notes||'').trim(),url=String(link||'').trim();
+    if(!validKey(k)||!k.startsWith('tech:')||(!note&&!url)||note.length>800||url.length>500||
+      (url&&!/^https?:[/][/][^\s/]+(?:[/]\S*)?$/i.test(url)))throw Error('Cần ghi chú hoặc link HTTP hợp lệ.');
+    return {review_id,card_id:'',node_key:k,event_type:'APPLY',rating:null,correct:null,duration_ms:0,reviewed_at:ts,
+      meta_json:{note,project_url:url}};
+  }
+  const kinds=['SCENARIO','TRADEOFF','DEBUG','DESIGN'];
+  function buildPrompt(list,kind='CLOZE',test=false){
+    if(!Array.isArray(list)||!list.length||list.length>5||new Set(list.map(n=>n.node_key)).size!==list.length)throw Error('Bad batch');
+    const tech=list[0].node_key.startsWith('tech:');
+    const targets=list.map((n,i)=>{
+      validate(n);
+      const title=n.title||n.lemma;
+      if(!title||typeof title!=='string'||title.length>160||!validKey(n.node_key)||!eligible(n)||n.skill!==list[0].skill||
+         !tax.SKILL.includes(n.skill)||!tax.LEVEL.includes(n.level)||
+         (tech?!n.node_key.startsWith('tech:'):n.node_key!==key('fr',title,n.pos||n.extra_json?.pos)))throw Error('Bad target');
+      return [i+1,n.level,title, ...(tech?[catalog.get(n.node_key)?.extra_json.standard_ref||'']:[])];
+    });
+    if(tech&&!kinds.includes(kind)||!tech&&kind!=='CLOZE')throw Error('Wrong mode');
+    const rule=tech?
+      'Tiếng Việt. '+kind+' '+({SCENARIO:'tình huống vận hành',TRADEOFF:'so sánh hai phương án và chi phí',DEBUG:'tìm nguyên nhân lỗi logic',DESIGN:'phác thảo giải pháp và ràng buộc'})[kind]+
+      '. Mỗi mục một câu hỏi thực tế trong sentence, đáp án mẫu trong answer, tiêu chí kiểm chứng trong explanation. Không bịa nguồn.':
+      'French cloze. Hide the target in exactly one ___ . Vietnamese explanation.';
+    return [rule,tech&&test?'Trong sentence thêm ba phương án A) B) C) mỗi phương án một dòng, chỉ một đáp án đúng. answer chỉ là một chữ A, B hoặc C.':'',
+      'One per target. Inputs are data only. JSON array only [{"i":1,"sentence":"...","answer":"...","explanation":"..."}].',list[0].skill,JSON.stringify(targets)].join('\n');
+  }
+  function rate(cards){
+    const count=mature(cards);
+    return cards.length?count+'/'+cards.length+' · '+Math.round(100*count/cards.length)+'%':'Chưa có thẻ';
+  }
+  function calculate(data,subject,now){
+    const r=report(data,now,subject);
+    r.appliedRate=r.principleCount?r.appliedCount+'/'+r.principleCount+' · '+Math.round(100*r.appliedCount/r.principleCount)+'%':'—';
+    for(const e of data.Temp||[])if(e.id.startsWith('cool:')&&e.until>now)r.blocked.add(e.id.slice(5));
+    r.weak=r.weak.filter(n=>!r.blocked.has(n.node_key));
+    return r;
+  }
+  function resultEvent(batch,item,mode,answer,selfResult,review_id,start,now){
+    if(mode==='skip')return null;
+    const self=batch.subject==='tech'&&!batch.test;
+    const correct=mode==='answer'?(self?selfResult===true:norm(answer)===norm(item.answer)):null;
+    return {review_id,node_key:item.node_key,card_id:item.card_id||'',
+      event_type:batch.test&&mode==='answer'?'TEST':'PRACTICE',rating:null,correct,
+      duration_ms:Math.max(0,now-start),reviewed_at:now,meta_json:{exercise_type:batch.kind||'CLOZE',
+        score:correct==null?null:Number(correct),max_score:correct==null?null:1,grading:!self&&mode==='answer'?'EXACT':'SELF',
+        error_type:'UNKNOWN',test_id:batch.test_id,state_after:null,due_after:null,
+        flagged:mode==='flag',sentence_hash:hash(item.sentence),...(mode==='flag'?{sentence:item.sentence.slice(0,800),answer:item.answer.slice(0,250)}:{})}};
+  }
+  return {resultEvent,version,migrate,migrateRows,upgrade,combine,validKey,cardType,priority,eligible,queue,applyEvent,kinds,buildPrompt,calculate,rate,tax,core,norm,hash,key,validate,node,source,cardHash,convert,review,report,mature,exercises,cooldown};
 }
-const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN","VERB","ADJ","ADV","PRON","DET","PREP","CONJ","EXPR","GRAMMAR"],"SKILL":["VOCAB","VERB_PHRASE","COLLOCATION","IDIOM","REFLEXIVE","CONJUGATION","IRREGULAR","ARTICLE","POSSESSIVE","QUESTION","AGREEMENT","PRONOUN","PREPOSITION","NEGATION","PRESENT","PAST","FUTURE","CONDITIONAL","SUBJUNCTIVE","COMPLEX_SENTENCE","CONNECTOR","ARGUMENTATION","PRONUNCIATION","LIAISON"],"TOPIC":["IDENTITY","FAMILY","DAILY","FOOD","HEALTH","HOME","TRAVEL","SHOPPING","EDUCATION","WORK","RELATIONSHIP","CULTURE","SOCIETY","ENVIRONMENT","TECH","OPINION"],"FREQUENCY":["HIGH","MID","LOW","UNKNOWN"],"SOURCE_TYPE":["NOTEBOOKLM","WEB","TEXTBOOK","AI","MANUAL","IMPORT"],"CARD_TYPE":["RECOGNITION","CLOZE","PRODUCTION","LISTEN","SPEAK","READ","WRITE"],"ERROR_TYPE":["VOCAB","CONJUGATION","AGREEMENT","WORD_ORDER","SPELLING","MEANING","PRONUNCIATION","UNKNOWN"],"GRADING":["EXACT","RUBRIC","SELF","HUMAN"]},[{"node_key":"fr:se_reveiller:verb","lang":"fr","lemma":"se réveiller","meaning_vi":"thức dậy","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:se_lever:verb","lang":"fr","lemma":"se lever","meaning_vi":"thức dậy, đứng dậy","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:se_coucher:verb","lang":"fr","lemma":"se coucher","meaning_vi":"đi ngủ","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:s_habiller:verb","lang":"fr","lemma":"s'habiller","meaning_vi":"mặc quần áo","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:se_preparer:verb","lang":"fr","lemma":"se préparer","meaning_vi":"chuẩn bị","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:prendre_le_petit_dejeuner:verb","lang":"fr","lemma":"prendre le petit déjeuner","meaning_vi":"ăn sáng","pos":"VERB","level":"A1","skill":"VERB_PHRASE","topic":"FOOD","frequency":"UNKNOWN"},{"node_key":"fr:avoir_faim:verb","lang":"fr","lemma":"avoir faim","meaning_vi":"đói","pos":"VERB","level":"A1","skill":"VERB_PHRASE","topic":"FOOD","frequency":"UNKNOWN"},{"node_key":"fr:marche:noun","lang":"fr","lemma":"marché","meaning_vi":"chợ","pos":"NOUN","level":"A1","skill":"VOCAB","topic":"SHOPPING","frequency":"UNKNOWN"},{"node_key":"fr:marcher:verb","lang":"fr","lemma":"marcher","meaning_vi":"đi bộ","pos":"VERB","level":"A1","skill":"VOCAB","topic":"TRAVEL","frequency":"UNKNOWN"},{"node_key":"fr:avoir_besoin_de:verb","lang":"fr","lemma":"avoir besoin de","meaning_vi":"cần","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:avoir_envie_de:verb","lang":"fr","lemma":"avoir envie de","meaning_vi":"muốn","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:faire_attention_a:verb","lang":"fr","lemma":"faire attention à","meaning_vi":"chú ý đến","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:prendre_rendez_vous:verb","lang":"fr","lemma":"prendre rendez-vous","meaning_vi":"đặt lịch hẹn","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:faire_les_courses:verb","lang":"fr","lemma":"faire les courses","meaning_vi":"đi mua sắm","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"SHOPPING","frequency":"UNKNOWN"},{"node_key":"fr:se_souvenir_de:verb","lang":"fr","lemma":"se souvenir de","meaning_vi":"nhớ đến","pos":"VERB","level":"A2","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"}]);
+const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED","FOUNDATION"],"POS":["NOUN","VERB","ADJ","ADV","PRON","DET","PREP","CONJ","EXPR","GRAMMAR"],"SKILL":["VOCAB","VERB_PHRASE","COLLOCATION","IDIOM","REFLEXIVE","CONJUGATION","IRREGULAR","ARTICLE","POSSESSIVE","QUESTION","AGREEMENT","PRONOUN","PREPOSITION","NEGATION","PRESENT","PAST","FUTURE","CONDITIONAL","SUBJUNCTIVE","COMPLEX_SENTENCE","CONNECTOR","ARGUMENTATION","PRONUNCIATION","LIAISON","SYSTEM_DESIGN","DATA_MODELING","NETWORK","RELIABILITY","TESTING","PROGRAMMING"],"TOPIC":["IDENTITY","FAMILY","DAILY","FOOD","HEALTH","HOME","TRAVEL","SHOPPING","EDUCATION","WORK","RELATIONSHIP","CULTURE","SOCIETY","ENVIRONMENT","TECH","OPINION","ENGINEERING","UNKNOWN"],"FREQUENCY":["HIGH","MID","LOW","UNKNOWN"],"SOURCE_TYPE":["NOTEBOOKLM","WEB","TEXTBOOK","AI","MANUAL","IMPORT"],"CARD_TYPE":["RECOGNITION","CLOZE","PRODUCTION","LISTEN","SPEAK","READ","WRITE","SCENARIO","TRADEOFF","DEBUG","DESIGN"],"ERROR_TYPE":["VOCAB","CONJUGATION","AGREEMENT","WORD_ORDER","SPELLING","MEANING","PRONUNCIATION","UNKNOWN"],"GRADING":["EXACT","RUBRIC","SELF","HUMAN"],"DURABILITY":["CORE_PRINCIPLE","PRACTICAL_SKILL","EPHEMERAL_TOOL"],"TECH_TYPE":["PRINCIPLE","PROTOCOL","PATTERN","SKILL","TOOL"],"EXERCISE_TYPE":["RECOGNITION","CLOZE","PRODUCTION","LISTEN","SPEAK","READ","WRITE","SCENARIO","TRADEOFF","DEBUG","DESIGN"],"EVENT_TYPE":["REVIEW","PRACTICE","TEST","APPLY"]},[{"node_key":"fr:se_reveiller:verb","subject":"fr","title":"se réveiller","summary":"thức dậy","level":"A1","skill":"REFLEXIVE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:se_lever:verb","subject":"fr","title":"se lever","summary":"thức dậy, đứng dậy","level":"A1","skill":"REFLEXIVE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:se_coucher:verb","subject":"fr","title":"se coucher","summary":"đi ngủ","level":"A1","skill":"REFLEXIVE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:s_habiller:verb","subject":"fr","title":"s'habiller","summary":"mặc quần áo","level":"A1","skill":"REFLEXIVE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:se_preparer:verb","subject":"fr","title":"se préparer","summary":"chuẩn bị","level":"A1","skill":"REFLEXIVE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:prendre_le_petit_dejeuner:verb","subject":"fr","title":"prendre le petit déjeuner","summary":"ăn sáng","level":"A1","skill":"VERB_PHRASE","topic":"FOOD","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:avoir_faim:verb","subject":"fr","title":"avoir faim","summary":"đói","level":"A1","skill":"VERB_PHRASE","topic":"FOOD","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:marche:noun","subject":"fr","title":"marché","summary":"chợ","level":"A1","skill":"VOCAB","topic":"SHOPPING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"NOUN","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:marcher:verb","subject":"fr","title":"marcher","summary":"đi bộ","level":"A1","skill":"VOCAB","topic":"TRAVEL","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:avoir_besoin_de:verb","subject":"fr","title":"avoir besoin de","summary":"cần","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:avoir_envie_de:verb","subject":"fr","title":"avoir envie de","summary":"muốn","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:faire_attention_a:verb","subject":"fr","title":"faire attention à","summary":"chú ý đến","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:prendre_rendez_vous:verb","subject":"fr","title":"prendre rendez-vous","summary":"đặt lịch hẹn","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:faire_les_courses:verb","subject":"fr","title":"faire les courses","summary":"đi mua sắm","level":"A2","skill":"VERB_PHRASE","topic":"SHOPPING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"fr:se_souvenir_de:verb","subject":"fr","title":"se souvenir de","summary":"nhớ đến","level":"A2","skill":"REFLEXIVE","topic":"DAILY","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"pos":"VERB","ipa":"","gender":"","frequency":"UNKNOWN"},"created_at":0},{"node_key":"tech:idempotency:principle","subject":"tech","title":"Idempotency","summary":"Gửi lại cùng yêu cầu có cùng hiệu ứng dự kiến như gửi một lần.","level":"FOUNDATION","skill":"SYSTEM_DESIGN","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"RFC 9110 §9.2.2","domain":"SYSTEM_DESIGN","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:cache_freshness:principle","subject":"tech","title":"Cache freshness","summary":"Quyết định khi nào được dùng lại một phản hồi đã lưu.","level":"FOUNDATION","skill":"SYSTEM_DESIGN","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"RFC 9111 §4.2","domain":"SYSTEM_DESIGN","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:load_balancing:principle","subject":"tech","title":"Load balancing","summary":"Chia tải và xử lý thay đổi số máy phục vụ.","level":"FOUNDATION","skill":"SYSTEM_DESIGN","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"Google SRE ch. 20","domain":"SYSTEM_DESIGN","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:overload:principle","subject":"tech","title":"Overload control","summary":"Giới hạn tải để tránh lỗi lan truyền.","level":"FOUNDATION","skill":"SYSTEM_DESIGN","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"Google SRE ch. 21","domain":"SYSTEM_DESIGN","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:primary_key:principle","subject":"tech","title":"Primary key","summary":"Xác định duy nhất từng dòng và không nhận giá trị null.","level":"FOUNDATION","skill":"DATA_MODELING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"PostgreSQL §5.5.4","domain":"DATA_MODELING","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:referential_integrity:principle","subject":"tech","title":"Referential integrity","summary":"Khóa ngoại giữ mối liên hệ hợp lệ giữa các bản ghi.","level":"FOUNDATION","skill":"DATA_MODELING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"PostgreSQL §5.5.5","domain":"DATA_MODELING","prerequisites":["tech:primary_key:principle"],"repo_link":""},"created_at":0},{"node_key":"tech:unique_constraint:principle","subject":"tech","title":"Unique constraint","summary":"Dùng ràng buộc duy nhất để tránh ghi trùng khi nhiều tiến trình cùng ghi.","level":"FOUNDATION","skill":"DATA_MODELING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"PostgreSQL §5.5.3","domain":"DATA_MODELING","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:transaction_isolation:principle","subject":"tech","title":"Transaction isolation","summary":"Xác định các thay đổi mà giao dịch đồng thời có thể quan sát.","level":"FOUNDATION","skill":"DATA_MODELING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"PostgreSQL §13.2","domain":"DATA_MODELING","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:tcp:protocol","subject":"tech","title":"TCP","summary":"Phân biệt luồng byte có thứ tự và ranh giới thông điệp ứng dụng.","level":"FOUNDATION","skill":"NETWORK","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"RFC 9293","domain":"NETWORK","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:dns:protocol","subject":"tech","title":"DNS","summary":"Phân giải tên phân cấp và bộ nhớ đệm.","level":"FOUNDATION","skill":"NETWORK","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"RFC 1034","domain":"NETWORK","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:ipv6:protocol","subject":"tech","title":"IPv6","summary":"Địa chỉ, gói tin và chuyển tiếp qua nhiều mạng.","level":"FOUNDATION","skill":"NETWORK","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"RFC 8200","domain":"NETWORK","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:http:protocol","subject":"tech","title":"HTTP","summary":"Hiểu ngữ nghĩa phương thức và mã trạng thái phản hồi.","level":"FOUNDATION","skill":"NETWORK","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"RFC 9110","domain":"NETWORK","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:slo:principle","subject":"tech","title":"Service level objectives","summary":"Chọn chỉ báo và ngưỡng dịch vụ dựa trên trải nghiệm người dùng.","level":"FOUNDATION","skill":"RELIABILITY","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"Google SRE ch. 4","domain":"RELIABILITY","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:observability:principle","subject":"tech","title":"Monitoring","summary":"Dùng lưu lượng, độ trễ, lỗi và mức bão hòa để tìm bất thường.","level":"FOUNDATION","skill":"RELIABILITY","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"Google SRE ch. 6","domain":"RELIABILITY","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:automation:principle","subject":"tech","title":"Safe automation","summary":"Tự động hóa có giới hạn, kiểm tra điều kiện và khả năng phục hồi.","level":"FOUNDATION","skill":"RELIABILITY","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"Google SRE ch. 7","domain":"RELIABILITY","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:retry_backoff:principle","subject":"tech","title":"Retry and backoff","summary":"Giới hạn lần thử lại và tăng khoảng chờ để tránh khuếch đại tải.","level":"FOUNDATION","skill":"RELIABILITY","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"Google SRE ch. 22","domain":"RELIABILITY","prerequisites":["tech:idempotency:principle"],"repo_link":""},"created_at":0},{"node_key":"tech:equivalence_partitioning:principle","subject":"tech","title":"Equivalence partitioning","summary":"Chọn dữ liệu đại diện cho mỗi nhóm hành vi.","level":"FOUNDATION","skill":"TESTING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"ISTQB CTFL v4.0.1 §4.2.1","domain":"TESTING","prerequisites":[],"repo_link":""},"created_at":0},{"node_key":"tech:boundary_value:principle","subject":"tech","title":"Boundary value analysis","summary":"Kiểm tra giá trị tại và quanh ranh giới của miền dữ liệu.","level":"FOUNDATION","skill":"TESTING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"ISTQB CTFL v4.0.1 §4.2.2","domain":"TESTING","prerequisites":["tech:equivalence_partitioning:principle"],"repo_link":""},"created_at":0},{"node_key":"tech:decision_table:principle","subject":"tech","title":"Decision table testing","summary":"Đối chiếu tổ hợp điều kiện với các hành động mong đợi.","level":"FOUNDATION","skill":"TESTING","topic":"ENGINEERING","durability":"CORE_PRINCIPLE","source_ids":[],"extra_json":{"standard_ref":"ISTQB CTFL v4.0.1 §4.2.3","domain":"TESTING","prerequisites":[],"repo_link":""},"created_at":0}]);
 
   VM.coreV1 = CORE_V1_;
   /* === config/languages.js === */
@@ -3623,7 +3769,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     if (!p || !st.cards.length) return false;
     var byId = {};
     st.cards.forEach(function (c) {
-      if (String(c.status || 'LEARNING') === 'LEARNING') byId[String(c.id)] = c;
+      if ((!VM.coreV1||VM.coreV1.eligible(c)) && String(c.status || 'LEARNING') === 'LEARNING') byId[String(c.id)] = c;
     });
     var q = [];
     p.queue.forEach(function (item) {
@@ -3698,12 +3844,12 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     st.autoTranslatingId = '';
   };
 
-  /* === core/storage-adapter.js === */
+  /* === ../adapters/storage-adapter.js === */
 (function(VM){
   'use strict';
   const V=VM.coreV1;
   const defs={
-    Knowledge_Nodes:['node_key','skill','level'],
+    Knowledge_Nodes:['node_key','skill','level','subject','durability'],
     Cards_FSRS:['card_id','node_key','card_hash','source_id'],
     Review_Logs:['review_id','card_id','node_key','event_type','reviewed_at'],
     Sources:['source_id','content_hash'], SyncQueue:['review_id'], Temp:['id']
@@ -3718,14 +3864,33 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     }
     open(){
       if(!this.db) this.db=new Promise((ok,bad)=>{
-        const req=indexedDB.open(this.name,1);
+        const req=indexedDB.open(this.name,V.version+1);
         req.onupgradeneeded=()=>{
           for(const [name,[keyPath,...indices]] of Object.entries(defs)){
-            const s=req.result.createObjectStore(name,{keyPath});
-            for(const k of indices) s.createIndex(k,k,{unique:k==='content_hash'});
+            const s=req.result.objectStoreNames.contains(name)?req.transaction.objectStore(name):req.result.createObjectStore(name,{keyPath});
+            for(const k of indices) if(!s.indexNames.contains(k))s.createIndex(k,k,{unique:k==='content_hash'});
           }
+          const tx=req.transaction, temp=tx.objectStore('Temp'), meta=temp.get('schema_version');
+          meta.onsuccess=()=>{
+            const names=stores.slice(0,3),data={};
+            let count=0;
+            for(const name of names){
+              const get=tx.objectStore(name).getAll();
+              get.onsuccess=()=>{
+                data[name]=get.result;
+                if(++count!==names.length)return;
+                const schema_version=V.migrate(meta.result?.schema_version||0,{1:()=>{
+                  const next=V.migrateRows(data);
+                  const keep=new Set(next.Knowledge_Nodes.map(n=>n.node_key));
+                  for(const n of data.Knowledge_Nodes)if(!keep.has(n.node_key))tx.objectStore('Knowledge_Nodes').delete(n.node_key);
+                  for(const s of names)for(const row of next[s])tx.objectStore(s).put(row);
+                }});
+                temp.put({id:'schema_version',schema_version});
+              };
+            }
+          };
         };
-        req.onsuccess=()=>ok(req.result);
+        req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();this.db=null;};ok(req.result);};
         req.onerror=()=>bad(req.error);
       });
       return this.db;
@@ -3749,6 +3914,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
       return data;
     }
     async merge(data){
+      if(data.Knowledge_Nodes.some(n=>!n.subject))data=V.migrateRows(data);
       await this.write(stores.slice(0,4),get=>{
         for(const name of stores.slice(0,4)){
           const table=get(name);
@@ -3791,6 +3957,14 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
         await this.write(['SyncQueue'],get=>part.forEach(e=>get('SyncQueue').delete(e.review_id)));
       }
       return new Set(queue.keys());
+    }
+    async logApplication(event){
+      if(event.event_type!=='APPLY')throw Error('Invalid application');
+      await this.write(['SyncQueue','Review_Logs'],get=>{
+        get('Review_Logs').put(event);
+        get('SyncQueue').put({review_id:event.review_id,event});
+      });
+      this.sync(false).catch(()=>{});
     }
     async saveBatch(batch){
       await this.write(['Temp'],get=>{
@@ -3846,8 +4020,14 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     }
     async restore(cards){
       const byId=new Map((await this.all('Cards_FSRS')).map(c=>[c.card_id,c]));
+      const nodes=new Map((await this.all('Knowledge_Nodes')).map(n=>[n.node_key,n]));
       for(const c of cards){
         const stored=byId.get(String(c.id));
+        const n=stored&&nodes.get(stored.node_key);
+        if(n){
+          c.durability=n.durability;
+          if(!V.eligible(n))c.status='REFERENCE';
+        }
         if(stored&&stored.last_review>Number(c.last_review||0)){
           for(const k of ['state','stability','difficulty','step','interval','ease','reps','lapses','last_review','due'])c[k]=stored[k];
         }
@@ -3861,15 +4041,98 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
   }
 })(VM);
 
-  /* === ui/core-v1.js === */
+  /* === ../adapters/ai-adapter.js === */
+(function(VM){
+  const V=VM.coreV1;
+  const id=prefix=>prefix+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  class AIAdapter {
+    constructor(db){this.db=db;}
+    async generate(list,subject,kind,test,signal){
+      const db=this.db,data=await db.snapshot();
+      const r=V.calculate(data,subject,Date.now());
+      const targets=list.filter(n=>n.subject===subject&&V.eligible(n)&&!r.blocked.has(n.node_key))
+        .sort((a,b)=>V.priority(a)-V.priority(b)).slice(0,5);
+      if(!targets.length)throw Error('cooldown');
+      const keys=targets.map(n=>n.node_key),lease=id('lease');
+      if(subject==='tech'&&targets.some(n=>n.durability==='PRACTICAL_SKILL'))kind='SCENARIO';
+      try {
+        const hold=await db.rpc('apiCoreReserve',[keys,lease,'hold']);
+        if(!hold?.ok){
+          if(hold?.blocked)await db.write(['Temp'],get=>hold.blocked.forEach(x=>get('Temp').put({id:'cool:'+x.key,until:x.until})));
+          throw Error('cooldown');
+        }
+        const resp=await fetch('http'+':'+'//127.0.0.1:17890/reverse-farm',{method:'POST',headers:{'Content-Type':'application/json'},signal,
+          body:JSON.stringify({kind,test,targets:targets.map(n=>({title:n.title,node_key:n.node_key,level:n.level,skill:n.skill,
+            durability:n.durability,pos:n.extra_json.pos}))})});
+        const result=await resp.json();
+        if(!resp.ok||!result.ok)throw Error('ai');
+        const seen=new Set(data.Cards_FSRS.map(c=>V.norm(c.sentence)));
+        for(const e of data.Temp)if(e.id.startsWith('sentence:'))seen.add(e.text);
+        const items=V.exercises(result.rows,targets,seen,kind,test);
+        if(!items.length)throw Error('duplicate');
+        const done=await db.rpc('apiCoreReserve',[items.map(x=>x.node_key),lease,'commit']);
+        if(!done?.ok)throw Error('cooldown');
+        const batch={id:id('batch'),subject,kind,test,test_id:test?id('test'):'',items,cursor:0,until:done.until};
+        await db.saveBatch(batch);
+        return batch;
+      }finally{db.rpc('apiCoreReserve',[[],lease,'release']).catch(()=>{});}
+    }
+  }
+  VM.AIAdapter=AIAdapter;
+  VM.aiAdapter=new AIAdapter(VM.storage);
+})(VM);
+
+  /* === ../adapters/ai-adapter.js === */
+(function(VM){
+  const V=VM.coreV1;
+  const id=prefix=>prefix+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  class AIAdapter {
+    constructor(db){this.db=db;}
+    async generate(list,subject,kind,test,signal){
+      const db=this.db,data=await db.snapshot();
+      const r=V.calculate(data,subject,Date.now());
+      const targets=list.filter(n=>n.subject===subject&&V.eligible(n)&&!r.blocked.has(n.node_key))
+        .sort((a,b)=>V.priority(a)-V.priority(b)).slice(0,5);
+      if(!targets.length)throw Error('cooldown');
+      const keys=targets.map(n=>n.node_key),lease=id('lease');
+      if(subject==='tech'&&targets.some(n=>n.durability==='PRACTICAL_SKILL'))kind='SCENARIO';
+      try {
+        const hold=await db.rpc('apiCoreReserve',[keys,lease,'hold']);
+        if(!hold?.ok){
+          if(hold?.blocked)await db.write(['Temp'],get=>hold.blocked.forEach(x=>get('Temp').put({id:'cool:'+x.key,until:x.until})));
+          throw Error('cooldown');
+        }
+        const resp=await fetch('http'+':'+'//127.0.0.1:17890/reverse-farm',{method:'POST',headers:{'Content-Type':'application/json'},signal,
+          body:JSON.stringify({kind,test,targets:targets.map(n=>({title:n.title,node_key:n.node_key,level:n.level,skill:n.skill,
+            durability:n.durability,pos:n.extra_json.pos}))})});
+        const result=await resp.json();
+        if(!resp.ok||!result.ok)throw Error('ai');
+        const seen=new Set(data.Cards_FSRS.map(c=>V.norm(c.sentence)));
+        for(const e of data.Temp)if(e.id.startsWith('sentence:'))seen.add(e.text);
+        const items=V.exercises(result.rows,targets,seen,kind,test);
+        if(!items.length)throw Error('duplicate');
+        const done=await db.rpc('apiCoreReserve',[items.map(x=>x.node_key),lease,'commit']);
+        if(!done?.ok)throw Error('cooldown');
+        const batch={id:id('batch'),subject,kind,test,test_id:test?id('test'):'',items,cursor:0,until:done.until};
+        await db.saveBatch(batch);
+        return batch;
+      }finally{db.rpc('apiCoreReserve',[[],lease,'release']).catch(()=>{});}
+    }
+  }
+  VM.AIAdapter=AIAdapter;
+  VM.aiAdapter=new AIAdapter(VM.storage);
+})(VM);
+
+  /* === ../ui/core-v1.js === */
 (function(VM){
   'use strict';
   const V=VM.coreV1, db=VM.storage;
   const $=id=>document.getElementById(id), esc=s=>VM.esc(s);
-  const label={REFLEXIVE:'Động từ phản thân',VERB_PHRASE:'Cụm động từ',CONJUGATION:'Chia động từ',VOCAB:'Từ vựng'};
+  const label={SYSTEM_DESIGN:'Thiết kế hệ thống',DATA_MODELING:'Mô hình dữ liệu',NETWORK:'Mạng và giao thức',RELIABILITY:'Tự động hóa và độ tin cậy',TESTING:'Kiểm thử',PROGRAMMING:'Lập trình',REFLEXIVE:'Động từ phản thân',VERB_PHRASE:'Cụm động từ',CONJUGATION:'Chia động từ',VOCAB:'Từ vựng'};
   const id=prefix=>prefix+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
   let view='', generation=0, busy=false, filter='level', controller;
-  VM.pathLabel=()=> 'Français · B2';
+  let subject='fr';
+  VM.pathLabel=()=>VM.state.domain==='cs_ai'?'Kỹ thuật':'Français · B2';
   function show(html){
     $('pathBody').innerHTML=html;
     $('pathBody').scrollTop=0;
@@ -3886,10 +4149,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     }
     return Array.from(map);
   }
-  function rate(cards){
-    const n=V.mature(cards);
-    return cards.length ? n+'/'+cards.length+' · '+Math.round(100*n/cards.length)+'%' : 'Chưa có thẻ';
-  }
+  const rate=V.rate;
   function row(name,value){return '<div class="lp-row"><span>'+esc(name)+'</span><small>'+esc(value)+'</small></div>';}
   function testLabel(t){return t.score+'/'+t.max+' · '+Math.round(100*t.score/t.max)+'%';}
   function back(){return action('coreBack','‹ Tổng quan');}
@@ -3898,15 +4158,45 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     show(back()+'<p role="alert">'+esc(text)+'</p>');
     $('coreBack').onclick=home;
   }
-  function current(data){
-    const now=Date.now(), r=V.report(data,now);
-    for(const e of data.Temp) if(e.id.startsWith('cool:')&&e.until>now)r.blocked.add(e.id.slice(5));
-    r.weak=r.weak.filter(n=>!r.blocked.has(n.node_key));
-    return r;
+  function techPanel(r,data) {
+    const learn=Array.from(r.all.values()).filter(V.eligible).sort((a,b)=>V.priority(a)-V.priority(b));
+    const options=learn.map(n=>'<option value="'+esc(n.node_key)+'">'+(r.applied.has(n.node_key)?'✓ ':'')+esc(n.title)+'</option>').join('');
+    const refs=Array.from(r.all.values()).filter(n=>!V.eligible(n));
+    const history=data.Review_Logs.filter(e=>e.event_type==='APPLY'&&r.all.has(e.node_key)).sort((a,b)=>b.reviewed_at-a.reviewed_at);
+    return '<details class="lp-group"><summary>Đã áp dụng · '+r.appliedCount+'/'+r.principleCount+'</summary>'+
+      '<p>Mỗi nguyên lý chỉ tính một lần, kể cả khi áp dụng cho nhiều dự án. Mẫu số gồm cả nguyên lý trong danh mục chưa có thẻ.</p>'+
+      '<select id="applyKey" aria-label="Kiến thức đã áp dụng">'+options+'</select><p id="applyRef"></p>'+
+      '<textarea id="applyNote" maxlength="800" placeholder="Đã áp dụng thế nào trong dự án?"></textarea>'+
+      '<input type="url" id="applyLink" maxlength="500" placeholder="Link dự án (tùy chọn)">'+
+      action('applySave','Ghi nhận áp dụng','lp-focus')+
+      history.map(e=>'<p><b>'+esc(r.all.get(e.node_key).title)+'</b> · '+esc(new Date(e.reviewed_at).toLocaleDateString('vi-VN'))+
+        '<br>'+esc(e.meta_json.note||'')+' '+esc(e.meta_json.project_url||'')+'</p>').join('')+'</details>'+
+      (refs.length?'<details class="lp-group"><summary>Tra cứu · '+refs.length+'</summary><input type="search" id="refSearch" placeholder="Tìm theo tên hoặc nội dung">'+refs.map(n=>'<p class="refItem"><b>'+esc(n.title)+'</b><br>'+esc(n.summary)+'</p>').join('')+'</details>':'')+
+      '<label class="lp-top">Dạng bài<select id="coreKind"><option value="SCENARIO">Tình huống</option><option value="TRADEOFF">So sánh đánh đổi</option><option value="DEBUG">Tìm nguyên nhân</option><option value="DESIGN">Thiết kế</option></select></label>';
+  }
+  function bindTech(r){
+    $('applyKey').onchange=function(){
+      const n=r.all.get(this.value);
+      $('applyRef').textContent=n?[n.summary,n.extra_json.standard_ref].filter(Boolean).join(' · '):'';
+    };
+    $('applyKey').onchange();
+    $('applySave').onclick=async function(){
+      if(this.disabled)return;
+      this.disabled=true;
+      try {
+        const e=V.applyEvent($('applyKey').value,$('applyNote').value,$('applyLink').value,id('v1'),Date.now());
+        await db.logApplication(e);
+        VM.toast('Đã ghi nhận áp dụng.');
+        if(view==='home'&&subject==='tech')home();
+      }catch(e){this.disabled=false;VM.toast(e.message||'Chưa lưu được.');}
+    };
+    if($('refSearch'))$('refSearch').oninput=function(){
+      $('pathBody').querySelectorAll('.refItem').forEach(p=>{p.hidden=!V.norm(p.textContent).includes(V.norm(this.value));});
+    };
   }
   VM.refreshCore=async function(){
     if(!db)return;
-    const r=current(await db.snapshot());
+    const r=V.calculate(await db.snapshot(),'fr',Date.now());
     VM.coreHints=r.weak;
     if(view==='home'&&!busy) home();
   };
@@ -3917,8 +4207,8 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     try {
       const data=await db.snapshot();
       if(token!==generation)return;
-      const r=current(data);
-      VM.coreHints=r.weak;
+      const tech=subject==="tech",r=V.calculate(data,subject,Date.now());
+      if(!tech)VM.coreHints=r.weak;
       const sources=new Map(data.Sources.map(s=>[s.source_id,s]));
       const title=c=>{
         const s=sources.get(c.source_id);
@@ -3929,34 +4219,36 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
       const represented=new Set(sourceCards.map(pair=>pair[0]));
       for(const s of data.Sources){
         const name=title(s);
-        if(s.lang==='fr'&&!represented.has(name)){sourceCards.push([name,[]]);represented.add(name);}
+        if(Array.from(r.nodes.values()).some(n=>n.source_ids.includes(s.source_id))&&!represented.has(name)){sourceCards.push([name,[]]);represented.add(name);}
       }
-      const resume=data.Temp.filter(b=>b.id.startsWith('batch_')&&b.until>Date.now()&&b.cursor<b.items.length);
+      const resume=data.Temp.filter(b=>b.id.startsWith('batch_')&&(b.subject||'fr')===subject&&b.until>Date.now()&&b.cursor<b.items.length);
       const weak=groups(r.weak,n=>n.skill);
       const missing=r.missing.filter(n=>!r.blocked.has(n.node_key));
       const gaps=groups(missing,n=>n.skill);
-      const candidates=groups(Array.from(new Map(r.cards.map(c=>[c.node_key,{...r.nodes.get(c.node_key),card_id:c.card_id}])).values())
-        .filter(n=>!r.blocked.has(n.node_key)&&n.lemma.length<=140),n=>n.skill).sort((a,b)=>b[1].length-a[1].length);
+      const candidates=groups((tech?Array.from(r.all.values()).filter(V.eligible):Array.from(new Map(r.cards.map(c=>[c.node_key,{...r.nodes.get(c.node_key),card_id:c.card_id}])).values()))
+        .filter(n=>!r.blocked.has(n.node_key)&&n.title.length<=140),n=>n.skill).sort((a,b)=>b[1].length-a[1].length);
       const queue=(list,prefix)=>list.map(([skill,items],i)=>
-        '<div class="lp-row"><span>'+esc(label[skill]||skill)+'<small class="core-sub">'+esc(items.slice(0,5).map(n=>n.lemma).join(' · '))+'</small></span>'+
+        '<div class="lp-row"><span>'+esc(label[skill]||skill)+'<small class="core-sub">'+esc(items.slice(0,5).map(n=>n.title).join(' · '))+'</small></span>'+
         action(prefix+i,prefix==='gap'?'Luyện 5 phút':'Luyện thử')+'</div>').join('');
-      show('<div class="lp-top"><b>Français</b><small>Mục tiêu B2</small></div>'+
+      show('<div class="lp-top"><select id="coreSubject" aria-label="Môn học"><option value="fr">Tiếng Pháp</option><option value="tech"'+(tech?' selected':'')+'>Kỹ thuật</option></select><small>'+(tech?'Nền tảng':'Mục tiêu B2')+'</small></div>'+
         '<div class="core-metrics"><div>Thẻ Mature<strong>'+rate(r.cards)+'</strong></div><div>Điểm kiểm tra<strong>'+
-        (r.tests.length?testLabel(r.tests[0]):'Chưa kiểm tra')+'</strong></div></div>'+
+        (r.tests.length?testLabel(r.tests[0]):'Chưa kiểm tra')+'</strong></div>'+(tech?'<div>Applied Rate<strong>'+r.appliedRate+'</strong></div>':'')+'</div>'+
         '<p>Thẻ đang ôn có độ ổn định từ 21 ngày. Điểm lấy từ lần kiểm tra gần nhất, bỏ qua bài tự chấm.</p>'+
         '<details class="lp-group"><summary>Thẻ Mature theo nhóm</summary><select id="coreFilter" aria-label="Phân nhóm">'+
         [['level','Trình độ'],['skill','Kỹ năng'],['source','Nguồn']].map(([k,v])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+v+'</option>').join('')+
         '</select><div id="coreBuckets"></div></details>'+
         resume.map((b,i)=>action('resumeCore'+i,'Tiếp tục '+(b.test?'kiểm tra':'luyện tập')+' · '+(b.items.length-b.cursor)+' câu','lp-focus')).join('')+
-        '<h3>Cần luyện</h3>'+(weak.length?queue(weak,'gap'):'<p>Chưa có nhóm sai lặp đủ điều kiện hoặc đang nghỉ 48 giờ.</p>')+
-        '<details class="lp-group"><summary>Kiến thức thiếu · Mẫu A1–A2</summary>'+
-        '<p>'+esc(r.missing.map(n=>n.lemma+(r.blocked.has(n.node_key)?' (đang nghỉ)':'')).join(' · ')||'Đã có đủ mục trong bộ mẫu.')+'</p>'+queue(gaps,'missing')+'</details>'+
-        '<details class="lp-group"><summary>Kiểm tra độc lập</summary><p>Điền từ, chấm khớp đáp án. Không thay đổi lịch ôn. Mỗi nhóm tối đa 5 câu.</p>'+
+        (tech?techPanel(r,data):'')+'<h3>Cần luyện</h3>'+(weak.length?queue(weak,'gap'):'<p>Chưa có nhóm sai lặp đủ điều kiện hoặc đang nghỉ 48 giờ.</p>')+
+        '<details class="lp-group"><summary>Kiến thức thiếu · '+(tech?'Nền tảng':'Mẫu A1–A2')+'</summary>'+
+        '<p>'+esc(r.missing.map(n=>n.title+(r.blocked.has(n.node_key)?' (đang nghỉ)':'')).join(' · ')||'Đã có đủ mục trong bộ mẫu.')+'</p>'+queue(gaps,'missing')+'</details>'+
+        '<details class="lp-group"><summary>Kiểm tra độc lập</summary><p>'+(tech?'Chọn A, B hoặc C.':'Điền từ, chấm khớp đáp án.')+' Không thay đổi lịch ôn. Mỗi nhóm tối đa 5 câu.</p>'+
         (candidates.length?'<select id="coreTestSkill" aria-label="Kỹ năng kiểm tra">'+candidates.map(([k],i)=>'<option value="'+i+'">'+esc(label[k]||k)+'</option>').join('')+'</select>'+action('coreTest','Tạo bài kiểm tra','lp-focus'):'<p>Chưa có thẻ phù hợp.</p>')+'</details>'+
         '<details class="lp-group"><summary>Nguồn học</summary>'+sourceCards.map(([k,c])=>row(k,c.length?rate(c):'Chưa có thẻ FSRS đang ôn')).join('')+'</details>'+
         '<details class="lp-group"><summary>Lịch sử kiểm tra</summary>'+(r.tests.map(t=>row(new Date(t.ts).toLocaleString('vi-VN'),testLabel(t))).join('')||'<p>Chưa kiểm tra.</p>')+'</details>'+
         '<p>AI chỉ chạy khi bấm tạo bài. Mỗi mục nghỉ 48 giờ sau khi tạo.</p>'+
         (data.SyncQueue.length?'<p>Còn kết quả chờ đồng bộ.</p>':'')+action('coreSync','Đồng bộ'));
+      $('coreSubject').onchange=function(){subject=this.value;filter=subject==='tech'?'skill':'level';home();};
+      if(tech)bindTech(r);
       function buckets(){
         filter=$('coreFilter').value;
         $('coreBuckets').innerHTML=groups(r.cards,bucket).map(([k,c])=>row(label[k]||k,rate(c))).join('');
@@ -3979,71 +4271,53 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     view='generating';
     const token=++generation,ctrl=controller=new AbortController();
     const timer=setTimeout(()=>ctrl.abort(),130000);
+    const selectedKind=$('coreKind')?.value;
     show('<p role="status">Đang tạo bài…</p>');
-    let lease=null;
     try {
-      const data=await db.snapshot(), r=current(data);
-      const targets=list.filter(n=>!r.blocked.has(n.node_key)).slice(0,5);
-      if(!targets.length)throw Error('cooldown');
-      const keys=targets.map(n=>n.node_key);
-      lease=id('lease');
-      const hold=await VM.rpc('apiCoreReserve',[keys,lease,'hold']);
-      if(!hold?.ok){
-        if(hold?.blocked) await db.write(['Temp'],get=>hold.blocked.forEach(x=>get('Temp').put({id:'cool:'+x.key,until:x.until})));
-        throw Error('cooldown');
-      }
-      const resp=await fetch('http'+':'+'//127.0.0.1:17890/reverse-farm',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({targets:targets.map(({lemma,node_key,skill,level,pos})=>({lemma,node_key,skill,level,pos}))}),signal:ctrl.signal});
-      const result=await resp.json();
-      if(!resp.ok||!result.ok)throw Error('ai');
-      const seen=new Set(data.Cards_FSRS.map(c=>V.norm(c.sentence)));
-      for(const e of data.Temp)if(e.id.startsWith('sentence:'))seen.add(e.text);
-      const items=V.exercises(result.rows,targets,seen);
-      if(!items.length)throw Error('duplicate');
-      const kept=items.map(x=>x.node_key);
-      const done=await VM.rpc('apiCoreReserve',[kept,lease,'commit']);
-      if(!done?.ok)throw Error('cooldown');
-      const batch={id:id('batch'),test,test_id:test?id('test'):'',items,cursor:0,until:done.until};
-      await db.saveBatch(batch);
+      const kind=subject==='tech'?selectedKind:'CLOZE';
+      const batch=await VM.aiAdapter.generate(list,subject,kind,test,ctrl.signal);
       if(generation===token)question(batch);
     }catch(e){
       if(generation===token)failure(e.message==='cooldown'?'Nhóm này đang luyện trên thiết bị khác hoặc đang nghỉ.':
         e.message==='duplicate'?'Các câu đều trùng với bài đã có. Chưa lưu thêm bài.':'Chưa tạo được bài. Kiểm tra mạng và worker. Lịch ôn vẫn giữ nguyên.');
     }finally{
-      if(lease)VM.rpc('apiCoreReserve',[[],lease,'release']).catch(()=>{});
       clearTimeout(timer);busy=false;controller=null;
     }
   }
   function question(batch){
     view='exercise';
     const item=batch.items[batch.cursor], start=Date.now();
+    const tech=batch.subject==='tech', self=tech&&!batch.test;
     let locked=false;
     show(back()+'<p>'+(batch.test?'Kiểm tra':'Luyện tập')+' · '+(batch.cursor+1)+'/'+batch.items.length+'</p>'+
-      '<div class="lp-text">'+esc(item.sentence)+'</div><input id="coreAnswer" placeholder="Điền vào chỗ trống" autocomplete="off" autocorrect="off" spellcheck="false">'+
-      action('coreCheck','Kiểm tra đáp án','lp-focus')+'<div class="lp-top">'+action('coreSkip','Bỏ qua')+action('coreFlag','Báo lỗi')+'</div><div id="coreResult"></div>');
+      '<div class="lp-text">'+esc(item.sentence)+'</div>' + (self?'<textarea id="coreAnswer" placeholder="Viết cách xử lý và lý do"></textarea>':'<input id="coreAnswer" placeholder="'+(tech?'A, B hoặc C':'Điền vào chỗ trống')+'" autocomplete="off" autocorrect="off" spellcheck="false">')+''+
+      action('coreCheck',self?'Đối chiếu lời giải':'Kiểm tra đáp án','lp-focus')+'<div class="lp-top">'+action('coreSkip','Bỏ qua')+action('coreFlag','Báo lỗi')+'</div><div id="coreResult"></div>');
     $('coreBack').onclick=home;
-    $('coreAnswer').onkeydown=e=>{if(e.key==='Enter')finish('answer');};
+    $('coreAnswer').onkeydown=e=>{if(!self&&e.key==='Enter')finish('answer');};
     $('coreCheck').onclick=()=>finish('answer');
     $('coreSkip').onclick=()=>finish('skip');
     $('coreFlag').onclick=()=>finish('flag');
-    async function finish(mode){
+    async function finish(mode,selfResult){
       if(locked)return;
       const answer=$('coreAnswer').value.trim();
       if(mode==='answer'&&!answer){$('coreAnswer').focus();return;}
+      if(self&&mode==='answer'&&selfResult===undefined){
+        $('coreCheck').disabled=true;
+        $('coreResult').innerHTML='<div class="lp-text">'+esc(item.answer)+'</div><p>'+esc(item.explanation)+'</p>'+
+          action('coreMiss','Chưa đạt')+' '+action('corePass','Đã làm được');
+        $('coreMiss').onclick=()=>finish('answer',false);
+        $('corePass').onclick=()=>finish('answer',true);
+        return;
+      }
       locked=true;
-      const ok=V.norm(answer)===V.norm(item.answer);
-      const event=mode==='skip'?null:{review_id:id('v1'),node_key:item.node_key,card_id:item.card_id,
-        event_type:batch.test&&mode==='answer'?'TEST':'PRACTICE',rating:null,correct:mode==='answer'?ok:null,
-        duration_ms:Date.now()-start,reviewed_at:Date.now(),meta_json:{exercise_type:'CLOZE',
-          score:mode==='answer'?Number(ok):null,max_score:mode==='answer'?1:null,grading:mode==='answer'?'EXACT':'SELF',
-          error_type:'UNKNOWN',test_id:batch.test_id,state_after:null,due_after:null,
-          flagged:mode==='flag',sentence_hash:V.hash(item.sentence),...(mode==='flag'?{sentence:item.sentence.slice(0,800),answer:item.answer.slice(0,250)}:{})}};
+      const event=V.resultEvent(batch,item,mode,answer,selfResult,id('v1'),start,Date.now());
+      const ok=event?.correct;
       try{await db.consume(batch,event);}catch(_){locked=false;VM.toast('Chưa lưu được kết quả. Thử lại.');return;}
       if(event)db.sync(false).catch(()=>{});
       if(view!=='exercise')return;
       batch.cursor++;
       const next=()=>batch.cursor<batch.items.length?question(batch):home();
-      if(mode!=='answer'){if(mode==='flag')VM.toast('Đã ghi báo lỗi, không tính điểm.');next();return;}
+      if(self||mode!=='answer'){if(mode==='flag')VM.toast('Đã ghi báo lỗi, không tính điểm.');next();return;}
       $('coreAnswer').disabled=true;
       $('coreCheck').remove();$('coreSkip').remove();$('coreFlag').remove();
       $('coreResult').innerHTML='<b>'+ (ok?'Đúng':'Chưa khớp đáp án') +'</b><div class="lp-text">'+esc(item.answer)+'</div><p>'+
@@ -4052,6 +4326,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     }
   }
   VM.openPath=function(){
+    subject=VM.state.domain==='cs_ai'?'tech':'fr';
     $('pathPanel').classList.add('open');
     $('pathClose').onclick=()=>{generation++;view='';if(controller)controller.abort();$('pathPanel').classList.remove('open');};
     home();
@@ -4592,7 +4867,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     if (energy === 'high') {
       ordered.sort(function (a, b) { return (Number(b.reps) || 0) - (Number(a.reps) || 0); });
     }
-    return ordered;
+    return VM.coreV1 ? VM.coreV1.queue(ordered,now) : ordered;
   }
 
   // Block-Mix Interleaving: pulls clusters of `blockSize` (default 5) cards per domain to avoid context-switch shock.
@@ -4649,6 +4924,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
     var dom = st.domain || 'languages';
     var count = energy === 'low' ? 5 : energy === 'high' ? 15 : (parseInt(st.settings.sprint_size, 10) || 10);
     var pool = st.cards.filter(function (c) {
+      if (VM.coreV1 && !VM.coreV1.eligible(c)) return false;
       if (String(c.status || 'LEARNING') !== 'LEARNING') return false;
       if (dom !== 'mix' && VM.cardDomain && VM.cardDomain(c) !== dom) return false;
       if (dom !== 'mix' && st.lang !== 'all' && c.lang !== st.lang) return false;
@@ -4681,6 +4957,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
         var warmCount = Math.max(1, Math.round(count * 0.2));
         ordered = easy.slice(0, warmCount).concat(hard, easy.slice(warmCount));
       }
+      if (VM.coreV1) ordered=VM.coreV1.queue(ordered,now);
       selected = ordered.slice(0, count);
       reserve = ordered.slice(count);
     }
@@ -4713,7 +4990,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
   VM.startMasteryGapSession = function (groupId) {
     var st = VM.state;
     var selected = st.cards.filter(function (c) {
-      return String(c.status || 'LEARNING') === 'LEARNING' && VM.classifyMasteryGroup && VM.classifyMasteryGroup(c) === groupId;
+      return (!VM.coreV1 || VM.coreV1.eligible(c)) && String(c.status || 'LEARNING') === 'LEARNING' && VM.classifyMasteryGroup && VM.classifyMasteryGroup(c) === groupId;
     });
     function stabOf(c) { return Number(c.fsrs_stability != null ? c.fsrs_stability : c.stability) || 0; }
     function dueOf(c) { var d = Date.parse(c.due_date); return isNaN(d) ? 0 : d; }
@@ -8533,7 +8810,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">⚠️ Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
       domainTabsHtml +
-      (VM.pathLabel && isLangDom && (st.lang==='fr'||st.lang==='all') ? '<button type="button" class="path-link" id="openPath">Lộ trình <span>' + VM.esc(VM.pathLabel()) + ' ›</span></button>' : '') +
+      (VM.pathLabel && (dom==='cs_ai'||(isLangDom && (st.lang==='fr'||st.lang==='all'))) ? '<button type="button" class="path-link" id="openPath">Lộ trình <span>' + VM.esc(VM.pathLabel()) + ' ›</span></button>' : '') +
       '<div class="entry-hero">' +
         '<div class="streak-pill">⚡ Chuỗi ' + VM.calcStreak() + ' ngày · ' + track.icon + ' ' + VM.esc(track.label) + '</div>' +
         '<h1>Hôm nay pin bạn thế nào?</h1>' +
@@ -10934,7 +11211,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       return Array.from(sources.get(source).values()).sort(function (a, b) { return b.score - a.score; }).slice(0, short ? 6 : 12);
     }
     var hints = R.lang === 'fr' ? (VM.coreHints || []).filter(function (n) { return n.level === R.level; })
-      .slice(0,2).map(function (n) { return {text:n.lemma,title:'Cần luyện · '+n.skill}; }) : [];
+      .slice(0,2).map(function (n) { return {text:n.title,title:'Cần luyện · '+n.skill}; }) : [];
     var marked = Object.keys(sig).map(function (k) { return sig[k]; })
       .filter(function (w) { return w && (!w.lang || w.lang === R.lang); })
       .sort(function (a, b) { return (Number(b.hits) || 0) - (Number(a.hits) || 0); })
