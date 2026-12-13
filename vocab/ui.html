@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@42">
+<meta name="vocab-ver" content="@43">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -737,7 +737,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@42</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@43</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -779,7 +779,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@42)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@43)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -809,7 +809,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@42" };
+  var VM = { APP_VERSION: "@43" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -4356,31 +4356,51 @@
     return { ms: 4 * 3600000, label: '4 giờ' };
   };
 
+  function fsrsDaysFromEntry(entry, opts) {
+    var maxIv = Math.max(7, Number(opts && opts.maximum_interval) || 365);
+    var days = Number(entry && entry.interval_days) || 0;
+    if (days >= 1) return Math.min(maxIv, Math.max(1, Math.round(days)));
+    var r = Math.min(0.99, Math.max(0.7, Number(opts && opts.request_retention) || 0.9));
+    var s = Number(entry && entry.stability) || 0;
+    var iv = s > 0 ? Math.round((s / (19 / 81)) * (Math.pow(r, -2) - 1)) : 1;
+    return Math.min(maxIv, Math.max(1, iv));
+  }
+
   VM.previewIntervals = function (card) {
+    var cd = VM.computeForgetCooldown(card);
+    var forgetDays = cd.ms / 86400000;
+    var minHard = forgetDays < 1 ? 1 : Math.floor(forgetDays) + 1;
     if (VM.FSRS && VM.migrateCardToFsrs) {
       var now = Date.now();
-      var p = VM.FSRS.previewAll(VM.migrateCardToFsrs(card, now), now, fsrsSettingsOpts());
+      var opts = fsrsSettingsOpts();
+      var maxIv = Math.max(7, Number(opts.maximum_interval) || 365);
+      var p = VM.FSRS.previewAll(VM.migrateCardToFsrs(card, now), now, opts);
+      var hardIv = Math.min(maxIv, Math.max(minHard, fsrsDaysFromEntry(p[2], opts)));
+      var goodIv = Math.min(maxIv, Math.max(hardIv + 1, fsrsDaysFromEntry(p[3], opts)));
+      var easyIv = Math.min(maxIv, Math.max(goodIv + 1, fsrsDaysFromEntry(p[4], opts)));
       return {
-        hardIv: Math.max(1, Math.round(p[2].interval_days || 1)),
-        goodIv: Math.max(1, Math.round(p[3].interval_days || 1)),
-        easyIv: Math.max(1, Math.round(p[4].interval_days || 1)),
-        hardLabel: VM.FSRS.formatInterval(p[2].interval_days),
-        goodLabel: VM.FSRS.formatInterval(p[3].interval_days),
-        easyLabel: VM.FSRS.formatInterval(p[4].interval_days),
-        forgetLabel: VM.computeForgetCooldown(card).label,
+        forgetMs: cd.ms,
+        hardIv: hardIv,
+        goodIv: goodIv,
+        easyIv: easyIv,
+        hardLabel: VM.FSRS.formatInterval(hardIv),
+        goodLabel: VM.FSRS.formatInterval(goodIv),
+        easyLabel: VM.FSRS.formatInterval(easyIv),
+        forgetLabel: cd.label,
         fsrsPreview: p
       };
     }
     var reps = Number(card.reps) || 0;
     var ease = Number(card.ease) || 2.5;
     var curIv = Number(card.interval) || 0;
-    var hardIv = reps === 0 ? 1 : Math.max(1, Math.round((curIv || 1) * 1.2));
-    var goodIv = reps === 0 ? 1 : reps === 1 ? 4 : Math.max(4, Math.round((curIv || 4) * ease));
-    var easyIv = reps === 0 ? 4 : Math.max(goodIv + 2, Math.round((curIv || 4) * (ease + 0.15) * 1.3));
+    var hardIv = Math.max(minHard, reps === 0 ? 1 : Math.max(1, Math.round((curIv || 1) * 1.2)));
+    var goodIv = Math.max(hardIv + 1, reps === 0 ? 1 : reps === 1 ? 4 : Math.max(4, Math.round((curIv || 4) * ease)));
+    var easyIv = Math.max(goodIv + 1, reps === 0 ? 4 : Math.max(goodIv + 2, Math.round((curIv || 4) * (ease + 0.15) * 1.3)));
     return {
+      forgetMs: cd.ms,
       hardIv: hardIv, goodIv: goodIv, easyIv: easyIv,
       hardLabel: hardIv + ' ngày', goodLabel: goodIv + ' ngày', easyLabel: easyIv + ' ngày',
-      forgetLabel: VM.computeForgetCooldown(card).label
+      forgetLabel: cd.label
     };
   };
 
@@ -4459,15 +4479,15 @@
       rating = 2;
       card.reps = Math.max(1, Number(card.reps) || 0);
       card.ease = Math.max(1.3, Number((ease - 0.15).toFixed(2)));
-      card.interval = fsrsNext ? Math.max(1, Math.round(fsrsNext.interval_days || 1)) : ivs.hardIv;
-      card.due = fsrsNext ? fsrsNext.due : (now + ivs.hardIv * 86400000);
+      card.interval = ivs.hardIv;
+      card.due = now + ivs.hardIv * 86400000;
       card.last_review = now;
       if (fsrsNext) {
-        card.state = fsrsNext.state;
+        card.state = VM.FSRS.STATE.REVIEW;
         card.stability = Number(fsrsNext.stability.toFixed(4));
         card.difficulty = Number(fsrsNext.difficulty.toFixed(4));
         card.lapses = fsrsNext.lapses;
-        card.step = fsrsNext.step;
+        card.step = 0;
       }
       st.consecutiveMisses = 0;
       st.cushionActive = false;
@@ -4479,15 +4499,15 @@
       card.reps = (Number(card.reps) || 0) + 1;
       var newStage = card.reps === 0 ? 1 : card.reps <= 2 ? 2 : 3;
       if (newStage > prevStage) st.leveledUp += 1;
-      card.interval = fsrsNext ? Math.max(1, Math.round(fsrsNext.interval_days || 1)) : ivs.goodIv;
-      card.due = fsrsNext ? fsrsNext.due : (now + ivs.goodIv * 86400000);
+      card.interval = ivs.goodIv;
+      card.due = now + ivs.goodIv * 86400000;
       card.last_review = now;
       if (fsrsNext) {
-        card.state = fsrsNext.state;
+        card.state = VM.FSRS.STATE.REVIEW;
         card.stability = Number(fsrsNext.stability.toFixed(4));
         card.difficulty = Number(fsrsNext.difficulty.toFixed(4));
         card.lapses = fsrsNext.lapses;
-        card.step = fsrsNext.step;
+        card.step = 0;
       }
       st.consecutiveMisses = 0;
       st.cushionActive = false;
@@ -4500,15 +4520,15 @@
       var easyStage = card.reps <= 2 ? 2 : 3;
       if (easyStage > prevStage) st.leveledUp += 1;
       card.ease = Math.min(3.0, Number((ease + 0.15).toFixed(2)));
-      card.interval = fsrsNext ? Math.max(1, Math.round(fsrsNext.interval_days || 1)) : ivs.easyIv;
-      card.due = fsrsNext ? fsrsNext.due : (now + ivs.easyIv * 86400000);
+      card.interval = ivs.easyIv;
+      card.due = now + ivs.easyIv * 86400000;
       card.last_review = now;
       if (fsrsNext) {
-        card.state = fsrsNext.state;
+        card.state = VM.FSRS.STATE.REVIEW;
         card.stability = Number(fsrsNext.stability.toFixed(4));
         card.difficulty = Number(fsrsNext.difficulty.toFixed(4));
         card.lapses = fsrsNext.lapses;
-        card.step = fsrsNext.step;
+        card.step = 0;
       }
       st.consecutiveMisses = 0;
       st.cushionActive = false;
@@ -5122,41 +5142,41 @@ log:'Traceback|Error|Exception|TypeError|ValueError|KeyError|TimeoutError|Syntax
 };
 function normLang(l){l=String(l||'py').toLowerCase();return(l==='javascript'||l==='typescript'||l==='js'||l==='ts')?'js':(l==='sql'||l==='postgres'||l==='sqlite')?'sql':(l==='log'||l==='error'||l==='traceback')?'log':'py';}
 function tokRx(l){var k=normLang(l),q='(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*")',n='(\\b\\d+(?:\\.\\d+)?\\b)';if(k==='sql')return new RegExp('(--.*$)|('+q+')|\\b('+KW.sql+')\\b|'+n,'gi');if(k==='log')return new RegExp('(File\\s+"[^"]+",\\s+line\\s+\\d+)|('+q+')|\\b('+KW.log+')\\b|(\\b(?:4\\d\\d|5\\d\\d|\\d+)\\b)','g');if(k==='js')return new RegExp('(\\/\\/.*$)|(`[^`]*`|'+q+')|\\b('+KW.js+')\\b|'+n,'g');return new RegExp('(#.*$)|('+q+')|\\b('+KW.py+')\\b|'+n,'g');}
-VM.highlightCodeLine = function (line, lang) {
-var s = String(line == null ? '' : line);
-if (!s) return ' ';
-var rx = tokRx(lang), out = '', last = 0, m;
-while ((m = rx.exec(s)) !== null) {
-if (m.index > last) out += esc(s.slice(last, m.index));
-out += '<span class="' + (m[1] ? 'tk-cm' : (m[2] ? 'tk-st' : (m[3] ? 'tk-kw' : 'tk-nm'))) + '">' + esc(m[0]) + '</span>';
-last = rx.lastIndex;
-if (!m[0].length) rx.lastIndex++;
+VM.highlightCodeLine=function(line,lang){
+var s=String(line==null?'':line);
+if(!s)return ' ';
+var rx=tokRx(lang),out='',last=0,m;
+while((m=rx.exec(s))!==null){
+if(m.index>last)out+=esc(s.slice(last,m.index));
+out+='<span class="'+(m[1]?'tk-cm':(m[2]?'tk-st':(m[3]?'tk-kw':'tk-nm')))+'">'+esc(m[0])+'</span>';
+last=rx.lastIndex;
+if(!m[0].length)rx.lastIndex++;
 }
-return (last < s.length ? out + esc(s.slice(last)) : out) || ' ';
+return(last<s.length?out+esc(s.slice(last)):out)||' ';
 };
-VM.renderCodeView = function (code, o) {
-o = o || {};
-var lang = normLang(o.lang), lines = String(code || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').slice(0, 15);
-var pk = o.pickedLines || [], bg = o.bugLines || [], fc = +o.focusLine || 0, rev = !!o.revealed, sel = !!o.selectable;
-var rows = lines.map(function (ln, i) {
-var no = i + 1, p = pk.indexOf(no) >= 0, b = bg.indexOf(no) >= 0;
-var c = 'code-ln' + (sel ? ' tap-line' : '') + (!rev && fc === no ? ' focus' : '') +
-(rev ? (b && p ? ' bug-hit' : (b ? ' bug-miss' : (p ? ' wrong-pick' : ''))) : (p ? ' picked' : ''));
-var a = sel ? ' data-cln="' + no + '" role="button" tabindex="0" aria-pressed="' + (p ? 'true' : 'false') + '"' : '';
-return '<div class="' + c + '"' + a + '><span class="ln-no">' + no + '</span><span class="ln-tx">' + VM.highlightCodeLine(ln, lang) + '</span></div>';
+VM.renderCodeView=function(code,o){
+o=o||{};
+var lang=normLang(o.lang),lines=String(code||'').replace(/\r\n?/g,'\n').replace(/\n+$/,'').split('\n').slice(0,15);
+var pk=o.pickedLines||[],bg=o.bugLines||[],fc=+o.focusLine||0,rev=!!o.revealed,sel=!!o.selectable;
+var rows=lines.map(function(ln,i){
+var no=i+1,p=pk.indexOf(no)>=0,b=bg.indexOf(no)>=0;
+var c='code-ln'+(sel?' tap-line':'')+(!rev&&fc===no?' focus':'')+
+(rev?(b&&p?' bug-hit':(b?' bug-miss':(p?' wrong-pick':''))):(p?' picked':''));
+var a=sel?' data-cln="'+no+'" role="button" tabindex="0" aria-pressed="'+(p?'true':'false')+'"':'';
+return '<div class="'+c+'"'+a+'><span class="ln-no">'+no+'</span><span class="ln-tx">'+VM.highlightCodeLine(ln,lang)+'</span></div>';
 }).join('');
-var B = {py:'🐍 Python',js:'🟨 JavaScript',sql:'🗄️ SQL',log:'📋 Log'}, r = String(o.lang || '').toLowerCase();
-var lb = (r === 'ts' || r === 'typescript') ? '🔷 TypeScript' : B[lang];
-return '<div class="code-box" data-lang="' + esc(lang) + '"><div class="code-lang-bar" style="font-size:11px;font-weight:700;padding:4px 10px;border-bottom:1px solid rgba(255,255,255,.08);color:#93c5fd;">' + esc(lb) + '</div><div class="code-scroll"><div class="code-inner">' + rows + '</div></div></div>';
+var B={py:'🐍 Python',js:'🟨 JavaScript',sql:'🗄️ SQL',log:'📋 Log'},r=String(o.lang||'').toLowerCase();
+var lb=(r==='ts'||r==='typescript')?'🔷 TypeScript':B[lang];
+return '<div class="code-box" data-lang="'+esc(lang)+'"><div class="code-lang-bar" style="font-size:11px;font-weight:700;padding:4px 10px;border-bottom:1px solid rgba(255,255,255,.08);color:#93c5fd;">'+esc(lb)+'</div><div class="code-scroll"><div class="code-inner">'+rows+'</div></div></div>';
 };
-VM.renderFixDiff = function (diff, lang) {
-if (!diff) return '';
-var rows = String(diff).replace(/\r\n?/g, '\n').split('\n').slice(0, 12).map(function (ln) {
-var d = ln[0] === '-', a = ln[0] === '+';
-return '<div class="diff-ln' + (d ? ' diff-del' : (a ? ' diff-add' : '')) + '"><span class="diff-sg">' +
-(d ? '-' : (a ? '+' : ' ')) + '</span><span class="ln-tx">' + VM.highlightCodeLine((d || a) ? ln.slice(1) : ln, lang) + '</span></div>';
+VM.renderFixDiff=function(diff,lang){
+if(!diff)return '';
+var rows=String(diff).replace(/\r\n?/g,'\n').split('\n').slice(0,12).map(function(ln){
+var d=ln[0]==='-',a=ln[0]==='+';
+return '<div class="diff-ln'+(d?' diff-del':(a?' diff-add':''))+'"><span class="diff-sg">'+
+(d?'-':(a?'+':' '))+'</span><span class="ln-tx">'+VM.highlightCodeLine((d||a)?ln.slice(1):ln,lang)+'</span></div>';
 }).join('');
-return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">' + rows + '</div></div></div>';
+return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'+rows+'</div></div></div>';
 };
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
 
@@ -7576,7 +7596,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       var capReason = VM.gradeCapReason ? VM.gradeCapReason() : '';
       ctrls.innerHTML = (capReason ? '<div class="grade-cap">' + VM.esc(capReason) + '</div>' : '') +
         '<div class="grade-row">' +
-          '<button class="g-btn forget" id="gForget">Quên<span>sau 2 thẻ</span></button>' +
+          '<button class="g-btn forget" id="gForget">Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
           '<button class="g-btn hard" id="gHard">Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
           '<button class="g-btn know" id="gKnow">Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
           '<button class="g-btn easy" id="gEasy">Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
