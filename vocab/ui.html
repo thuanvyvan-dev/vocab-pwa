@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@45">
+<meta name="vocab-ver" content="@46">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -707,7 +707,11 @@
   .mm-gap-btn { width: 100%; margin-top: 2px; padding: 9px 10px; font-size: 12.5px; }
 
   /* Phòng Đọc theo Cụm (đọc 1 tay) */
-  #readerHost .rd-legend { position: sticky; top: 0; z-index: 2; background: var(--bg); font-size: 11px; padding: 4px 0; white-space: nowrap; overflow-x: auto; opacity: .9; }
+  #readerHost .rd-legend { position: sticky; top: 0; z-index: 2; background: var(--bg); font-size: 11px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 1.6; }
+  #readerHost .rd-tools label { min-width: 0; flex: 1 1 200px; }
+  #readerHost select, #rdOrigin { max-width: 100%; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 7px; border-radius: 8px; }
+  #rdOrigin { width: 100%; margin-top: 8px; box-sizing: border-box; }
+  #rdDone { flex-shrink: 0; }
   #readerHost .rd-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   #readerHost textarea { width: 100%; min-height: 70px; margin: 6px 0; box-sizing: border-box; }
   .rd-canvas { font-size: 18px; line-height: 1.95; padding-bottom: 96px; }
@@ -737,7 +741,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@45</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@46</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -779,7 +783,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@45)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@46)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -809,7 +813,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@45" };
+  var VM = { APP_VERSION: "@46" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -6300,6 +6304,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
   var LOOKUP_MAX = 2500;
   var BATCH_MAX = 40;
   var lookupStore = null;
+  var tapsInFlight = Object.create(null);
   var inflight = {};   // lang|ctxId|key -> Promise<item|null> while a batch is fetching that word
   var prefetched = {}; // lang|ctxId|text -> true (one batch per text per session)
   var batchOff = false; // server has no apiLookupBatch yet (old deployment) -> per-tap lookups only
@@ -6383,17 +6388,19 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
 
   // Background lookup of every tappable word of ctxText (+ extraText, e.g. the hero word) in one RPC.
   // ctxText / ctxId must be the same values a tap passes to VM.resolveLookup. Returns the batch promise or null.
-  VM.prefetchLookups = function (lang, ctxText, ctxId, extraText) {
+  VM.prefetchLookups = function (lang, ctxText, ctxId, extraText, exactWords) {
     var l = String(lang || 'zh').toLowerCase();
     var text = String(ctxText || '');
-    if (batchOff || !text.trim()) return null;
+    if (batchOff || (!text.trim() && !exactWords)) return null;
     var pk = l + '|' + (ctxId || '') + '|' + text;
-    if (prefetched[pk]) return null;
-    prefetched[pk] = true;
+    if (!exactWords) {
+      if (prefetched[pk]) return null;
+      prefetched[pk] = true;
+    }
     var todo = [];
-    VM.lookupWordsOf(text, l).concat(extraText ? VM.lookupWordsOf(extraText, l) : []).forEach(function (k) {
+    (exactWords || VM.lookupWordsOf(text, l).concat(extraText ? VM.lookupWordsOf(extraText, l) : [])).forEach(function (k) {
       if (todo.length >= BATCH_MAX || todo.indexOf(k) >= 0) return;
-      if (VM.getLookupCached(l, k, ctxId) || inflight[ik(l, ctxId, k)]) return;
+      if (VM.getLookupCached(l, k, ctxId) || inflight[ik(l, ctxId, k)] || tapsInFlight[ik(l, ctxId, k)]) return;
       todo.push(k);
     });
     if (!todo.length) return null;
@@ -6509,13 +6516,21 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     if (cached) { done({ loading: false, data: cached }); return; }
     var local = VM.localMeaning(l, clean);
     done({ loading: true, data: { word: clean, meaning: local, ok: Boolean(local) } });
-    (inflight[ik(l, ctxId, key)] || Promise.resolve(null)).then(function (hit) {
-      if (hit) return hit;
-      return VM.rpc('apiLookupWord', [clean, ctxText || '', l]).then(function (res) {
-        VM.setLookupCached(l, key, ctxId, res);
-        return res && res.ok && String(res.meaning || '').trim() ? res : null;
+    var requestKey = ik(l, ctxId, key);
+    var request = tapsInFlight[requestKey];
+    if (!request) {
+      request = (inflight[requestKey] || Promise.resolve(null)).then(function (hit) {
+        if (hit) return hit;
+        return VM.rpc('apiLookupWord', [clean, ctxText || '', l]).then(function (res) {
+          VM.setLookupCached(l, key, ctxId, res);
+          return res && res.ok && String(res.meaning || '').trim() ? res : null;
+        });
       });
-    }).then(function (res) {
+      tapsInFlight[requestKey] = request;
+      function clear() { delete tapsInFlight[requestKey]; }
+      request.then(clear, clear);
+    }
+    request.then(function (res) {
       done({ loading: false, data: res || { word: clean, meaning: local || 'Không tra được nghĩa', ok: Boolean(local) } });
     }, function () {
       done({ loading: false, data: { word: clean, meaning: local || 'Offline — chưa tra được nghĩa', ok: Boolean(local) } });
@@ -10031,6 +10046,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         cat: it.cat || prev.cat || '',
         meaning_vi: it.meaning_vi || prev.meaning_vi || '',
         pos: it.pos || prev.pos || '',
+        source_title: String(it.source_title || prev.source_title || '').slice(0, 100),
         hits: (Number(prev.hits) || 0) + 1,
         ts: now
       };
@@ -10058,6 +10074,83 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
 
   // ---- Trạng thái bài đọc ----
   var R = { lang: 'fr', level: 'A1', title: '', text: '', chunks: [], marks: {}, info: {}, cur: null, summary: null, busy: false };
+  var source = '', short = true, pastedSource = '', sources, observer;
+  var nodes = new Map(), chunks = new Map();
+  function sourceGroups() {
+    var groups = new Map();
+    function add(c, text) {
+      if (c.lang !== R.lang || !text || text.length > 80 || (c.card_type && c.card_type !== 'lang_cloze')) return;
+      var title = String(c.source_title || c.chapter || '').trim().replace(/^NBLM\b/i, 'NotebookLM');
+      if (/^(?:notebooklm:|https?:[/][/]notebooklm[.]google[.]com)/i.test(c.source_url || '') && !/NotebookLM/i.test(title)) {
+        title = 'NotebookLM' + (title ? ' · ' + title : '');
+      }
+      title = title || 'Bộ thẻ của tôi';
+      if (!groups.has(title)) groups.set(title, new Map());
+      groups.get(title).set(keyOf(text), { text: text, cat: c.cat || '', score: Number(c.lapses) || 0, url: c.source_url || '' });
+    }
+    (VM.state.cards || []).forEach(function (c) { add(c, c.word); });
+    (VM.state.drills || []).forEach(function (d) { add(d, d.answer); });
+    return groups;
+  }
+
+  function sourceOptions() {
+    sources = sourceGroups();
+    if (!sources.has(source)) source = '';
+    var html = '<option value="">Từ từng tô màu + AI gợi ý</option>';
+    sources.forEach(function (words, title) {
+      html += '<option value="' + esc(title) + '"' + (source === title ? ' selected' : '') + '>' + esc(title) + ' (' + words.size + ')</option>';
+    });
+    return html;
+  }
+
+  function origin(k) {
+    var seed = R.seeds && R.seeds.get(k);
+    return seed || { title: R.origin || 'Bài tự dán', url: '' };
+  }
+
+  function indexCanvas(cv) {
+    nodes.clear();
+    chunks.clear();
+    R.chunks.forEach(function (c) { chunks.set(keyOf(c.text), c); });
+    var targets = [];
+    cv.querySelectorAll('[data-rk],[data-rw]').forEach(function (el) {
+      var k = el.getAttribute('data-rk') || el.getAttribute('data-rw');
+      if (!nodes.has(k)) nodes.set(k, []);
+      nodes.get(k).push(el);
+      if (!(chunks.get(k) || {}).meaning_vi) targets.push(el);
+    });
+    if (!targets.length || !VM.prefetchLookups) return;
+    var seen = new Set(), lang = R.lang;
+    function warm(list) {
+      var words = [];
+      list.forEach(function (el) {
+        var k = el.getAttribute('data-rk') || el.getAttribute('data-rw');
+        if (seen.has(k) || k.length > 40) return;
+        seen.add(k);
+        if (VM.coreMeaning && VM.coreMeaning(lang, k)) return;
+        words.push(k);
+      });
+      // Only submit individual visible words, never the pasted passage.
+      for (var i = 0; i < words.length; i += 40) VM.prefetchLookups(lang, '', 'reader', '', words.slice(i, i + 40));
+    }
+    if (typeof IntersectionObserver === 'undefined') { warm(targets.slice(0, 40)); return; }
+    var pending = [], timer;
+    observer = new IntersectionObserver(function (entries, io) {
+      if (observer !== io) return;
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        pending.push(e.target);
+      });
+      if (!pending.length) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (observer === io) warm(pending.splice(0));
+      }, 100);
+    }, { root: $('readerHost'), rootMargin: '0px 0px 240px 0px' });
+    targets.forEach(function (el) { observer.observe(el); });
+  }
+
   var DEFAULT_LEVEL = { fr: 'A1', zh: 'HSK4', en: 'B2' };
 
   function $(id) { return document.getElementById(id); }
@@ -10158,7 +10251,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var head = '<b>' + esc(c.text) + '</b>' + (c.pos ? ' <span class="pos-chip">' + esc(c.pos) + '</span>' : '') +
       (c.cat ? ' <span class="pill-tag">' + esc(CAT_ICON[c.cat] || c.cat) + '</span>' : '');
     var mean = c.loading ? '<i>đang tra…</i>' : (c.meaning_vi ? esc(c.meaning_vi) : '<i>chưa có nghĩa</i>');
-    return head + '<div>' + mean + '</div>' + (c.note ? '<div style="opacity:.75;font-size:12px">' + esc(c.note) + '</div>' : '');
+    return head + '<div>' + mean + '</div><div class="src-tag">Nguồn · ' + esc(origin(keyOf(c.text)).title) + '</div>' + (c.note ? '<div style="opacity:.75;font-size:12px">' + esc(c.note) + '</div>' : '');
   }
 
   function levelOptions(lang) {
@@ -10169,76 +10262,71 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
   function render() {
     var host = $('readerHost');
     if (!host) return;
+    if (observer) { observer.disconnect(); observer = null; }
     if (R.summary) { renderSummary(host); return; }
     host.innerHTML =
       '<div class="rd-tools">' +
         '<select id="rdLang">' + ['fr', 'zh', 'en'].map(function (l) { return '<option value="' + l + '"' + (l === R.lang ? ' selected' : '') + '>' + l.toUpperCase() + '</option>'; }).join('') + '</select>' +
         '<select id="rdLevel">' + levelOptions(R.lang) + '</select>' +
-        '<button type="button" class="mini-btn" id="rdGen"' + (R.busy ? ' disabled' : '') + '>✨ AI tạo bài theo lỗ hổng</button>' +
+        '<select aria-label="Độ dài" id="rdSize"><option value="short">Ngắn · 60–90 từ</option><option value="long"' + (!short ? ' selected' : '') + '>Vừa · 140–220 từ</option></select>' +
       '</div>' +
+      '<div class="rd-tools"><label>Nguồn từ <select id="rdSource">' + sourceOptions() + '</select></label>' +
+        '<button type="button" class="mini-btn" id="rdGen"' + (R.busy ? ' disabled' : '') + '>✨ AI tạo bài</button></div>' +
+      '<details' + (R.text ? '' : ' open') + '><summary>Dán bài có sẵn</summary>' +
+      '<input id="rdOrigin" maxlength="100" placeholder="Tên nguồn, ví dụ NotebookLM · Bài 3" value="' + esc(pastedSource) + '">' +
       '<textarea id="rdPaste" placeholder="Dán bài đọc vào đây…"></textarea>' +
-      '<div class="rd-tools"><button type="button" class="mini-btn" id="rdAnno"' + (R.busy ? ' disabled' : '') + '>📋 Tô cụm bài dán</button></div>' +
-      '<div class="rd-legend">Không chạm = Biết · 1 chạm = 🟡 Quên · 2 chạm = 🔴 Chưa biết · 3 chạm = Bỏ màu</div>' +
+      '<div class="rd-tools"><button type="button" class="mini-btn" id="rdAnno"' + (R.busy ? ' disabled' : '') + '>📋 Tô cụm bài dán</button></div></details>' +
+      '<div class="rd-legend"><span>Chưa chạm = chưa đánh giá<br>1 chạm 🟡 Quên · 2 🔴 Chưa biết · 3 Bỏ màu</span>' +
+        (R.text ? '<button type="button" class="mini-btn" id="rdDone">Dừng &amp; tổng kết</button>' : '') + '</div>' +
+      (R.text ? '<div class="src-tag">' + esc(R.byline) + '</div>' : '') +
       (R.title ? '<h3>' + esc(R.title) + '</h3>' : '') +
       '<div class="rd-canvas" id="rdCanvas">' + (R.text ? renderCanvas() : '<span style="opacity:.6">Chưa có bài. Nhờ AI tạo hoặc dán bài vào.</span>') + '</div>' +
-      (R.text ? '<button type="button" class="mini-btn" id="rdDone">✅ Đọc xong → Tổng kết &amp; Lưu Top cụm</button>' : '') +
       '<div class="rd-bar" id="rdBar">' + barHtml() + '</div>';
     bind();
   }
 
-  function refreshMarks() {
-    var cv = $('rdCanvas');
-    if (!cv) return;
-    cv.querySelectorAll('[data-rk],[data-rw]').forEach(function (el) {
-      var k = el.getAttribute('data-rk') || el.getAttribute('data-rw');
-      el.classList.remove('rd-fuzzy', 'rd-unknown');
-      if (R.marks[k] === 'fuzzy') el.classList.add('rd-fuzzy');
-      if (R.marks[k] === 'unknown') el.classList.add('rd-unknown');
+  function refreshMarks(k) {
+    (nodes.get(k) || []).forEach(function (el) {
+      el.classList.toggle('rd-fuzzy', R.marks[k] === 'fuzzy');
+      el.classList.toggle('rd-unknown', R.marks[k] === 'unknown');
     });
     var bar = $('rdBar');
     if (bar) bar.innerHTML = barHtml();
   }
 
-  function chunkInfo(k) {
-    for (var i = 0; i < R.chunks.length; i++) if (keyOf(R.chunks[i].text) === k) return R.chunks[i];
-    return null;
-  }
+  function chunkInfo(k) { return chunks.get(k); }
 
   function onTap(k, isWord, shown) {
     var ch = chunkInfo(k);
-    var info = ch
-      ? { text: ch.text, cat: ch.cat, meaning_vi: ch.meaning_vi, pos: ch.pos, note: ch.note, loading: false }
-      : { text: R.info[k] && R.info[k].text || shown || k, cat: '', meaning_vi: R.info[k] ? R.info[k].meaning_vi : '', pos: '', note: '', loading: false };
+    var info = R.info[k] || Object.assign({ text: shown || k, word: isWord }, ch || {});
     var cur = R.marks[k];
     if (!cur) R.marks[k] = 'fuzzy';
     else if (cur === 'fuzzy') R.marks[k] = 'unknown';
     else delete R.marks[k];
-    R.info[k] = Object.assign({}, info, { word: isWord });
-    R.cur = info;
-    refreshMarks();
-    if (isWord && !info.meaning_vi && typeof VM.resolveLookup === 'function') {
-      R.cur.loading = true;
-      refreshMarks();
+    R.info[k] = R.cur = info;
+    refreshMarks(k);
+    if (!info.meaning_vi && !info.loading && VM.resolveLookup) {
+      info.loading = true;
       try {
         VM.resolveLookup(R.lang, info.text, sentenceOf(R.text, info.text), 'reader', function (r) {
-          var d = (r && r.data) || {};
-          var m = String(d.meaning || '').trim();
-          if (R.cur && keyOf(R.cur.text) === k) {
-            R.cur.meaning_vi = m;
-            if (d.ctxPos) R.cur.pos = d.ctxPos;
-            R.cur.loading = Boolean(r && r.loading) && !m;
-          }
-          if (R.info[k]) R.info[k].meaning_vi = m;
-          var bar = $('rdBar');
-          if (bar && R.cur && keyOf(R.cur.text) === k) bar.innerHTML = barHtml();
+          if (R.info[k] !== info) return;
+          var d = r.data || {};
+          if (d.ok && d.meaning) info.meaning_vi = d.meaning;
+          if (d.ctxPos) info.pos = d.ctxPos;
+          info.loading = Boolean(r.loading) && !info.meaning_vi;
+          if (R.cur === info && $('rdBar')) $('rdBar').innerHTML = barHtml();
         });
-      } catch (_) { R.cur.loading = false; refreshMarks(); }
+      } catch (_) { info.loading = false; refreshMarks(k); }
     }
   }
 
   function bind() {
+    indexCanvas($('rdCanvas'));
+    $('rdSource').onchange = function () { source = this.value; };
+    $('rdSize').onchange = function () { short = this.value === 'short'; };
+    ['rdLang','rdLevel','rdSource','rdSize'].forEach(function (id) { $(id).disabled = R.busy; });
     var langSel = $('rdLang');
-    if (langSel) langSel.onchange = function () { R.lang = langSel.value; R.level = DEFAULT_LEVEL[R.lang]; render(); };
+    if (langSel) langSel.onchange = function () { applyResult({}); source = ''; R.lang = langSel.value; R.level = DEFAULT_LEVEL[R.lang]; render(); };
     var lvSel = $('rdLevel');
     if (lvSel) lvSel.onchange = function () { R.level = lvSel.value; };
     var gen = $('rdGen');
@@ -10270,22 +10358,29 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     });
   }
 
-  function applyResult(res) {
+  function applyResult(res, seeds, label) {
+    R.seeds = seeds || new Map();
+    R.origin = label || 'Bài tự dán';
+    R.byline = R.origin + (seeds && seeds.size ? ' · Từ gợi ý từ ' + (source || 'các lần đọc trước') : '');
+    $('readerHost').scrollTop = 0;
     R.title = res.title || '';
     R.text = String(res.text || '');
     R.chunks = Array.isArray(res.chunks) ? res.chunks : [];
-    R.marks = {};
-    R.info = {};
+    R.marks = Object.create(null);
+    R.info = Object.create(null);
     R.cur = null;
   }
 
   function weakList() {
     var sig = VM.getWordSignals();
+    if (source && sources.has(source)) {
+      return Array.from(sources.get(source).values()).sort(function (a, b) { return b.score - a.score; }).slice(0, short ? 6 : 12);
+    }
     return Object.keys(sig).map(function (k) { return sig[k]; })
       .filter(function (w) { return w && (!w.lang || w.lang === R.lang); })
       .sort(function (a, b) { return (Number(b.hits) || 0) - (Number(a.hits) || 0); })
-      .slice(0, 12)
-      .map(function (w) { return { text: w.text, cat: w.cat, status: w.status }; });
+      .slice(0, short ? 6 : 12)
+      .map(function (w) { return { text: w.text, cat: w.cat, status: w.status, title: w.source_title }; });
   }
 
   function generate() {
@@ -10293,8 +10388,13 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     R.busy = true;
     if (VM.toast) VM.toast('✨ AI đang viết bài…');
     render();
-    callBridge('/reader/generate', { lang: R.lang, level: R.level, weakSignals: weakList() })
-      .then(function (res) { applyResult(res); })
+    var seeds = new Map();
+    var words = weakList().map(function (w) {
+      seeds.set(keyOf(w.text), { title: source || w.title || 'Các lần đọc trước', url: w.url || '' });
+      return { text: w.text, cat: w.cat, status: w.status };
+    });
+    callBridge('/reader/generate', { lang: R.lang, level: R.level, short: short, weakSignals: words })
+      .then(function (res) { applyResult(res, seeds, 'AI tạo bài' + (res.title ? ' · ' + res.title : '')); })
       .catch(function () { if (VM.toast) VM.toast('⚠ Local bridge offline — hãy dán bài để đọc'); })
       .then(function () { R.busy = false; render(); });
   }
@@ -10305,7 +10405,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     if (!text) { if (VM.toast) VM.toast('Dán bài vào ô trước đã'); return; }
     if (R.busy) return;
     R.busy = true;
-    applyResult({ title: '', text: text, chunks: [] });
+    pastedSource = $('rdOrigin').value.trim();
+    applyResult({ title: '', text: text, chunks: [] }, null, pastedSource);
     render();
     callBridge('/reader/annotate', { text: text, lang: R.lang, level: R.level })
       .then(function (res) { R.chunks = Array.isArray(res.chunks) ? res.chunks : []; })
@@ -10322,7 +10423,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       out.push({
         text: ch ? ch.text : (inf.text || k),
         cat: ch ? ch.cat : '',
-        meaning_vi: ch ? ch.meaning_vi : (inf.meaning_vi || ''),
+        meaning_vi: inf.meaning_vi || (ch && ch.meaning_vi) || '',
+        source_title: origin(k).title, source_url: origin(k).url,
         pos: ch ? ch.pos : (inf.pos || ''),
         note: ch ? ch.note : '',
         lang: R.lang,
@@ -10334,8 +10436,12 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
 
   function finish() {
     var items = collectMarked();
-    if (!items.length) { if (VM.toast) VM.toast('Bạn chưa tô cụm nào — đọc tốt!'); return; }
-    VM.recordWordSignals(items);
+    if (!items.length) { if (VM.toast) VM.toast('Chưa tô từ nào. Không có từ nào được ghi nhận.'); return; }
+    var changed = items.filter(function (it) { return R.info[keyOf(it.text)].recorded !== it.status; });
+    if (changed.length) VM.recordWordSignals(changed);
+    changed.forEach(function (it) { R.info[keyOf(it.text)].recorded = it.status; });
+    R.scroll = $('readerHost').scrollTop;
+    $('readerHost').scrollTop = 0;
     var top = [];
     items.forEach(function (it) { if (top.length < 6 && it.cat) top.push(it.text); });
     if (!top.length) items.slice(0, 6).forEach(function (it) { top.push(it.text); });
@@ -10351,7 +10457,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         s.items.map(function (it, i) {
           var on = s.picked.indexOf(it.text) >= 0;
           return '<label><input type="checkbox" data-sp="' + i + '"' + (on ? ' checked' : '') + '> ' +
-            (it.status === 'unknown' ? '🔴 ' : '🟡 ') + '<b>' + esc(it.text) + '</b>' +
+            (it.status === 'unknown' ? '🔴 ' : '🟡 ') + '<b>' + esc(it.text) + '</b> <span class="src-tag">' + esc(it.source_title) + '</span>' +
             (it.cat ? ' <span class="pill-tag">' + esc(CAT_ICON[it.cat] || it.cat) + '</span>' : '') +
             (it.meaning_vi ? '<div style="opacity:.75;font-size:12px">' + esc(it.meaning_vi) + '</div>' : '') + '</label>';
         }).join('') +
@@ -10370,7 +10476,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         label();
       };
     });
-    $('rdBack').onclick = function () { R.summary = null; render(); };
+    $('rdBack').onclick = function () { R.summary = null; render(); $('readerHost').scrollTop = R.scroll; };
     $('rdSave').onclick = function () { saveSelected(); };
   }
 
@@ -10392,20 +10498,20 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       serverItems.push({
         id: id, domain: 'languages', card_type: 'lang_cloze', lang: R.lang, language: R.lang,
         word: it.text, sentence: sentence, meaning_vi: it.meaning_vi || '',
-        source_title: R.title || 'Phòng Đọc', level: R.level, schema_version: 2,
+        source_title: it.source_title, source_url: it.source_url, level: R.level, schema_version: 2,
         tags: ['reader', it.cat || 'chunk']
       });
       localItems.push({
         id: id, row: 0, domain: 'languages', card_type: 'lang_cloze', lang: R.lang, language: R.lang,
         word: it.text, lemma: it.text, ipa: '', part_of_speech: it.pos || '', sentence: sentence,
         cloze_word: it.text, meaning_vi: it.meaning_vi || '', sentence_vi: '', tokens: [], distractors: [],
-        source_title: R.title || 'Phòng Đọc', level: R.level, stage: 1, reps: 0, lapses: 0, status: 'LEARNING',
+        source_title: it.source_title, source_url: it.source_url, level: R.level, stage: 1, reps: 0, lapses: 0, status: 'LEARNING',
         due: Date.now(), fsrs_state: 0, fsrs_difficulty: 5.0, fsrs_stability: 0, last_review: '',
         due_date: today, schema_version: 2, tags: ['reader', it.cat || 'chunk'], payload: {}, created_at: today
       });
     });
     if (VM.state) VM.state.cards = (VM.state.cards || []).concat(localItems);
-    if (localItems.length && typeof VM.saveLocalCards === 'function') VM.saveLocalCards(VM.state.cards);
+    if (localItems.length && VM.saveLocal) VM.saveLocal();
     if (serverItems.length && typeof VM.rpc === 'function') {
       try {
         var p = VM.rpc('apiIngestCards', [serverItems]);
@@ -10424,6 +10530,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
   }
 
   function closeReader() {
+    if (observer) { observer.disconnect(); observer = null; }
     var dr = $('drawerReader');
     if (dr) dr.classList.remove('open');
     if (VM.state && VM.state.view === 'entry' && typeof VM.renderEntry === 'function') VM.renderEntry();
