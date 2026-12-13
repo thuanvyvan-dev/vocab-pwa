@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@48">
+<meta name="vocab-ver" content="@49">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -728,6 +728,8 @@
   .core-metrics strong { display:block; font-size:17px; margin-top:6px; }
   .core-sub { display:block; overflow-wrap:anywhere; margin-top:4px; }
   #pathBody .lp-row .mini-btn { flex-shrink:0; }
+  #pathBody .lp-row span { min-width:0; overflow-wrap:anywhere; }
+  #pathBody .lp-row small:not(.core-sub) { max-width:48%; text-align:right; }
   #coreAnswer { width:100%; box-sizing:border-box; padding:14px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:16px; }
   #readerHost .rd-legend { position: sticky; top: 0; z-index: 2; background: var(--bg); font-size: 11px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 1.6; }
   #readerHost .rd-tools label { min-width: 0; flex: 1 1 200px; }
@@ -764,7 +766,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@48</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@49</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -806,7 +808,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@48)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@49)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -836,7 +838,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@48" };
+  var VM = { APP_VERSION: "@49" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -897,9 +899,12 @@ function alayaV1_(tax, core) {
       collection:book?'NotebookLM':'',phase:phase?Number(phase[1]):'',title,url,lang:c.lang,content_hash,imported_at:Number(c.created_at)||0};
   }
   function cardHash(k,type,sentence) { return hash(JSON.stringify([k,type,norm(sentence)])); }
-  function convert(cards,logs) {
+  function convert(cards,logs,drills=[]) {
     const nodes=new Map(), sources=new Map(), byId=new Map(), events=new Map();
-    for (const c of cards) {
+    // Imported exercises have their own scheduler. Link their logs without inventing FSRS state.
+    const refs=drills.filter(d=>d.id&&d.answer).map(d=>({id:d.id,lang:d.lang||'fr',word:d.answer,
+      source_title:d.source_title||d.chapter,source_url:d.source_url,card_type:'legacy_drill'}));
+    for (const c of cards.concat(refs)) {
       if (!c.id || byId.has(String(c.id))) throw Error('Duplicate or missing legacy card ID');
       const n=node(c), s=source(c);
       if (!sources.has(s.content_hash)) sources.set(s.content_hash,s);
@@ -923,9 +928,14 @@ function alayaV1_(tax, core) {
       if (!id) throw Error('Missing review_id');
       const c=byId.get(String(l.card_id));
       const e=review(l,c);
+      if (c && c.legacy_type==='legacy_drill') {
+        e.meta_json.legacy_drill=true;
+        e.meta_json.grading='EXACT';
+      }
       if (events.has(id) && JSON.stringify(events.get(id))!==JSON.stringify(e)) throw Error('Conflicting review_id');
       events.set(id,e);
     }
+    for (const ref of refs) byId.delete(String(ref.id));
     return {Knowledge_Nodes:Array.from(nodes.values()),Cards_FSRS:Array.from(byId.values()),
       Review_Logs:Array.from(events.values()),Sources:Array.from(sources.values())};
   }
@@ -3915,6 +3925,12 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
         return s ? [s.provider,s.phase?'GĐ '+s.phase:'',s.title].filter(Boolean).join(' · ') : 'Chưa rõ nguồn';
       };
       const bucket=c=>filter==='source'?title(c):r.nodes.get(c.node_key)[filter];
+      const sourceCards=groups(r.cards,title);
+      const represented=new Set(sourceCards.map(pair=>pair[0]));
+      for(const s of data.Sources){
+        const name=title(s);
+        if(s.lang==='fr'&&!represented.has(name)){sourceCards.push([name,[]]);represented.add(name);}
+      }
       const resume=data.Temp.filter(b=>b.id.startsWith('batch_')&&b.until>Date.now()&&b.cursor<b.items.length);
       const weak=groups(r.weak,n=>n.skill);
       const missing=r.missing.filter(n=>!r.blocked.has(n.node_key));
@@ -3937,7 +3953,7 @@ const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN"
         '<p>'+esc(r.missing.map(n=>n.lemma+(r.blocked.has(n.node_key)?' (đang nghỉ)':'')).join(' · ')||'Đã có đủ mục trong bộ mẫu.')+'</p>'+queue(gaps,'missing')+'</details>'+
         '<details class="lp-group"><summary>Kiểm tra độc lập</summary><p>Điền từ, chấm khớp đáp án. Không thay đổi lịch ôn. Mỗi nhóm tối đa 5 câu.</p>'+
         (candidates.length?'<select id="coreTestSkill" aria-label="Kỹ năng kiểm tra">'+candidates.map(([k],i)=>'<option value="'+i+'">'+esc(label[k]||k)+'</option>').join('')+'</select>'+action('coreTest','Tạo bài kiểm tra','lp-focus'):'<p>Chưa có thẻ phù hợp.</p>')+'</details>'+
-        '<details class="lp-group"><summary>Nguồn học</summary>'+groups(r.cards,title).map(([k,c])=>row(k,rate(c))).join('')+'</details>'+
+        '<details class="lp-group"><summary>Nguồn học</summary>'+sourceCards.map(([k,c])=>row(k,c.length?rate(c):'Chưa có thẻ FSRS đang ôn')).join('')+'</details>'+
         '<details class="lp-group"><summary>Lịch sử kiểm tra</summary>'+(r.tests.map(t=>row(new Date(t.ts).toLocaleString('vi-VN'),testLabel(t))).join('')||'<p>Chưa kiểm tra.</p>')+'</details>'+
         '<p>AI chỉ chạy khi bấm tạo bài. Mỗi mục nghỉ 48 giờ sau khi tạo.</p>'+
         (data.SyncQueue.length?'<p>Còn kết quả chờ đồng bộ.</p>':'')+action('coreSync','Đồng bộ'));
