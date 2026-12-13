@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@47">
+<meta name="vocab-ver" content="@48">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -724,6 +724,11 @@
   #pathBody .lp-weak { color:#fbbf24; }
   #pathBody .lp-solid { color:#34d399; }
   .lp-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:16px 0; line-height:1.65; }
+  .core-metrics { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0 8px; font-size:13px; }
+  .core-metrics strong { display:block; font-size:17px; margin-top:6px; }
+  .core-sub { display:block; overflow-wrap:anywhere; margin-top:4px; }
+  #pathBody .lp-row .mini-btn { flex-shrink:0; }
+  #coreAnswer { width:100%; box-sizing:border-box; padding:14px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:16px; }
   #readerHost .rd-legend { position: sticky; top: 0; z-index: 2; background: var(--bg); font-size: 11px; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 1.6; }
   #readerHost .rd-tools label { min-width: 0; flex: 1 1 200px; }
   #readerHost select, #rdOrigin { max-width: 100%; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 7px; border-radius: 8px; }
@@ -759,7 +764,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@47</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@48</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -801,7 +806,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@47)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@48)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -831,8 +836,162 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@47" };
-  VM.learningCatalog = {"fr":{"label":"Tiếng Pháp","goal":"CEFR B2","language":"fr","courses":{"Lớp cô Chinh · 24/12":["er","etre","articles","quel","poss","gender","plural","identity","family","body","looks","traits","listen","describe","readaloud"]},"levels":{"A1":[["identity","Họ tên, quốc tịch, nghề nghiệp","s’appeler, habiter à, être de, travailler comme","s'appeler|habiter|nationalité|profession"],["er","Chia động từ -er ở hiện tại","parler, habiter, aimer, manger","parler|aimer|manger|habiter"],["etre","Être và avoir","être, avoir, avoir ... ans","être|avoir|suis|êtes|sommes|ont|avons|sont"],["articles","Mạo từ xác định và bất định","le, la, les, l’, un, une, des","le|la|les|un|une|des"],["quel","Tính từ nghi vấn","quel, quelle, quels, quelles","quel|quelle|quels|quelles"],["poss","Tính từ sở hữu","mon, ma, mes, ton, ta, tes, son, sa, ses, notre, votre, nos, vos","mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|nos|vos"],["gender","Hợp giống","quốc tịch, nghề nghiệp, ngoại hình và tính cách"],["plural","Hợp số","danh từ và tính từ ở số ít và số nhiều"],["family","Gia đình","présenter sa famille, avoir un frère","famille|mère|père|frère|sœur|parents"],["body","Cơ thể và giác quan","avoir mal à, voir, sentir, entendre","corps|yeux|nez|tête|oreille|sentir|entendre"],["looks","Ngoại hình","avoir les cheveux, porter des lunettes","cheveux|lunettes|grand|petit|blond"],["traits","Tính cách và cảm xúc","être gentil, avoir peur, être content","gentil|contente?|peur|triste|sympa"],["reflex","Động từ phản thân","se réveiller, se lever, se coucher, se préparer, s’habiller, se souvenir de","(?:se |s'|(?:je |nous |tu |il |elle )?(?:me |te |nous |vous |m'|t'))(?:réveill|lèv|lev|couch|prépar|habill|souvi|souven).*","er"],["listen","Nghe thông tin cá nhân","nghe họ tên, số điện thoại, mô tả người và điền thông tin",null,null,"listen"],["describe","Nói mô tả một người","mô tả ngoại hình và tính cách của một người",null,null,"speak"],["readaloud","Đọc thành tiếng","đọc rõ và nối âm trong một đoạn giới thiệu",null,null,"speak"],["notice","Đọc thông báo ngắn","giờ mở cửa, giá cả, địa điểm",null,null,"read"],["form","Viết thông tin cá nhân","điền mẫu đăng ký hoặc viết lời nhắn đơn giản",null,null,"write"]],"A2":[["daily","Việc hằng ngày và mua sắm","faire les courses, prendre le bus, demander le prix","faire les courses|prendre le bus|demander le prix"],["past","Kể chuyện đã xảy ra","passé composé với avoir, être",null,"etre"],["announce","Nghe thông báo thường gặp","nhận ra thời gian và địa điểm khi nghe thông báo",null,null,"listen"],["menu","Đọc tìm thông tin cụ thể","thực đơn, quảng cáo, lịch tàu",null,null,"read"],["invite","Trao đổi và hẹn gặp","proposer de, accepter, refuser poliment",null,null,"speak"],["message","Viết lời nhắn","cảm ơn, xin lỗi, thay đổi kế hoạch",null,null,"write"]],"B1":[["explain","Nêu ý kiến và lý do","à mon avis, je pense que, parce que","à mon avis|je pense que|parce que"],["story","Kể trải nghiệm","phân biệt imparfait và passé composé",null,"past","write"],["news","Nghe ý chính","bản tin rõ ràng về đề tài quen thuộc",null,null,"listen"],["letter","Đọc thư và văn bản thực tế","sự kiện, cảm xúc, mong muốn",null,null,"read"],["travel","Ứng biến khi đi xa","xử lý trục trặc đặt phòng hoặc đổi vé",null,null,"speak"]],"B2":[["argue","Bảo vệ quan điểm","lập luận, phản biện và cân nhắc ưu nhược điểm",null,"explain","speak"],["debate","Nghe lập luận phức tạp","phân biệt quan điểm và bằng chứng trong tranh luận",null,"news","listen"],["article","Đọc phân tích quan điểm","suy ra thái độ tác giả trong bài báo",null,"letter","read"],["essay","Viết bài lập luận","viết quan điểm có dẫn chứng, nhượng bộ và kết luận",null,"explain","write"],["nuance","Diễn đạt sắc thái","bien que, en revanche, remettre en question, tenir compte de","bien que|en revanche|remettre en question|tenir compte de"]]}},"cs_ai":{"label":"Lập trình","goal":"Nền tảng JavaScript","levels":{"Cơ bản":[["types","Biến và kiểu dữ liệu","chuỗi, số, chuyển kiểu Number và toán tử + trong JavaScript","js-variable-.*|z0-vars-types|type coercion|variable"],["branch","Điều kiện","so sánh nghiêm ngặt và if else","condition|js-if-.*|js-assign-.*","types"],["array","Mảng và chỉ số","đọc và truy cập phần tử mảng trong JavaScript","array|js-array-.*","types"],["loop","Vòng lặp","duyệt mảng, điều kiện dừng","loop|js-for-.*","array"],["fn","Hàm","tham số, giá trị trả về, phạm vi biến","function|js-function-.*","types"]]}},"zh":{"label":"Tiếng Trung","goal":"Giao tiếp","language":"zh","levels":{"Cơ bản":[["tone","Thanh điệu","phân biệt bốn thanh qua lời nói",null,null,"listen"],["count","Lượng từ","个, 本, 张, 件","个|本|张|件"],["order","Trật tự câu","thời gian, địa điểm và động từ trong câu tiếng Trung"],["talk","Giao tiếp hằng ngày","hỏi đường và gọi món",null,null,"speak"]]}},"en":{"label":"Tiếng Anh","goal":"Giao tiếp","language":"en","levels":{"Thực hành":[["phrases","Cụm động từ","look up, turn down, put off","look up|turn down|put off"],["present","Thuyết trình","trình bày một ý tưởng rõ ràng",null,null,"speak"],["mail","Thư công việc","đề xuất và xác nhận qua email",null,null,"write"]]}},"ops_mgmt":{"label":"Quản trị","goal":"Vận hành","levels":{"Thực hành":[["flow","Điểm nghẽn","xác định điểm nghẽn trong một quy trình","toc|bottleneck|ops-toc-.*"],["lean","Giảm lãng phí","nhận diện lãng phí và đề xuất cải tiến","lean|ops-lean-.*"]]}},"life":{"label":"Đời sống","goal":"Giao tiếp","levels":{"Thực hành":[["ask","Đặt câu hỏi mở","tìm hiểu nhu cầu của người đối diện"],["respond","Phản hồi xây dựng","nêu quan sát, tác động và đề nghị cụ thể",null,"ask"]]}}};
+  var VM = { APP_VERSION: "@48" };
+// Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
+function alayaV1_(tax, core) {
+  const day = 86400000, cooldown = 2*day;
+  const norm = s => String(s || '').normalize('NFC').toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
+  const slug = s => norm(s).replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD')
+    .replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'');
+  function hash(s) {
+    let a=2166136261, b=5381;
+    for (const ch of norm(s)) {
+      const n=ch.codePointAt(0);
+      a=Math.imul(a^n,16777619);
+      b=Math.imul(b,33)^n;
+    }
+    return 'h'+(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');
+  }
+  function validate(o) {
+    if (!o || typeof o!=='object' || Array.isArray(o)) throw Error('invalid object');
+    for (const k of Object.keys(o)) {
+      const name=k.toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(tax,name) && !tax[name].includes(o[k])) throw Error('Invalid '+name);
+      if (['TAG','TAGS','TAGS_JSON'].includes(name)) throw Error('Free tags disabled');
+    }
+    return o;
+  }
+  function key(lang,lemma,pos) {
+    const s=slug(lemma);
+    if (!s || !/^[a-z]{2,3}$/.test(lang) || !tax.POS.includes(pos)) throw Error('Invalid node');
+    return lang+':'+s+':'+pos.toLowerCase();
+  }
+  const catalog=new Map();
+  for (const n of core) {
+    validate(n);
+    if (key(n.lang,n.lemma,n.pos)!==n.node_key || catalog.has(n.node_key)) throw Error('Bad core key');
+    catalog.set(n.node_key,n);
+  }
+  function node(c) {
+    const lang=norm(c.lang)||'zh', lemma=String(c.lemma||c.word||c.id).trim();
+    const cat=String(c.pos||c.cat||'').toUpperCase();
+    const stem=slug(lemma);
+    const prefix=lang+':'+stem+':';
+    const sample=core.find(n=>n.node_key.startsWith(prefix) && (!tax.POS.includes(cat)||n.pos===cat));
+    const pos=tax.POS.includes(cat)?cat:sample?sample.pos:/^(se |s')/.test(norm(lemma))?'VERB':'EXPR';
+    const id=key(lang,stem||hash(c.id),pos);
+    return {node_key:id,lang,lemma,meaning_vi:String(c.meaning_vi||''),pos,
+      level:sample?sample.level:tax.LEVEL.includes(c.level)?c.level:'UNRATED',
+      skill:sample?sample.skill:pos==='VERB'&&/^(se |s')/.test(norm(lemma))?'REFLEXIVE':
+        pos==='VERB'&&lemma.includes(' ')?'VERB_PHRASE':pos==='VERB'?'CONJUGATION':'VOCAB',
+      topic:sample?sample.topic:'',frequency:'UNKNOWN',source_ids:[],created_at:Number(c.created_at)||0};
+  }
+  function source(c) {
+    const url=String(c.source_url||'').trim(), title=String(c.source_title||'').trim();
+    const book=/notebooklm|^NBLM/i.test(title+' '+url);
+    const host=/^https?:[/][/]([^/?#]+)/i.exec(url);
+    const phase=/(?:giai đoạn|gđ|phần|\bP)\s*(\d+)/i.exec(title);
+    const type=book?'NOTEBOOKLM':host?'WEB':/^AI\b/i.test(title)?'AI':title?'IMPORT':'MANUAL';
+    const content_hash=hash(c.source_content || JSON.stringify([c.lang,url,title]));
+    return {source_id:'s_'+content_hash,source_type:type,provider:book?'NotebookLM':host?host[1]:type,
+      collection:book?'NotebookLM':'',phase:phase?Number(phase[1]):'',title,url,lang:c.lang,content_hash,imported_at:Number(c.created_at)||0};
+  }
+  function cardHash(k,type,sentence) { return hash(JSON.stringify([k,type,norm(sentence)])); }
+  function convert(cards,logs) {
+    const nodes=new Map(), sources=new Map(), byId=new Map(), events=new Map();
+    for (const c of cards) {
+      if (!c.id || byId.has(String(c.id))) throw Error('Duplicate or missing legacy card ID');
+      const n=node(c), s=source(c);
+      if (!sources.has(s.content_hash)) sources.set(s.content_hash,s);
+      if (!nodes.has(n.node_key)) nodes.set(n.node_key,n);
+      const existing=nodes.get(n.node_key);
+      if (!existing.source_ids.includes(s.source_id)) existing.source_ids.push(s.source_id);
+      if (n.meaning_vi && !existing.meaning_vi.split(' · ').includes(n.meaning_vi)) {
+        existing.meaning_vi=[existing.meaning_vi,n.meaning_vi].filter(Boolean).join(' · ');
+      }
+      const type=c.card_mode==='output'?'PRODUCTION':'CLOZE';
+      const row={card_id:String(c.id),node_key:n.node_key,source_id:s.source_id,card_type:type,
+        sentence:String(c.sentence||''),answer:String(c.word||''),sentence_vi:String(c.sentence_vi||''),
+        explanation:String(c.slang_note||''),payload_json:c.payload_json||'',status:c.status==='LEARNING'||!c.status?'ACTIVE':c.status,
+        card_hash:cardHash(n.node_key,type,c.sentence),legacy_type:c.card_type||'lang_cloze',domain:c.domain||'languages'};
+      for (const k of ['state','stability','difficulty','reps','lapses','step','interval','ease','last_review','due','created_at','updated_at']) row[k]=Number(c[k])||0;
+      // Historical duplicates have distinct scheduling histories. Never collapse their IDs.
+      byId.set(row.card_id,row);
+    }
+    for (const l of logs) {
+      const id=String(l.review_id||'');
+      if (!id) throw Error('Missing review_id');
+      const c=byId.get(String(l.card_id));
+      const e=review(l,c);
+      if (events.has(id) && JSON.stringify(events.get(id))!==JSON.stringify(e)) throw Error('Conflicting review_id');
+      events.set(id,e);
+    }
+    return {Knowledge_Nodes:Array.from(nodes.values()),Cards_FSRS:Array.from(byId.values()),
+      Review_Logs:Array.from(events.values()),Sources:Array.from(sources.values())};
+  }
+  function review(l,c) {
+    const rating=Number(l.rating)||0;
+    return {review_id:String(l.review_id),card_id:String(l.card_id),node_key:c?c.node_key:'',event_type:'REVIEW',rating,
+      correct:rating?rating>1:null,duration_ms:Number(l.duration_ms)||0,reviewed_at:Number(l.reviewed_at),
+      meta_json:{exercise_type:c?c.card_type:'CLOZE',grading:'SELF',score:null,max_score:null,error_type:'UNKNOWN',test_id:null,
+        state_after:Number(l.state_after??l.state)||0,due_after:Number(l.due_after??l.due)||0}};
+  }
+  function report(data,now) {
+    const nodes=new Map(data.Knowledge_Nodes.filter(n=>n.lang==='fr').map(n=>[n.node_key,n]));
+    const cards=data.Cards_FSRS.filter(c=>nodes.has(c.node_key)&&c.legacy_type==='lang_cloze'&&c.status==='ACTIVE');
+    const reviews=new Map(), blocked=new Set(), tests=new Map(), used=new Set();
+    for (const l of data.Review_Logs) {
+      if (used.has(l.review_id)||l.reviewed_at>now) continue;
+      used.add(l.review_id);
+      const m=l.meta_json||{};
+      if (l.event_type==='TEST' && l.node_key.startsWith('fr:') && ['EXACT','HUMAN','RUBRIC'].includes(m.grading) &&
+          m.test_id && Number.isFinite(m.max_score)&&m.max_score>0&&Number.isFinite(m.score)&&m.score>=0&&m.score<=m.max_score) {
+        const t=tests.get(m.test_id)||{id:m.test_id,ts:0,score:0,max:0};
+        t.ts=Math.max(t.ts,l.reviewed_at); t.score+=m.score; t.max+=m.max_score;
+        tests.set(t.id,t);
+      }
+      if ((l.event_type==='PRACTICE'||l.event_type==='TEST') && now-l.reviewed_at<cooldown) blocked.add(l.node_key);
+      if (l.event_type!=='REVIEW'||now-l.reviewed_at>30*day||!l.rating) continue;
+      if (!reviews.has(l.card_id)) reviews.set(l.card_id,[]);
+      reviews.get(l.card_id).push(l);
+    }
+    const gaps=new Map();
+    for (const c of cards) {
+      if (blocked.has(c.node_key) || !(c.lapses>=3 || c.state===3)) continue;
+      const recent=(reviews.get(c.card_id)||[]).sort((a,b)=>b.reviewed_at-a.reviewed_at).slice(0,5);
+      const misses=recent.filter(l=>l.rating===1);
+      if (new Set(misses.map(l=>Math.floor((l.reviewed_at+25200000)/day))).size<2 ||
+          recent.slice(0,2).every(l=>l.rating>1)) continue;
+      const old=gaps.get(c.node_key);
+      const rank=misses.length*100+Math.min(99,c.lapses);
+      if (!old||rank>old.rank) gaps.set(c.node_key,{...nodes.get(c.node_key),card_id:c.card_id,rank});
+    }
+    const weak=Array.from(gaps.values()).sort((a,b)=>b.rank-a.rank);
+    const missing=core.filter(n=>!nodes.has(n.node_key));
+    return {cards,nodes,weak,missing,blocked,tests:Array.from(tests.values()).sort((a,b)=>b.ts-a.ts)};
+  }
+  function mature(cards) {return cards.filter(c=>c.state===2 && c.stability>=21).length;}
+  function exercises(rows,targets,seen) {
+    if (!Array.isArray(rows)||!rows.length||rows.length>5||rows.length>targets.length) throw Error('Invalid batch');
+    const ids=new Set(), out=[];
+    for (const x of rows) {
+      validate(x);
+      if (Object.keys(x).sort().join(',')!=='answer,explanation,i,sentence' || !Number.isInteger(x.i) || !targets[x.i-1] ||
+          ids.has(x.i) || !['sentence','answer','explanation'].every(k=>typeof x[k]==='string'&&x[k].trim()&&x[k].length<=1200) ||
+          (x.sentence.match(/___/g)||[]).length!==1 || /____/.test(x.sentence)) throw Error('Invalid exercise');
+      ids.add(x.i);
+      const blank=norm(x.sentence), full=norm(x.sentence.replace('___',()=>x.answer.trim()));
+      if (seen.has(blank)||seen.has(full)) continue;
+      seen.add(blank); seen.add(full);
+      out.push({...x,node_key:targets[x.i-1].node_key,card_id:targets[x.i-1].card_id||''});
+    }
+    return out;
+  }
+  return {tax,core,norm,hash,key,validate,node,source,cardHash,convert,review,report,mature,exercises,cooldown};
+}
+const CORE_V1_ = alayaV1_({"LEVEL":["A1","A2","B1","B2","UNRATED"],"POS":["NOUN","VERB","ADJ","ADV","PRON","DET","PREP","CONJ","EXPR","GRAMMAR"],"SKILL":["VOCAB","VERB_PHRASE","COLLOCATION","IDIOM","REFLEXIVE","CONJUGATION","IRREGULAR","ARTICLE","POSSESSIVE","QUESTION","AGREEMENT","PRONOUN","PREPOSITION","NEGATION","PRESENT","PAST","FUTURE","CONDITIONAL","SUBJUNCTIVE","COMPLEX_SENTENCE","CONNECTOR","ARGUMENTATION","PRONUNCIATION","LIAISON"],"TOPIC":["IDENTITY","FAMILY","DAILY","FOOD","HEALTH","HOME","TRAVEL","SHOPPING","EDUCATION","WORK","RELATIONSHIP","CULTURE","SOCIETY","ENVIRONMENT","TECH","OPINION"],"FREQUENCY":["HIGH","MID","LOW","UNKNOWN"],"SOURCE_TYPE":["NOTEBOOKLM","WEB","TEXTBOOK","AI","MANUAL","IMPORT"],"CARD_TYPE":["RECOGNITION","CLOZE","PRODUCTION","LISTEN","SPEAK","READ","WRITE"],"ERROR_TYPE":["VOCAB","CONJUGATION","AGREEMENT","WORD_ORDER","SPELLING","MEANING","PRONUNCIATION","UNKNOWN"],"GRADING":["EXACT","RUBRIC","SELF","HUMAN"]},[{"node_key":"fr:se_reveiller:verb","lang":"fr","lemma":"se réveiller","meaning_vi":"thức dậy","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:se_lever:verb","lang":"fr","lemma":"se lever","meaning_vi":"thức dậy, đứng dậy","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:se_coucher:verb","lang":"fr","lemma":"se coucher","meaning_vi":"đi ngủ","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:s_habiller:verb","lang":"fr","lemma":"s'habiller","meaning_vi":"mặc quần áo","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:se_preparer:verb","lang":"fr","lemma":"se préparer","meaning_vi":"chuẩn bị","pos":"VERB","level":"A1","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:prendre_le_petit_dejeuner:verb","lang":"fr","lemma":"prendre le petit déjeuner","meaning_vi":"ăn sáng","pos":"VERB","level":"A1","skill":"VERB_PHRASE","topic":"FOOD","frequency":"UNKNOWN"},{"node_key":"fr:avoir_faim:verb","lang":"fr","lemma":"avoir faim","meaning_vi":"đói","pos":"VERB","level":"A1","skill":"VERB_PHRASE","topic":"FOOD","frequency":"UNKNOWN"},{"node_key":"fr:marche:noun","lang":"fr","lemma":"marché","meaning_vi":"chợ","pos":"NOUN","level":"A1","skill":"VOCAB","topic":"SHOPPING","frequency":"UNKNOWN"},{"node_key":"fr:marcher:verb","lang":"fr","lemma":"marcher","meaning_vi":"đi bộ","pos":"VERB","level":"A1","skill":"VOCAB","topic":"TRAVEL","frequency":"UNKNOWN"},{"node_key":"fr:avoir_besoin_de:verb","lang":"fr","lemma":"avoir besoin de","meaning_vi":"cần","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:avoir_envie_de:verb","lang":"fr","lemma":"avoir envie de","meaning_vi":"muốn","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:faire_attention_a:verb","lang":"fr","lemma":"faire attention à","meaning_vi":"chú ý đến","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:prendre_rendez_vous:verb","lang":"fr","lemma":"prendre rendez-vous","meaning_vi":"đặt lịch hẹn","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"DAILY","frequency":"UNKNOWN"},{"node_key":"fr:faire_les_courses:verb","lang":"fr","lemma":"faire les courses","meaning_vi":"đi mua sắm","pos":"VERB","level":"A2","skill":"VERB_PHRASE","topic":"SHOPPING","frequency":"UNKNOWN"},{"node_key":"fr:se_souvenir_de:verb","lang":"fr","lemma":"se souvenir de","meaning_vi":"nhớ đến","pos":"VERB","level":"A2","skill":"REFLEXIVE","topic":"DAILY","frequency":"UNKNOWN"}]);
+
+  VM.coreV1 = CORE_V1_;
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -3366,6 +3525,7 @@
   };
 
   VM.pushSyncQueue = function (item) {
+    if (VM.storage) VM.storage.recordReview(item).catch(function () {});
     var q = VM.getSyncQueue();
     q.push(item);
     try { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); } catch (_) {}
@@ -3385,17 +3545,22 @@
     var q = VM.getDrillSyncQueue();
     if (!q.length) return Promise.resolve();
     return VM.rpc('apiSyncDrillReviews', [q]).then(function () {
-      localStorage.setItem(LS_DRILL_QUEUE, '[]');
+      var sent = new Set(q.map(function (e) { return e.review_id; }));
+      localStorage.setItem(LS_DRILL_QUEUE, JSON.stringify(VM.getDrillSyncQueue().filter(function (e) { return !sent.has(e.review_id); })));
     }).catch(function () {});
   };
 
   VM.flushSyncQueue = function () {
     var q = VM.getSyncQueue();
-    var p1 = q.length
-      ? VM.rpc('apiSyncReviews', [q]).then(function () {
-          localStorage.setItem(LS_QUEUE, '[]');
-        }).catch(function () {})
-      : Promise.resolve();
+    function acknowledge(sent) {
+      localStorage.setItem(LS_QUEUE, JSON.stringify(VM.getSyncQueue().filter(function (e) { return !sent.has(e.review_id); })));
+    }
+    function fallback() {
+      return q.length ? VM.rpc('apiSyncReviews',[q]).then(function (r) {
+        if (r && r.synced + (r.skipped || 0) === q.length) acknowledge(new Set(q.map(function (e) { return e.review_id; })));
+      }) : Promise.resolve();
+    }
+    var p1 = (VM.storage ? VM.storage.flushReviews(q).then(acknowledge).catch(fallback) : fallback()).catch(function () {});
     return p1.then(function () { return VM.flushDrillSyncQueue(); });
   };
 
@@ -3523,283 +3688,357 @@
     st.autoTranslatingId = '';
   };
 
-  /* === core/learning.js === */
-(function (VM) {
+  /* === core/storage-adapter.js === */
+(function(VM){
   'use strict';
-  var catalog = VM.learningCatalog;
-  var skills = new Map();
-  Object.keys(catalog).forEach(function (subject) {
-    var profile = catalog[subject];
-    Object.keys(profile.levels).forEach(function (level) {
-      profile.levels[level].forEach(function (r) {
-        var id = subject + '.' + r[0];
-        skills.set(id, {id:id, subject:subject, level:level, label:r[1], focus:r[2],
-          match:r[3] ? new RegExp('^(?:' + r[3] + ')$', 'iu') : null,
-          requires:r[4] ? subject + '.' + r[4] : '', mode:r[5] || ''});
+  const V=VM.coreV1;
+  const defs={
+    Knowledge_Nodes:['node_key','skill','level'],
+    Cards_FSRS:['card_id','node_key','card_hash','source_id'],
+    Review_Logs:['review_id','card_id','node_key','event_type','reviewed_at'],
+    Sources:['source_id','content_hash'], SyncQueue:['review_id'], Temp:['id']
+  };
+  const stores=Object.keys(defs);
+  function read(req) {return new Promise((ok,bad)=>{req.onsuccess=()=>ok(req.result);req.onerror=()=>bad(req.error);});}
+  class StorageAdapter {
+    constructor(rpc,scope){
+      this.rpc=rpc;
+      this.name='AlayaV1_'+V.hash(scope);
+      this.chain=Promise.resolve();
+    }
+    open(){
+      if(!this.db) this.db=new Promise((ok,bad)=>{
+        const req=indexedDB.open(this.name,1);
+        req.onupgradeneeded=()=>{
+          for(const [name,[keyPath,...indices]] of Object.entries(defs)){
+            const s=req.result.createObjectStore(name,{keyPath});
+            for(const k of indices) s.createIndex(k,k,{unique:k==='content_hash'});
+          }
+        };
+        req.onsuccess=()=>ok(req.result);
+        req.onerror=()=>bad(req.error);
       });
-    });
-  });
-  function subjectOf(c) {
-    var d = VM.cardDomain(c);
-    return d === 'languages' ? c.lang : d;
-  }
-  function classify(c) {
-    var sub = subjectOf(c);
-    var tags = Array.isArray(c.tags) ? c.tags : [];
-    var explicit = tags.find(function (t) { return skills.has(t) && skills.get(t).subject === sub; });
-    if (explicit) return explicit;
-    var fields = [c.word, c.answer, c.lemma].concat(tags);
-    for (var field of fields) {
-      if (!field) continue;
-      var text = String(field).trim().replace(/’/g, "'");
-      for (var skill of skills.values()) {
-        if (skill.subject === sub && skill.match && skill.match.test(text)) return skill.id;
+      return this.db;
+    }
+    async write(names,fn){
+      const db=await this.open();
+      return new Promise((ok,bad)=>{
+        const tx=db.transaction(names,'readwrite');
+        tx.oncomplete=()=>ok();
+        tx.onabort=()=>bad(tx.error||Error('Write aborted'));
+        try {fn(k=>tx.objectStore(k));}catch(e){tx.abort();bad(e);}
+      });
+    }
+    async all(name,index,value){
+      const db=await this.open(), obj=db.transaction(name).objectStore(name);
+      return read(index?obj.index(index).getAll(value):obj.getAll());
+    }
+    async snapshot(){
+      const db=await this.open(),tx=db.transaction(stores);
+      const data=Object.fromEntries(await Promise.all(stores.map(async s=>[s,await read(tx.objectStore(s).getAll())])));
+      return data;
+    }
+    async merge(data){
+      await this.write(stores.slice(0,4),get=>{
+        for(const name of stores.slice(0,4)){
+          const table=get(name);
+          for(const row of data[name]){
+            if(name!=='Cards_FSRS'){table.put(row);continue;}
+            const req=table.get(row.card_id);
+            req.onsuccess=()=>{
+              const before=req.result;
+              if(!before || before.last_review<=row.last_review) table.put(row);
+            };
+          }
+        }
+      });
+    }
+    // Keep the legacy queue as a fallback until Sheets acknowledges the same IDs.
+    recordReview(rev){
+      return this.write(['SyncQueue','Cards_FSRS','Review_Logs'],get=>{
+        get('SyncQueue').put({review_id:rev.review_id,review:rev});
+        const table=get('Cards_FSRS'), req=table.get(String(rev.card_id));
+        req.onsuccess=()=>{
+          const c=req.result;
+          get('Review_Logs').put(V.review(rev,c));
+          if(!c || c.last_review>=rev.reviewed_at) return;
+          for(const k of ['state','stability','difficulty','reps','lapses','step','interval','ease','due']){
+            if(rev[k]!=null) c[k]=rev[k];
+          }
+          c.last_review=rev.reviewed_at;
+          table.put(c);
+        };
+      });
+    }
+    async flushReviews(legacy){
+      const queue=new Map(legacy.map(r=>[r.review_id,r]));
+      for(const item of await this.all('SyncQueue')) if(item.review) queue.set(item.review_id,item.review);
+      const rows=Array.from(queue.values()).sort((a,b)=>a.reviewed_at-b.reviewed_at);
+      for(let i=0;i<rows.length;i+=100){
+        const part=rows.slice(i,i+100);
+        const r=await this.rpc('apiSyncReviews',[part]);
+        if(!r||r.synced+(r.skipped||0)!==part.length) throw Error('Review sync failed');
+        await this.write(['SyncQueue'],get=>part.forEach(e=>get('SyncQueue').delete(e.review_id)));
+      }
+      return new Set(queue.keys());
+    }
+    async saveBatch(batch){
+      await this.write(['Temp'],get=>{
+        const s=get('Temp');
+        s.put(batch);
+        for(const x of batch.items) {
+          s.put({id:'cool:'+x.node_key,until:batch.until});
+          for (const text of [V.norm(x.sentence),V.norm(x.sentence.replace('___',()=>x.answer.trim()))]) {
+            s.put({id:'sentence:'+V.hash(text),text,until:Date.now()+30*86400000});
+          }
+        }
+        const cursor=s.openCursor();
+        cursor.onsuccess=()=>{
+          const c=cursor.result;
+          if(c){if(c.value.until<=Date.now()) c.delete();c.continue();}
+        };
+      });
+    }
+    // Consume the question and append its log atomically, without a Cards_FSRS transaction.
+    async consume(batch,event){
+      await this.write(['Temp','SyncQueue','Review_Logs'],get=>{
+        const temp=get('Temp'),r=temp.get(batch.id);
+        r.onsuccess=()=>{
+          const saved=r.result;
+          if(!saved||saved.cursor!==batch.cursor)return;
+          if(event){
+            get('Review_Logs').add(event);
+            get('SyncQueue').add({review_id:event.review_id,event});
+          }
+          saved.cursor++;
+          if(saved.cursor>=saved.items.length) temp.delete(saved.id);
+          else temp.put(saved);
+        };
+      });
+    }
+    async syncBatch(pull){
+      const rows=(await this.all('SyncQueue')).filter(q=>q.event).map(q=>q.event);
+      for(let i=0;i<rows.length;i+=100){
+        const part=rows.slice(i,i+100);
+        const r=await this.rpc('apiCoreSync',[part,'push']);
+        if(!r||!r.ok||!Array.isArray(r.ack)||part.some(x=>!r.ack.includes(x.review_id))) throw Error('Core sync failed');
+        if(part.length) await this.write(['SyncQueue'],get=>part.forEach(e=>get('SyncQueue').delete(e.review_id)));
+      }
+      if(pull){
+        const r=await this.rpc('apiCoreSync',[[],'pull']);
+        if(!r?.ok||!r.data)throw Error('Core pull failed');
+        await this.merge(r.data);
       }
     }
-    return '';
-  }
-  // Append-only evidence, separate from FSRS. Deduplicate by event id and by study day.
-  var storage = 'ALAYA_PRACTICE_1';
-  var history = [], pending = [], busy = false, timer;
-  try {
-    var saved = JSON.parse(localStorage.getItem(storage) || '{}');
-    if (Array.isArray(saved.events)) history = saved.events;
-    if (Array.isArray(saved.pending)) pending = saved.pending;
-  } catch (_) {}
-  function persist() {
-    try { localStorage.setItem(storage, JSON.stringify({ events:history, pending:pending })); }
-    catch (_) { if (VM.toast) VM.toast('Máy thiếu chỗ lưu kết quả luyện tập.'); }
-  }
-  function merge(a,b) {
-    var unique = new Map();
-    a.concat(b).forEach(function (e) { if (e && skills.has(e.skill)) unique.set(e.id,e); });
-    return Array.from(unique.values()).sort(function (x,y) { return x.ts-y.ts; }).slice(-2000);
-  }
-  function sync() {
-    if (busy || !VM.rpc) return;
-    busy = true;
-    var batch = pending.slice(0,100);
-    Promise.resolve().then(function () { return VM.rpc('apiLearningEvents',[batch]); }).then(function (res) {
-      if (!res || !res.ok || !Array.isArray(res.events)) return;
-      history = merge(history,res.events);
-      pending.splice(0,batch.length);
-      persist();
-      if (pending.length) schedule();
-      if (VM.learningRefresh) VM.learningRefresh();
-    }).catch(function () { /* retry on next bootstrap or practice */ }).finally(function () { busy = false; });
-  }
-  function schedule() { clearTimeout(timer); timer = setTimeout(sync, 2500); }
-  function log(skill, pass, kind) {
-    if (!skills.has(skill)) return;
-    var ts = Date.now();
-    var e = {id:'ev_' + ts + '_' + Math.random().toString(36).slice(2), ts:ts, skill:skill, pass:pass, kind:kind};
-    pending.push(e);
-    history = merge(history,[e]);
-    schedule();
-    persist();
-  }
-  function review(c, result) {
-    try {
-      if (!c || c._infinite || !['forget','know','easy'].includes(result)) return;
-      log(classify(c),result !== 'forget','review');
-    } catch (_) { /* an optional signal must never interrupt grading */ }
-  }
-  function assess(events, now) {
-    var days = new Map();
-    events.filter(function (e) { return e.ts <= now && now-e.ts < 30*86400000; })
-      .sort(function (a,b) { return a.ts-b.ts; }).forEach(function (e) {
-        days.set(Math.floor((e.ts+25200000)/86400000),e);
-      });
-    var recent = Array.from(days.values()).slice(-3);
-    var last = recent[recent.length-1];
-    if (!last) return 'new';
-    if (!last.pass && recent.filter(function (e) { return !e.pass; }).length >= 2) return 'weak';
-    if (recent.length >= 2 && last.pass && recent[recent.length-2].pass &&
-        last.ts-recent[recent.length-2].ts >= 12*3600000) return 'solid';
-    return 'seen';
-  }
-  function plan(subject, events, now) {
-    var rows = Array.from(skills.values()).filter(function (s) { return s.subject === subject; }).map(function (skill) {
-      var ev = events.filter(function (e) { return e.skill === skill.id; });
-      var practice = ev.filter(function (e) { return e.kind !== 'review'; });
-      return Object.assign({},skill,{ state:assess(ev,now), last:Math.max.apply(null,[0].concat(ev.map(function (e) { return e.ts; }))),
-        practiced:Math.max.apply(null,[0].concat(practice.map(function (e) { return e.ts; }))) });
-    });
-    var byId = new Map(rows.map(function (r) { return [r.id,r]; }));
-    var eligible = rows.filter(function (r) { return r.state !== 'solid' && now-r.practiced >= 86400000; });
-    var gaps = eligible.filter(function (r) { return r.state === 'weak'; }).sort(function (a,b) { return a.practiced-b.practiced; });
-    var pick = gaps[0] || eligible.find(function (r) { return r.state === 'new'; }) || eligible[0];
-    var visited = new Set();
-    while (pick && pick.requires && !visited.has(pick.id)) {
-      visited.add(pick.id);
-      var pre = byId.get(pick.requires);
-      if (!pre || !eligible.includes(pre) || pre.state !== 'weak') break;
-      pick = pre;
+    sync(pull){
+      this.chain=this.chain.catch(()=>{}).then(()=>this.syncBatch(pull));
+      return this.chain;
     }
-    return { rows:rows, pick:pick };
+    async restore(cards){
+      const byId=new Map((await this.all('Cards_FSRS')).map(c=>[c.card_id,c]));
+      for(const c of cards){
+        const stored=byId.get(String(c.id));
+        if(stored&&stored.last_review>Number(c.last_review||0)){
+          for(const k of ['state','stability','difficulty','step','interval','ease','reps','lapses','last_review','due'])c[k]=stored[k];
+        }
+      }
+    }
   }
-  VM.learning = { skills:skills, classify:classify, subjectOf:subjectOf, log:log, review:review, sync:sync,
-    plan:plan, assess:assess, dashboard:function (s) { return plan(s,history,Date.now()); },
-    unsynced:function () { return pending.length; } };
+  VM.StorageAdapter=StorageAdapter;
+  if(typeof indexedDB!=='undefined'){
+    VM.storage=new StorageAdapter((fn,args)=>VM.rpc(fn,args),window.VOCAB_PWA?.exec||location.pathname);
+    window.addEventListener('online',()=>{VM.flushSyncQueue().then(()=>VM.storage.sync(true)).catch(()=>{});});
+  }
 })(VM);
 
-  /* === ui/learning.js === */
-(function (VM) {
+  /* === ui/core-v1.js === */
+(function(VM){
   'use strict';
-  var models = VM.learningCatalog, L = VM.learning;
-  var status = {new:'Chưa đánh giá', seen:'Đang luyện', weak:'Cần ôn', solid:'Đã nhớ'};
-  var modes = {read:'Đọc',listen:'Nghe',cloze:'Điền từ',speak:'Nói',write:'Viết',case:'Tình huống'};
-  var subject, screen, request, current;
-  function el(id) { return document.getElementById(id); }
-  function esc(x) { return VM.esc(x); }
-  function selected() {
-    var d = VM.state.domain;
-    if (d === 'cs_ai' || d === 'ops_mgmt') return d;
-    return ['en','zh'].includes(VM.state.lang) ? VM.state.lang : 'fr';
+  const V=VM.coreV1, db=VM.storage;
+  const $=id=>document.getElementById(id), esc=s=>VM.esc(s);
+  const label={REFLEXIVE:'Động từ phản thân',VERB_PHRASE:'Cụm động từ',CONJUGATION:'Chia động từ',VOCAB:'Từ vựng'};
+  const id=prefix=>prefix+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  let view='', generation=0, busy=false, filter='level', controller;
+  VM.pathLabel=()=> 'Français · B2';
+  function show(html){
+    $('pathBody').innerHTML=html;
+    $('pathBody').scrollTop=0;
   }
-  VM.pathLabel = function () {
-    var m = models[selected()];
-    return m.label + ' · ' + m.goal;
+  function action(name,txt,cls='mini-btn'){
+    return '<button type="button" class="'+cls+'" id="'+name+'">'+esc(txt)+'</button>';
+  }
+  function groups(rows,fn){
+    const map=new Map();
+    for(const x of rows){
+      const k=fn(x);
+      if(!map.has(k)) map.set(k,[]);
+      map.get(k).push(x);
+    }
+    return Array.from(map);
+  }
+  function rate(cards){
+    const n=V.mature(cards);
+    return cards.length ? n+'/'+cards.length+' · '+Math.round(100*n/cards.length)+'%' : 'Chưa có thẻ';
+  }
+  function row(name,value){return '<div class="lp-row"><span>'+esc(name)+'</span><small>'+esc(value)+'</small></div>';}
+  function testLabel(t){return t.score+'/'+t.max+' · '+Math.round(100*t.score/t.max)+'%';}
+  function back(){return action('coreBack','‹ Tổng quan');}
+  function failure(text){
+    view='error';
+    show(back()+'<p role="alert">'+esc(text)+'</p>');
+    $('coreBack').onclick=home;
+  }
+  function current(data){
+    const now=Date.now(), r=V.report(data,now);
+    for(const e of data.Temp) if(e.id.startsWith('cool:')&&e.until>now)r.blocked.add(e.id.slice(5));
+    r.weak=r.weak.filter(n=>!r.blocked.has(n.node_key));
+    return r;
+  }
+  VM.refreshCore=async function(){
+    if(!db)return;
+    const r=current(await db.snapshot());
+    VM.coreHints=r.weak;
+    if(view==='home'&&!busy) home();
   };
-  function group(label, rows, expanded) {
-    var count = rows.filter(function (x) { return x.state === 'solid'; }).length;
-    var measured = rows.some(function (x) { return x.state !== 'new'; });
-    var pct = Math.round(100*count/rows.length);
-    return '<details class="lp-group"' + (expanded ? ' open' : '') + '><summary>' + esc(label) +
-      '<small>' + (measured ? count + '/' + rows.length + ' · ' + pct + '%' : 'Chưa đánh giá') + '</small></summary>' +
-      rows.map(function (x) {
-        return '<button class="lp-row" data-skill="' + esc(x.id) + '">' + esc(x.label) +
-          '<small class="lp-' + x.state + '">' + status[x.state] + ' ›</small></button>';
-      }).join('') + '</details>';
-  }
-  function sources() {
-    var map = new Map();
-    (VM.state.cards || []).concat(VM.state.drills || []).forEach(function (c) {
-      if (L.subjectOf(c) !== subject || c.status === 'FLAGGED') return;
-      var title = String(c.source_title || '').replace(/^NBLM\b/i,'NotebookLM');
-      var match = /^https?:[/][/]([^/?#]+)/i.exec(c.source_url || '');
-      var book = /notebooklm/i.test(title + ' ' + (c.source_url || ''));
-      var source = book ? 'NotebookLM' : match ? match[1] : title || 'Chưa rõ nguồn';
-      if (!map.has(source)) map.set(source,new Map());
-      var part = c.chapter || title || source;
-      var phase = /(?:giai đoạn|phần|\bP)\s*(\d+)/i.exec(part);
-      if (phase) part = 'Giai đoạn ' + phase[1];
-      var parts = map.get(source);
-      if (!parts.has(part)) parts.set(part,{count:0, skills:new Set()});
-      var row = parts.get(part), id = L.classify(c);
-      row.count++;
-      if (id) row.skills.add(id);
-    });
-    return '<details class="lp-group"><summary>Nguồn học<small>' + map.size + ' nguồn</small></summary>' +
-      '<p>Số bài và số kỹ năng khớp trong từng nhóm. Chưa có nhãn giai đoạn thì giữ tên bài gốc.</p>' +
-      Array.from(map).map(function (pair) {
-        return '<b>' + esc(pair[0]) + '</b>' + Array.from(pair[1]).map(function (entry) {
-          return '<div class="lp-row">' + esc(entry[0] === pair[0] ? 'Tổng' : entry[0]) + '<small>' + entry[1].count + ' bài · ' + entry[1].skills.size + ' kỹ năng</small></div>';
-        }).join('');
-      }).join('') + '</details>';
-  }
-  function dashboard(keep) {
-    screen = 'home';
-    var host = el('pathBody'), m = models[subject], data = L.dashboard(subject);
-    var open = keep ? Array.from(host.querySelectorAll('details')).map(function (d) { return d.open; }) : [];
-    var pos = keep ? host.scrollTop : 0;
-    var p = data.pick;
-    host.innerHTML = '<div class="lp-top"><select id="lpSubject" aria-label="Môn học">' +
-      Object.keys(models).map(function (s) { return '<option value="' + s + '"' + (s === subject ? ' selected' : '') + '>' + esc(models[s].label) + '</option>'; }).join('') +
-      '</select><b>' + esc(m.goal) + '</b></div>' +
-      (p ? '<button class="lp-focus" data-skill="' + p.id + '"><small>' +
-        (p.state === 'weak' ? 'Ưu tiên ôn · Sai ít nhất 2 ngày' : p.state === 'new' ? 'Thử sức' : 'Luyện tiếp') +
-        '</small><strong>' + esc(p.label) + ' ›</strong></button>' : '<p>Hôm nay đã đủ. Mày có thể tự chọn bài bên dưới.</p>') +
-      '<p>Tỷ lệ kỹ năng đã nhớ trong bộ bài mẫu' + (subject === 'fr' ? ', chưa phải kết quả thi CEFR' : '') + '. Chọn từng mục để luyện.</p>' +
-      Object.keys(m.levels).map(function (lv) {
-        return group(lv,data.rows.filter(function (s) { return s.level === lv; }),false);
-      }).join('') +
-      Object.keys(m.courses || {}).map(function (course) {
-        return group(course,m.courses[course].map(function (key) { return data.rows.find(function (s) { return s.id === subject + '.' + key; }); }),false);
-      }).join('') + sources() +
-      '<details class="lp-group"><summary>Cách tính</summary><p>Chỉ xét 30 ngày gần nhất, mỗi ngày lấy kết quả cuối của từng kỹ năng. Đã nhớ khi đúng hai ngày học liên tiếp cách nhau ít nhất 12 giờ. Cần ôn khi sai ít nhất hai trong ba ngày học gần nhất và lần cuối sai. Bài tự chấm cũng được tính. Bài chưa khớp kỹ năng chỉ hiện ở nguồn.</p><p>Luyện tại đây không đổi lịch ôn thẻ. Sau mỗi bài, gợi ý sẽ chuyển sang kỹ năng khác trong 24 giờ.</p></details>' +
-      (L.unsynced() ? '<p>Chờ đồng bộ · ' + L.unsynced() + ' kết quả</p>' : '');
-    open.forEach(function (v,i) { if (host.querySelectorAll('details')[i]) host.querySelectorAll('details')[i].open = v; });
-    host.scrollTop = pos;
-    el('lpSubject').onchange = function () { subject = this.value; dashboard(); };
-    host.onclick = function (e) {
-      var button = e.target.closest('[data-skill]');
-      if (button) choose(L.skills.get(button.dataset.skill));
-    };
-  }
-  function cancel() {
-    if (request) request.abort();
-    request = null;
-    if (screen === 'exercise' && window.speechSynthesis) window.speechSynthesis.cancel();
-  }
-  function show(content) {
-    var host = el('pathBody');
-    host.onclick = null;
-    host.innerHTML = '<button class="mini-btn" id="lpBack">‹ Lộ trình</button><h2>' + esc(current.label) + '</h2>' + content;
-    host.scrollTop = 0;
-    el('lpBack').onclick = function () { cancel(); dashboard(); };
-  }
-  function choose(skill, error) {
-    screen = 'choose';
-    current = skill;
-    var options = skill.mode ? [skill.mode] : models[subject].language ? ['cloze','read','listen','speak','write'] : ['case'];
-    var preferred = skill.mode || options[0];
-    var pre = L.skills.get(skill.requires);
-    show('<p>' + esc(skill.focus) + '</p>' + (pre ? '<p>Nền tảng liên quan · ' + esc(pre.label) + '</p>' : '') +
-      '<label>Dạng bài <select id="lpKind">' +
-      options.map(function (k) { return '<option value="' + k + '"' + (preferred === k ? ' selected' : '') + '>' + modes[k] + '</option>'; }).join('') +
-      '</select></label><button class="lp-focus" id="lpMake">Tạo 1 bài với AI</button>' +
-      (error ? '<p role="alert">Chưa tạo được bài. Kiểm tra kết nối với worker rồi thử lại. Tiến độ vẫn giữ nguyên.</p>' : ''));
-    el('lpMake').onclick = function () { make(skill,el('lpKind').value); };
-  }
-  async function make(skill, kind) {
-    if (request) return;
-    var ctrl = request = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); },125000);
-    show('<p role="status">Đang soạn bài ' + modes[kind].toLowerCase() + '…</p>');
+  async function home(){
+    const token=++generation;
+    view='home';
+    if(!db){failure('Cần bật IndexedDB để dùng Lộ trình. Các thẻ cũ vẫn dùng được.');return;}
     try {
-      var r = await fetch('http' + ':' + '//127.0.0.1:17890/practice',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({skill:skill.id,kind:kind}),signal:ctrl.signal});
-      var result = await r.json();
-      if (!r.ok || !result.ok || !result.exercise) throw Error();
-      if (request === ctrl) exercise(skill,kind,result.exercise);
-    } catch (_) { if (request === ctrl) choose(skill,true); }
-    finally { clearTimeout(timer); if (request === ctrl) request = null; }
-  }
-  function exercise(skill,kind,x) {
-    screen = 'exercise';
-    var audio = kind === 'listen';
-    show((audio ? '<button class="mini-btn" id="lpPlay">▶ Nghe đoạn văn</button>' : '<div class="lp-text">' + esc(x.passage) + '</div>') +
-      '<div class="lp-text">' + esc(x.question) + '</div>' +
-      (kind === 'speak' ? '<p>Nói thành tiếng rồi tự đối chiếu với bài mẫu.</p>' : '<textarea id="lpInput" placeholder="Câu trả lời của bạn"></textarea>') +
-      '<button id="lpReveal" class="lp-focus">Xem lời giải</button><div id="lpSolution"></div>');
-    if (audio) el('lpPlay').onclick = function () {
-      if (!window.speechSynthesis || VM.state.settings.sound_enabled === '0') return VM.toast('Hãy mở âm thanh và dùng trình duyệt có đọc văn bản.');
-      VM.speak(x.passage,subject);
-    };
-    el('lpReveal').onclick = function () {
-      this.remove();
-      el('lpSolution').innerHTML = (audio ? '<div class="lp-text">' + esc(x.passage) + '</div>' : '') +
-        '<b>Đáp án tham khảo</b><div class="lp-text">' + esc(x.answer) + '</div><div class="lp-text">' + esc(x.reason) + '</div>' +
-        '<p>Tự chấm theo kỹ năng đang luyện</p><div class="lp-top"><button id="lpNo" class="mini-btn">Chưa làm được</button><button id="lpYes" class="mini-btn">Làm được</button></div>';
-      function finish(ok) {
-        if (screen !== 'exercise') return;
-        cancel();
-        L.log(skill.id,ok,kind);
-        dashboard();
-        VM.toast('Đã ghi kết quả tự chấm.');
+      const data=await db.snapshot();
+      if(token!==generation)return;
+      const r=current(data);
+      VM.coreHints=r.weak;
+      const sources=new Map(data.Sources.map(s=>[s.source_id,s]));
+      const title=c=>{
+        const s=sources.get(c.source_id);
+        return s ? [s.provider,s.phase?'GĐ '+s.phase:'',s.title].filter(Boolean).join(' · ') : 'Chưa rõ nguồn';
+      };
+      const bucket=c=>filter==='source'?title(c):r.nodes.get(c.node_key)[filter];
+      const resume=data.Temp.filter(b=>b.id.startsWith('batch_')&&b.until>Date.now()&&b.cursor<b.items.length);
+      const weak=groups(r.weak,n=>n.skill);
+      const missing=r.missing.filter(n=>!r.blocked.has(n.node_key));
+      const gaps=groups(missing,n=>n.skill);
+      const candidates=groups(Array.from(new Map(r.cards.map(c=>[c.node_key,{...r.nodes.get(c.node_key),card_id:c.card_id}])).values())
+        .filter(n=>!r.blocked.has(n.node_key)&&n.lemma.length<=140),n=>n.skill).sort((a,b)=>b[1].length-a[1].length);
+      const queue=(list,prefix)=>list.map(([skill,items],i)=>
+        '<div class="lp-row"><span>'+esc(label[skill]||skill)+'<small class="core-sub">'+esc(items.slice(0,5).map(n=>n.lemma).join(' · '))+'</small></span>'+
+        action(prefix+i,prefix==='gap'?'Luyện 5 phút':'Luyện thử')+'</div>').join('');
+      show('<div class="lp-top"><b>Français</b><small>Mục tiêu B2</small></div>'+
+        '<div class="core-metrics"><div>Thẻ Mature<strong>'+rate(r.cards)+'</strong></div><div>Điểm kiểm tra<strong>'+
+        (r.tests.length?testLabel(r.tests[0]):'Chưa kiểm tra')+'</strong></div></div>'+
+        '<p>Thẻ đang ôn có độ ổn định từ 21 ngày. Điểm lấy từ lần kiểm tra gần nhất, bỏ qua bài tự chấm.</p>'+
+        '<details class="lp-group"><summary>Thẻ Mature theo nhóm</summary><select id="coreFilter" aria-label="Phân nhóm">'+
+        [['level','Trình độ'],['skill','Kỹ năng'],['source','Nguồn']].map(([k,v])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+v+'</option>').join('')+
+        '</select><div id="coreBuckets"></div></details>'+
+        resume.map((b,i)=>action('resumeCore'+i,'Tiếp tục '+(b.test?'kiểm tra':'luyện tập')+' · '+(b.items.length-b.cursor)+' câu','lp-focus')).join('')+
+        '<h3>Cần luyện</h3>'+(weak.length?queue(weak,'gap'):'<p>Chưa có nhóm sai lặp đủ điều kiện hoặc đang nghỉ 48 giờ.</p>')+
+        '<details class="lp-group"><summary>Kiến thức thiếu · Mẫu A1–A2</summary>'+
+        '<p>'+esc(r.missing.map(n=>n.lemma+(r.blocked.has(n.node_key)?' (đang nghỉ)':'')).join(' · ')||'Đã có đủ mục trong bộ mẫu.')+'</p>'+queue(gaps,'missing')+'</details>'+
+        '<details class="lp-group"><summary>Kiểm tra độc lập</summary><p>Điền từ, chấm khớp đáp án. Không thay đổi lịch ôn. Mỗi nhóm tối đa 5 câu.</p>'+
+        (candidates.length?'<select id="coreTestSkill" aria-label="Kỹ năng kiểm tra">'+candidates.map(([k],i)=>'<option value="'+i+'">'+esc(label[k]||k)+'</option>').join('')+'</select>'+action('coreTest','Tạo bài kiểm tra','lp-focus'):'<p>Chưa có thẻ phù hợp.</p>')+'</details>'+
+        '<details class="lp-group"><summary>Nguồn học</summary>'+groups(r.cards,title).map(([k,c])=>row(k,rate(c))).join('')+'</details>'+
+        '<details class="lp-group"><summary>Lịch sử kiểm tra</summary>'+(r.tests.map(t=>row(new Date(t.ts).toLocaleString('vi-VN'),testLabel(t))).join('')||'<p>Chưa kiểm tra.</p>')+'</details>'+
+        '<p>AI chỉ chạy khi bấm tạo bài. Mỗi mục nghỉ 48 giờ sau khi tạo.</p>'+
+        (data.SyncQueue.length?'<p>Còn kết quả chờ đồng bộ.</p>':'')+action('coreSync','Đồng bộ'));
+      function buckets(){
+        filter=$('coreFilter').value;
+        $('coreBuckets').innerHTML=groups(r.cards,bucket).map(([k,c])=>row(label[k]||k,rate(c))).join('');
       }
-      el('lpNo').onclick = function () { finish(false); };
-      el('lpYes').onclick = function () { finish(true); };
-      el('lpSolution').scrollIntoView({block:'nearest'});
-    };
+      $('coreFilter').onchange=buckets;buckets();
+      resume.forEach((b,i)=>{$('resumeCore'+i).onclick=()=>question(b);});
+      weak.forEach((g,i)=>{$('gap'+i).onclick=()=>generate(g[1],false);});
+      gaps.forEach((g,i)=>{$('missing'+i).onclick=()=>generate(g[1],false);});
+      if($('coreTest'))$('coreTest').onclick=()=>generate(candidates[Number($('coreTestSkill').value)][1],true);
+      $('coreSync').onclick=async function(){
+        this.disabled=true;this.textContent='Đang đồng bộ…';
+        try{await VM.flushSyncQueue();await db.sync(true);if(view==='home')home();}
+        catch(_){if(view==='home')failure('Chưa đồng bộ được. Dữ liệu cục bộ vẫn giữ nguyên.');}
+      };
+    }catch(_){if(token===generation)failure('Không đọc được IndexedDB. Thử mở lại ứng dụng.');}
   }
-  VM.learningRefresh = function () { if (screen === 'home') dashboard(true); };
-  VM.openPath = function () {
-    subject = selected();
-    el('pathPanel').classList.add('open');
-    el('pathClose').onclick = function () { cancel(); screen = ''; el('pathPanel').classList.remove('open'); };
-    dashboard();
+  async function generate(list,test){
+    if(busy)return;
+    busy=true;
+    view='generating';
+    const token=++generation,ctrl=controller=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),130000);
+    show('<p role="status">Đang tạo bài…</p>');
+    let lease=null;
+    try {
+      const data=await db.snapshot(), r=current(data);
+      const targets=list.filter(n=>!r.blocked.has(n.node_key)).slice(0,5);
+      if(!targets.length)throw Error('cooldown');
+      const keys=targets.map(n=>n.node_key);
+      lease=id('lease');
+      const hold=await VM.rpc('apiCoreReserve',[keys,lease,'hold']);
+      if(!hold?.ok){
+        if(hold?.blocked) await db.write(['Temp'],get=>hold.blocked.forEach(x=>get('Temp').put({id:'cool:'+x.key,until:x.until})));
+        throw Error('cooldown');
+      }
+      const resp=await fetch('http'+':'+'//127.0.0.1:17890/reverse-farm',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({targets:targets.map(({lemma,node_key,skill,level,pos})=>({lemma,node_key,skill,level,pos}))}),signal:ctrl.signal});
+      const result=await resp.json();
+      if(!resp.ok||!result.ok)throw Error('ai');
+      const seen=new Set(data.Cards_FSRS.map(c=>V.norm(c.sentence)));
+      for(const e of data.Temp)if(e.id.startsWith('sentence:'))seen.add(e.text);
+      const items=V.exercises(result.rows,targets,seen);
+      if(!items.length)throw Error('duplicate');
+      const kept=items.map(x=>x.node_key);
+      const done=await VM.rpc('apiCoreReserve',[kept,lease,'commit']);
+      if(!done?.ok)throw Error('cooldown');
+      const batch={id:id('batch'),test,test_id:test?id('test'):'',items,cursor:0,until:done.until};
+      await db.saveBatch(batch);
+      if(generation===token)question(batch);
+    }catch(e){
+      if(generation===token)failure(e.message==='cooldown'?'Nhóm này đang luyện trên thiết bị khác hoặc đang nghỉ.':
+        e.message==='duplicate'?'Các câu đều trùng với bài đã có. Chưa lưu thêm bài.':'Chưa tạo được bài. Kiểm tra mạng và worker. Lịch ôn vẫn giữ nguyên.');
+    }finally{
+      if(lease)VM.rpc('apiCoreReserve',[[],lease,'release']).catch(()=>{});
+      clearTimeout(timer);busy=false;controller=null;
+    }
+  }
+  function question(batch){
+    view='exercise';
+    const item=batch.items[batch.cursor], start=Date.now();
+    let locked=false;
+    show(back()+'<p>'+(batch.test?'Kiểm tra':'Luyện tập')+' · '+(batch.cursor+1)+'/'+batch.items.length+'</p>'+
+      '<div class="lp-text">'+esc(item.sentence)+'</div><input id="coreAnswer" placeholder="Điền vào chỗ trống" autocomplete="off" autocorrect="off" spellcheck="false">'+
+      action('coreCheck','Kiểm tra đáp án','lp-focus')+'<div class="lp-top">'+action('coreSkip','Bỏ qua')+action('coreFlag','Báo lỗi')+'</div><div id="coreResult"></div>');
+    $('coreBack').onclick=home;
+    $('coreAnswer').onkeydown=e=>{if(e.key==='Enter')finish('answer');};
+    $('coreCheck').onclick=()=>finish('answer');
+    $('coreSkip').onclick=()=>finish('skip');
+    $('coreFlag').onclick=()=>finish('flag');
+    async function finish(mode){
+      if(locked)return;
+      const answer=$('coreAnswer').value.trim();
+      if(mode==='answer'&&!answer){$('coreAnswer').focus();return;}
+      locked=true;
+      const ok=V.norm(answer)===V.norm(item.answer);
+      const event=mode==='skip'?null:{review_id:id('v1'),node_key:item.node_key,card_id:item.card_id,
+        event_type:batch.test&&mode==='answer'?'TEST':'PRACTICE',rating:null,correct:mode==='answer'?ok:null,
+        duration_ms:Date.now()-start,reviewed_at:Date.now(),meta_json:{exercise_type:'CLOZE',
+          score:mode==='answer'?Number(ok):null,max_score:mode==='answer'?1:null,grading:mode==='answer'?'EXACT':'SELF',
+          error_type:'UNKNOWN',test_id:batch.test_id,state_after:null,due_after:null,
+          flagged:mode==='flag',sentence_hash:V.hash(item.sentence),...(mode==='flag'?{sentence:item.sentence.slice(0,800),answer:item.answer.slice(0,250)}:{})}};
+      try{await db.consume(batch,event);}catch(_){locked=false;VM.toast('Chưa lưu được kết quả. Thử lại.');return;}
+      if(event)db.sync(false).catch(()=>{});
+      if(view!=='exercise')return;
+      batch.cursor++;
+      const next=()=>batch.cursor<batch.items.length?question(batch):home();
+      if(mode!=='answer'){if(mode==='flag')VM.toast('Đã ghi báo lỗi, không tính điểm.');next();return;}
+      $('coreAnswer').disabled=true;
+      $('coreCheck').remove();$('coreSkip').remove();$('coreFlag').remove();
+      $('coreResult').innerHTML='<b>'+ (ok?'Đúng':'Chưa khớp đáp án') +'</b><div class="lp-text">'+esc(item.answer)+'</div><p>'+
+        esc(item.explanation)+'</p>'+action('coreNext',batch.cursor<batch.items.length?'Tiếp theo':'Xem kết quả','lp-focus');
+      $('coreNext').onclick=next;
+    }
+  }
+  VM.openPath=function(){
+    $('pathPanel').classList.add('open');
+    $('pathClose').onclick=()=>{generation++;view='';if(controller)controller.abort();$('pathPanel').classList.remove('open');};
+    home();
   };
 })(VM);
 
@@ -4744,7 +4983,6 @@
     if (!VM.gradeAllowed(mode)) mode = VM.maxGrade();
     var card = st.queue.shift();
     if (!card) return;
-    if (VM.learning) VM.learning.review(card, mode);
     var now = Date.now();
     st.sessionAttempts += 1;
     var dk = VM.todayKey();
@@ -8239,7 +8477,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       : 'Ôn sâu 30 phút · Nấc cao & phân tích trade-off';
 
     var masteryHtml = '';
-    if (st.cards && st.cards.length && VM.computeMasteryMap) {
+    if (!(VM.coreV1 && isLangDom && (st.lang==='fr'||st.lang==='all')) && st.cards && st.cards.length && VM.computeMasteryMap) {
       var mm = VM.computeMasteryMap(st.cards, Date.now());
       masteryHtml = '<div class="mm-box">' +
         '<div class="mm-title">🧭 Bản đồ thành thạo</div>' +
@@ -8258,7 +8496,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     }
 
     var effHtml = '';
-    if (st.cards && st.cards.length && VM.computeEfficiencyStats) {
+    if (!(VM.coreV1 && isLangDom && (st.lang==='fr'||st.lang==='all')) && st.cards && st.cards.length && VM.computeEfficiencyStats) {
       var ef = VM.computeEfficiencyStats(st.cards, VM.getWordSignals ? VM.getWordSignals() : {});
       effHtml = '<div class="mm-box">' +
         '<div class="mm-title">📊 Hiệu suất học</div>' +
@@ -8279,7 +8517,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">⚠️ Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
       domainTabsHtml +
-      (VM.pathLabel ? '<button type="button" class="path-link" id="openPath">Lộ trình <span>' + VM.esc(VM.pathLabel()) + ' ›</span></button>' : '') +
+      (VM.pathLabel && isLangDom && (st.lang==='fr'||st.lang==='all') ? '<button type="button" class="path-link" id="openPath">Lộ trình <span>' + VM.esc(VM.pathLabel()) + ' ›</span></button>' : '') +
       '<div class="entry-hero">' +
         '<div class="streak-pill">⚡ Chuỗi ' + VM.calcStreak() + ' ngày · ' + track.icon + ' ' + VM.esc(track.label) + '</div>' +
         '<h1>Hôm nay pin bạn thế nào?</h1>' +
@@ -9175,7 +9413,6 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var isCorrect = picked === d.answer;
     var rtMs = Math.max(100, Date.now() - (st.drillShownAt || Date.now()));
     var isFast = isCorrect && !st.drillPeeked && rtMs <= 4500;
-    if (VM.learning && !st.drillPeeked) VM.learning.review(d, isCorrect ? 'know' : 'forget');
     st.drillLastRtMs = rtMs;
     st.drillLastGrade = !isCorrect ? 'again' : (isFast ? 'good' : 'hard');
 
@@ -10680,10 +10917,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     if (source && sources.has(source)) {
       return Array.from(sources.get(source).values()).sort(function (a, b) { return b.score - a.score; }).slice(0, short ? 6 : 12);
     }
-    var priority = VM.learning && VM.learning.dashboard(R.lang).pick;
-    var hints = priority && priority.state === 'weak' && priority.level === R.level && priority.match
-      ? priority.focus.split(', ').filter(function (s) { return priority.match.test(s.replace(/’/g, "'")); }).slice(0, 2)
-        .map(function (text) { return { text:text, title:'Lộ trình · ' + priority.label }; }) : [];
+    var hints = R.lang === 'fr' ? (VM.coreHints || []).filter(function (n) { return n.level === R.level; })
+      .slice(0,2).map(function (n) { return {text:n.lemma,title:'Cần luyện · '+n.skill}; }) : [];
     var marked = Object.keys(sig).map(function (k) { return sig[k]; })
       .filter(function (w) { return w && (!w.lang || w.lang === R.lang); })
       .sort(function (a, b) { return (Number(b.hits) || 0) - (Number(a.hits) || 0); })
@@ -11348,7 +11583,11 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       if (!data) return;
       st.cards = VM.mergePendingLocalCards(VM.unstickSavedCards(data.cards || []));
       st.drills = VM.fixDrillLangs(data.drills || []);
-      if (VM.learning) VM.learning.sync();
+      if (VM.storage) VM.storage.sync(true).then(function () {
+        return VM.storage.restore(st.cards);
+      }).then(function () { if (VM.refreshCore) VM.refreshCore(); }).catch(function () {
+        if (showToast) VM.toast('Alaya chưa đồng bộ. Kết quả vẫn giữ trên máy.');
+      });
       st.pendingRefills = Number(data.pending_refills) || 0;
       st.settings = Object.assign(st.settings, data.settings || {});
       st.dailyCounts = data.daily_counts || {};
@@ -11504,6 +11743,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
   };
 
   VM.loadLocal();
+  if (VM.storage) VM.storage.restore(VM.state.cards).catch(function () {});
   VM.unstickSavedCards(VM.state.cards);
   VM.state.cards = VM.mergePendingLocalCards(VM.state.cards);
   VM.restoreSession();
