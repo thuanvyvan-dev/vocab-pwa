@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@43">
+<meta name="vocab-ver" content="@44">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -737,7 +737,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@43</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@44</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -779,7 +779,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@43)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@44)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -809,7 +809,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@43" };
+  var VM = { APP_VERSION: "@44" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -7240,18 +7240,33 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       if (typeof VM.render === 'function') VM.render();
       return { ok: false, offline: true, reason: st.aiRubricErr };
     }
+    var reqPayload = {
+      card_id: String(card.id || ''),
+      card_type: VM.cardTypeOf ? VM.cardTypeOf(card) : card.card_type,
+      question: String(p.question || p.prompt || card.sentence || ''),
+      expected: String(p.expected || p.expected_choice || p.model_answer || card.meaning_vi || ''),
+      rubric: p.rubric,
+      user_answer: String(userAnswer || '')
+    };
+    var bridgeUrl = 'http' + ':' + '//127.0.0.1:17890/grade-rubric';
     var call;
-    try {
-      call = Promise.resolve(VM.rpc('apiGradeRubric', [{
-        card_id: String(card.id || ''),
-        card_type: VM.cardTypeOf ? VM.cardTypeOf(card) : card.card_type,
-        question: String(p.question || p.prompt || card.sentence || ''),
-        expected: String(p.expected || p.expected_choice || p.model_answer || card.meaning_vi || ''),
-        rubric: p.rubric,
-        user_answer: String(userAnswer || '')
-      }]));
-    } catch (e) {
-      return Promise.resolve(fail('offline'));
+    if (typeof fetch === 'function') {
+      call = fetch(bridgeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reqPayload)
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res && res.ok === true && Array.isArray(res.items)) return res;
+        throw new Error('bridge_unavailable');
+      }).catch(function () {
+        return VM.rpc('apiGradeRubric', [reqPayload]);
+      });
+    } else {
+      try {
+        call = Promise.resolve(VM.rpc('apiGradeRubric', [reqPayload]));
+      } catch (e) {
+        return Promise.resolve(fail('offline'));
+      }
     }
     return call.then(function (res) {
       if (!res || res.ok !== true || !Array.isArray(res.items)) return fail((res && res.reason) || 'offline');
@@ -7489,8 +7504,11 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       if (Array.isArray(p.rubric) && p.rubric.length) {
         bodyHtml += renderRubricChecklist(p.rubric, st.rubricTicks);
         if (st.recallMeta && st.recallMeta.text) {
-          bodyHtml += '<button type="button" class="mini-btn ai-rubric-btn" id="btnAiRubric"' + (st.aiRubricBusy ? ' disabled' : '') + '>' +
-            (st.aiRubricBusy ? '⏳ AI đang chấm phản biện...' : '🤖 AI chấm phản biện') + '</button>';
+          bodyHtml += '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="mini-btn ai-rubric-btn" id="btnAiRubric"' + (st.aiRubricBusy ? ' disabled' : '') + '>' +
+              (st.aiRubricBusy ? '⏳ AI đang chấm phản biện...' : '🤖 AI chấm phản biện') + '</button>' +
+            (VM.submitAsyncGrading ? '<button type="button" class="mini-btn" id="btnAsyncRubric">📨 Nộp chấm ngầm &amp; Qua thẻ</button>' : '') +
+          '</div>';
         }
         if (st.aiRubricResult && st.aiRubricResult.ok) bodyHtml += renderAiRubricBox(st.aiRubricResult, p.rubric);
       }
@@ -7567,6 +7585,32 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     } else {
       var bAi = document.getElementById('btnAiRubric');
       if (bAi) bAi.onclick = function () { if (!st.aiRubricBusy) VM.requestAiRubric(card, st.recallMeta.text); };
+      var bAs = document.getElementById('btnAsyncRubric');
+      if (bAs && VM.submitAsyncGrading) {
+        bAs.onclick = function () {
+          VM.submitAsyncGrading({
+            mode: 'rubric',
+            lang: card.lang || 'vi',
+            taskType: ct,
+            sourceText: String(p.context || p.scenario || card.word || ''),
+            prompt: String(p.question || p.prompt || card.sentence || ''),
+            expected: String(p.expected || p.expected_choice || p.model_answer || card.meaning_vi || ''),
+            rubric: p.rubric || [],
+            userAnswer: st.recallMeta && st.recallMeta.text ? st.recallMeta.text : '',
+            cardId: String(card.id || '')
+          });
+          st.queue.shift();
+          if (st.reserve && st.reserve.length) st.queue.push(st.reserve.shift());
+          if (!st.queue.length) {
+            if (VM.clearSession) VM.clearSession();
+            st.view = 'summary';
+          } else if (VM.saveSession) {
+            VM.saveSession();
+          }
+          if (VM.resetCardTransient) VM.resetCardTransient();
+          VM.render();
+        };
+      }
       main.querySelectorAll('[data-rkey]').forEach(function (b) {
         b.onclick = function () {
           var k = b.getAttribute('data-rkey');
@@ -7811,6 +7855,9 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var readerBtnHtml = isLangDom
       ? '<button class="arena-entry-btn" id="btnOpenReader"><div class="arena-entry-top"><div><div class="arena-entry-title">📖 Phòng Đọc theo Cụm (Extensive)</div></div></div></button>'
       : '';
+    var wb = VM.getWritingInboxBadge ? VM.getWritingInboxBadge() : { pending: 0, doneUnread: 0 };
+    var wBadgeTxt = wb.doneUnread ? (wb.doneUnread + ' bài xong') : (wb.pending ? (wb.pending + ' đang chấm') : 'AI chấm sâu');
+    var writingBtnHtml = '<button class="arena-entry-btn" id="btnOpenWriting"><div class="arena-entry-top"><div><div class="arena-entry-title">✍️ Viết / Paraphrase &amp; Hộp thư AI</div><div class="arena-entry-sub">Nộp bài tự do → AI chấm ngầm không ép 1 đáp án · Viết lại lần 2</div></div><span class="arena-entry-badge" style="' + (wb.doneUnread ? 'background:rgba(34,197,94,.22);color:#86efac;' : '') + '">' + VM.esc(wBadgeTxt) + '</span></div></button>';
 
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">⚠️ Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
@@ -7835,6 +7882,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         zhExtraHtml +
         csExtraHtml +
         readerBtnHtml +
+        writingBtnHtml +
         effHtml +
         masteryHtml +
         addCardBtnHtml +
@@ -7883,6 +7931,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     });
     var brd = document.getElementById('btnOpenReader');
     if (brd) brd.onclick = function () { if (VM.openReaderDrawer) VM.openReaderDrawer(); };
+    var bwr = document.getElementById('btnOpenWriting');
+    if (bwr) bwr.onclick = function () { if (VM.openWritingInbox) VM.openWritingInbox(); };
     var bss = document.getElementById('btnSpeakSess');
     if (bss) bss.onclick = function () {
       st.exerciseMode = 'type_speak';
@@ -10283,6 +10333,456 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var close = $('closeReader');
     if (close) close.onclick = closeReader;
     render();
+  };
+})((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
+
+  /* === ui/writing-inbox.js === */
+(function (VM) {
+  var BRIDGE_BASE = 'http' + ':' + '//127.0.0.1:17890';
+  var LS_KEY = 'VM_GRADE_QUEUE_LOCAL';
+  var pollTimer = null;
+  var W = {
+    open: false,
+    tab: 'write',
+    lang: 'fr',
+    taskType: 'paraphrase_natural',
+    sourceText: '',
+    prompt: '',
+    userAnswer: '',
+    cardId: '',
+    rewriteFromId: '',
+    items: [],
+    rec: null
+  };
+
+  function esc(s) { return VM.esc ? VM.esc(s) : String(s == null ? '' : s); }
+
+  function readLocal() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function writeLocal(list) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify((list || []).slice(0, 80))); } catch (_) {}
+  }
+
+  function mergeItems(remote, local) {
+    var map = {};
+    (local || []).forEach(function (it) { if (it && it.id) map[it.id] = it; });
+    (remote || []).forEach(function (it) { if (it && it.id) map[it.id] = it; });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+  }
+
+  function postBridge(path, body) {
+    return fetch(BRIDGE_BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('bridge_http_' + r.status));
+        return j;
+      });
+    });
+  }
+
+  function getBridge(path) {
+    return fetch(BRIDGE_BASE + path).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('bridge_http_' + r.status));
+        return j;
+      });
+    });
+  }
+
+  function flushOfflineItems() {
+    var local = readLocal();
+    var queued = local.filter(function (x) { return x && x.status === 'queued_local'; });
+    if (!queued.length) return Promise.resolve();
+    return Promise.all(queued.map(function (it) {
+      return postBridge('/grade-queue/submit', it).then(function (res) {
+        var idx = local.findIndex(function (x) { return x && x.id === it.id; });
+        if (idx >= 0 && res && res.item) local[idx] = res.item;
+      }).catch(function () {});
+    })).then(function () { writeLocal(local); });
+  }
+
+  function recordGapSignals(items) {
+    if (!VM.recordWordSignals) return;
+    var toSave = [];
+    (items || []).forEach(function (it) {
+      if (it && it.status === 'done' && it.result && it.result.gap && !it._gapSaved) {
+        it._gapSaved = true;
+        toSave.push({ text: it.result.gap.slice(0, 80), cat: 'frame', status: 'fuzzy', lang: it.lang || 'fr' });
+      }
+    });
+    if (toSave.length) VM.recordWordSignals(toSave);
+  }
+
+  VM.syncWritingInbox = function () {
+    return flushOfflineItems().then(function () {
+      return getBridge('/grade-queue/list');
+    }).then(function (res) {
+      var merged = mergeItems(res.items || [], readLocal().filter(function (x) { return x.status === 'queued_local'; }));
+      recordGapSignals(merged);
+      W.items = merged;
+      writeLocal(merged);
+      ensurePolling();
+      if (W.open) renderDrawer();
+      else if (VM.state && VM.state.view === 'entry' && VM.renderEntry) VM.renderEntry();
+      return res;
+    }).catch(function () {
+      W.items = readLocal();
+      return { ok: false, offline: true, items: W.items };
+    });
+  };
+
+  function ensurePolling() {
+    var hasPending = (W.items || readLocal()).some(function (x) {
+      return x && (x.status === 'pending' || x.status === 'grading' || x.status === 'queued_local');
+    });
+    if (hasPending && !pollTimer) {
+      pollTimer = setInterval(function () { VM.syncWritingInbox(); }, 15000);
+    } else if (!hasPending && pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  VM.getWritingInboxBadge = function () {
+    var list = W.items && W.items.length ? W.items : readLocal();
+    var pending = 0;
+    var doneUnread = 0;
+    list.forEach(function (x) {
+      if (!x) return;
+      if (x.status === 'pending' || x.status === 'grading' || x.status === 'queued_local') pending += 1;
+      else if (x.status === 'done' && !x.reviewed) doneUnread += 1;
+    });
+    return { pending: pending, doneUnread: doneUnread };
+  };
+
+  VM.submitAsyncGrading = function (payload) {
+    var p = payload || {};
+    var ans = String(p.userAnswer || p.user_answer || '').trim();
+    if (!ans) {
+      if (VM.toast) VM.toast('⚠ Bạn chưa nhập bài làm!');
+      return Promise.resolve({ ok: false, error: 'empty' });
+    }
+    var item = {
+      id: 'gq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      mode: p.mode === 'rubric' ? 'rubric' : 'writing',
+      lang: String(p.lang || (VM.state && VM.state.lang !== 'all' ? VM.state.lang : 'fr')),
+      taskType: String(p.taskType || 'paraphrase_natural'),
+      sourceText: String(p.sourceText || ''),
+      prompt: String(p.prompt || ''),
+      userAnswer: ans,
+      cardId: String(p.cardId || ''),
+      expected: String(p.expected || ''),
+      rubric: Array.isArray(p.rubric) ? p.rubric : [],
+      status: 'queued_local',
+      createdAt: new Date().toISOString(),
+      reviewed: false
+    };
+    var local = readLocal();
+    local.unshift(item);
+    writeLocal(local);
+    W.items = local;
+    ensurePolling();
+    if (VM.toast) VM.toast('📨 Đã nộp bài cho AI chấm ngầm!');
+
+    return postBridge('/grade-queue/submit', item).then(function (res) {
+      var list = readLocal();
+      var idx = list.findIndex(function (x) { return x && x.id === item.id; });
+      if (idx >= 0 && res && res.item) list[idx] = res.item;
+      writeLocal(list);
+      W.items = list;
+      ensurePolling();
+      if (W.open) renderDrawer();
+      return res;
+    }).catch(function () {
+      if (VM.toast) VM.toast('💾 Đã lưu chờ gửi — bật PC Worker hoặc Alaya Bridge để AI chấm');
+      return { ok: true, queuedLocal: true, item: item };
+    });
+  };
+
+  function pickRandomSourceCard(lang) {
+    var cards = (VM.state && VM.state.cards) || [];
+    var pool = cards.filter(function (c) {
+      return c && c.sentence && (!lang || lang === 'all' || c.lang === lang) && (!VM.cardDomain || VM.cardDomain(c) === 'languages');
+    });
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function applyFsrsChoice(item, mode) {
+    var cards = (VM.state && VM.state.cards) || [];
+    var card = item.cardId ? cards.find(function (c) { return String(c.id) === String(item.cardId); }) : null;
+    if (card && VM.FSRS && VM.migrateCardToFsrs && VM.pushSyncQueue) {
+      var now = Date.now();
+      var ratingMap = { forget: 1, hard: 2, know: 3, easy: 4 };
+      var rating = ratingMap[mode] || 3;
+      var next = VM.FSRS.schedule(VM.migrateCardToFsrs(card, now), rating, now, {});
+      card.state = mode === 'forget' ? next.state : VM.FSRS.STATE.REVIEW;
+      card.stability = Number(next.stability.toFixed(4));
+      card.difficulty = Number(next.difficulty.toFixed(4));
+      card.lapses = next.lapses;
+      card.step = 0;
+      card.last_review = now;
+      card.reps = mode === 'forget' ? 0 : (Number(card.reps) || 0) + (mode === 'easy' ? 2 : 1);
+      var ivDays = Math.max(1, Math.round(next.interval_days || 1));
+      card.interval = mode === 'forget' ? 0 : ivDays;
+      card.due = mode === 'forget' ? (now + 4 * 3600000) : (now + ivDays * 86400000);
+      VM.pushSyncQueue({
+        review_id: 'rev_wr_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        card_id: card.id,
+        rating: rating,
+        reviewed_at: now,
+        state: card.state,
+        stability: card.stability,
+        difficulty: card.difficulty,
+        reps: card.reps,
+        lapses: card.lapses,
+        step: card.step,
+        interval: card.interval,
+        ease: card.ease || 2.5,
+        status: card.status || 'LEARNING',
+        last_review: now,
+        due: card.due
+      });
+      if (VM.saveLocal) VM.saveLocal();
+      if (VM.flushSyncQueue) VM.flushSyncQueue();
+    }
+
+    var local = readLocal();
+    var target = local.find(function (x) { return x && x.id === item.id; });
+    if (target) { target.reviewed = true; target.chosenGrade = mode; }
+    writeLocal(local);
+    W.items = local;
+    postBridge('/grade-queue/ack', { id: item.id, chosenGrade: mode }).catch(function () {});
+    if (VM.toast) VM.toast('✅ Đã chốt kết quả vào FSRS');
+    renderDrawer();
+  }
+
+  function ensureDrawerEl() {
+    var el = document.getElementById('drawerWriting');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'drawerWriting';
+    el.className = 'drawer';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function renderWriteTab() {
+    var tasks = [
+      { id: 'paraphrase_natural', label: '✨ Paraphrase tự nhiên' },
+      { id: 'paraphrase_formal', label: '💼 Lịch sự / Công việc' },
+      { id: 'paraphrase_casual', label: '💬 Khẩu ngữ ngắn gọn' },
+      { id: 'free_write', label: '✍️ Tự viết / Feynman' }
+    ];
+    return '' +
+      (W.rewriteFromId ? '<div style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid #f59e0b;font-size:12px;margin-bottom:8px;">✍️ Đang viết lại lần 2 dựa trên góp ý của AI</div>' : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+        ['fr', 'en', 'zh', 'vi'].map(function (l) {
+          return '<button type="button" class="mini-btn' + (W.lang === l ? ' active' : '') + '" data-wlang="' + l + '">' + l.toUpperCase() + '</button>';
+        }).join('') +
+        '<button type="button" class="mini-btn" id="btnPickWriteCard" style="margin-left:auto;">🎲 Đổi câu từ thẻ</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+        tasks.map(function (t) {
+          return '<button type="button" class="mini-btn' + (W.taskType === t.id ? ' active' : '') + '" data-wtask="' + t.id + '">' + t.label + '</button>';
+        }).join('') +
+      '</div>' +
+      '<label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">Câu gốc / Ngữ cảnh (tùy chọn)</label>' +
+      '<textarea id="wSource" class="recall-in" rows="2" style="width:100%;min-height:54px;margin-bottom:8px;" placeholder="Dán câu cần paraphrase hoặc để trống để tự viết...">' + esc(W.sourceText) + '</textarea>' +
+      '<label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">Yêu cầu thêm (tùy chọn)</label>' +
+      '<input id="wPrompt" class="recall-in" style="width:100%;margin-bottom:8px;" placeholder="Vd: Viết mềm hơn với đồng nghiệp, dùng từ khác..." value="' + esc(W.prompt) + '">' +
+      '<label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">Bài viết của bạn</label>' +
+      '<textarea id="wAnswer" class="recall-in" rows="4" style="width:100%;min-height:110px;margin-bottom:8px;" placeholder="Nhập câu bạn tự viết hoặc bấm 🎙 Nói...">' + esc(W.userAnswer) + '</textarea>' +
+      '<div style="display:flex;gap:8px;">' +
+        '<button type="button" class="btn-sec" id="btnWriteMic" style="flex:1;padding:10px;">🎙 Nói</button>' +
+        '<button type="button" class="btn-primary" id="btnWriteSubmit" style="flex:2;padding:10px;">📨 Nộp AI chấm ngầm</button>' +
+      '</div>';
+  }
+
+  function renderInboxTab() {
+    var list = W.items || [];
+    if (!list.length) {
+      return '<div style="text-align:center;color:var(--muted);padding:24px 8px;font-size:13px;">Chưa có bài nộp nào. Sang tab <b>✍️ Viết / Paraphrase</b> để nộp bài đầu tiên nhé!</div>';
+    }
+    var gradeLbl = { forget: 'Quên', hard: 'Khó', know: 'Tốt', easy: 'Dễ' };
+    return '<div style="display:flex;flex-direction:column;gap:10px;">' + list.map(function (it) {
+      var stBadge = it.status === 'done'
+        ? (it.reviewed ? '✅ Đã chốt' : '📬 Đã chấm xong')
+        : (it.status === 'error' ? '❌ Lỗi' : '⏳ AI đang chấm...');
+      var r = it.result;
+      var body = '<div style="border:1px solid #27272f;border-radius:12px;padding:12px;background:#141418;">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:6px;">' +
+          '<span>' + esc((it.lang || '').toUpperCase()) + ' · ' + esc(it.taskType || it.mode) + '</span>' +
+          '<b style="color:' + (it.status === 'done' ? '#86efac' : (it.status === 'error' ? '#fca5a5' : '#fbbf24')) + ';">' + stBadge + '</b>' +
+        '</div>' +
+        (it.sourceText ? '<div style="font-size:12px;color:#a1a1aa;margin-bottom:4px;">Gốc: ' + esc(it.sourceText) + '</div>' : '') +
+        '<div style="font-size:13px;color:#fafafa;margin-bottom:8px;"><b>Bạn viết:</b> ' + esc(it.userAnswer) + '</div>';
+
+      if (it.status === 'error') {
+        body += '<div style="font-size:12px;color:#fca5a5;">' + esc(it.error || 'Chưa kết nối AI') + '</div>';
+      } else if (it.status === 'done' && r) {
+        body += '<div style="font-size:12.5px;line-height:1.45;display:grid;gap:4px;border-top:1px solid #27272f;padding-top:8px;">' +
+          '<div><b>🎯 Điểm: ' + esc(r.score) + '/100</b>' + (r.suggested_grade ? ' · Gợi ý FSRS: <b>' + esc(gradeLbl[r.suggested_grade] || r.suggested_grade) + '</b>' : '') + '</div>' +
+          (r.meaning ? '<div><b>• Đúng ý:</b> ' + esc(r.meaning) + '</div>' : '') +
+          (r.naturalness ? '<div><b>• Tự nhiên:</b> ' + esc(r.naturalness) + '</div>' : '') +
+          (r.grammar ? '<div><b>• Ngữ pháp:</b> ' + esc(r.grammar) + '</div>' : '') +
+          (r.minimal_edit ? '<div style="color:#fde68a;"><b>✨ Sửa nhẹ:</b> ' + esc(r.minimal_edit) + '</div>' : '') +
+          (r.native_upgrade ? '<div style="color:#86efac;"><b>🌟 Bản bản xứ:</b> ' + esc(r.native_upgrade) + '</div>' : '') +
+          (r.gap ? '<div style="color:#93c5fd;"><b>🎯 Cần nhớ:</b> ' + esc(r.gap) + '</div>' : '') +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+          '<button type="button" class="mini-btn" data-wrewrite="' + esc(it.id) + '">✍️ Viết lại lần 2</button>' +
+          ['forget', 'hard', 'know', 'easy'].map(function (gm) {
+            var star = r.suggested_grade === gm ? ' ★' : '';
+            var on = it.chosenGrade === gm ? ' active' : '';
+            return '<button type="button" class="mini-btn' + on + '" data-wfsrs="' + gm + '" data-wid="' + esc(it.id) + '">' + gradeLbl[gm] + star + '</button>';
+          }).join('') +
+        '</div>';
+      }
+      body += '</div>';
+      return body;
+    }).join('') + '</div>';
+  }
+
+  function renderDrawer() {
+    var el = ensureDrawerEl();
+    var b = VM.getWritingInboxBadge();
+    var inboxBadge = b.doneUnread ? (' (' + b.doneUnread + ' mới)') : (b.pending ? (' (' + b.pending + ' đang chấm)') : '');
+    el.innerHTML = '<div class="drawer-head">' +
+      '<b>✍️ Viết / Paraphrase &amp; Hộp thư AI</b>' +
+      '<button class="mini-btn" id="closeWritingDrawer">✕</button>' +
+    '</div>' +
+    '<div style="display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid #27272f;">' +
+      '<button type="button" class="mini-btn' + (W.tab === 'write' ? ' active' : '') + '" data-wtab="write" style="flex:1;">✍️ Viết / Paraphrase</button>' +
+      '<button type="button" class="mini-btn' + (W.tab === 'inbox' ? ' active' : '') + '" data-wtab="inbox" style="flex:1;">📬 Hộp thư' + esc(inboxBadge) + '</button>' +
+      '<button type="button" class="mini-btn" id="btnSyncWriting">🔄</button>' +
+    '</div>' +
+    '<div class="drawer-body">' + (W.tab === 'write' ? renderWriteTab() : renderInboxTab()) + '</div>';
+
+    document.getElementById('closeWritingDrawer').onclick = function () {
+      W.open = false;
+      el.classList.remove('open');
+      if (VM.state && VM.state.view === 'entry' && VM.renderEntry) VM.renderEntry();
+    };
+    el.querySelectorAll('[data-wtab]').forEach(function (btn) {
+      btn.onclick = function () { W.tab = btn.getAttribute('data-wtab'); renderDrawer(); };
+    });
+    document.getElementById('btnSyncWriting').onclick = function () { VM.syncWritingInbox(); };
+
+    if (W.tab === 'write') {
+      el.querySelectorAll('[data-wlang]').forEach(function (btn) {
+        btn.onclick = function () { W.lang = btn.getAttribute('data-wlang'); renderDrawer(); };
+      });
+      el.querySelectorAll('[data-wtask]').forEach(function (btn) {
+        btn.onclick = function () { W.taskType = btn.getAttribute('data-wtask'); renderDrawer(); };
+      });
+      var bPick = document.getElementById('btnPickWriteCard');
+      if (bPick) bPick.onclick = function () {
+        var c = pickRandomSourceCard(W.lang);
+        if (!c) { if (VM.toast) VM.toast('Chưa có thẻ ngôn ngữ này'); return; }
+        W.sourceText = c.sentence;
+        W.cardId = String(c.id || '');
+        renderDrawer();
+      };
+      var bMic = document.getElementById('btnWriteMic');
+      if (bMic) bMic.onclick = function () {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { if (VM.toast) VM.toast('Trình duyệt chưa hỗ trợ nói'); return; }
+        if (W.rec) { try { W.rec.stop(); } catch (_) {} W.rec = null; bMic.textContent = '🎙 Nói'; return; }
+        var rec = new SR();
+        rec.lang = W.lang === 'zh' ? 'zh-CN' : (W.lang === 'en' ? 'en-US' : (W.lang === 'vi' ? 'vi-VN' : 'fr-FR'));
+        rec.interimResults = true;
+        rec.onresult = function (ev) {
+          var txt = '';
+          for (var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+          var aEl = document.getElementById('wAnswer');
+          if (aEl) aEl.value = txt;
+        };
+        rec.onend = function () { W.rec = null; bMic.textContent = '🎙 Nói'; };
+        rec.start();
+        W.rec = rec;
+        bMic.textContent = '⏹ Dừng';
+      };
+      var bSub = document.getElementById('btnWriteSubmit');
+      if (bSub) bSub.onclick = function () {
+        W.sourceText = (document.getElementById('wSource') || {}).value || '';
+        W.prompt = (document.getElementById('wPrompt') || {}).value || '';
+        W.userAnswer = (document.getElementById('wAnswer') || {}).value || '';
+        VM.submitAsyncGrading({
+          mode: 'writing',
+          lang: W.lang,
+          taskType: W.taskType,
+          sourceText: W.sourceText,
+          prompt: W.prompt,
+          userAnswer: W.userAnswer,
+          cardId: W.cardId
+        }).then(function (res) {
+          if (res && res.ok) {
+            W.userAnswer = '';
+            W.rewriteFromId = '';
+            W.tab = 'inbox';
+            renderDrawer();
+          }
+        });
+      };
+    } else {
+      el.querySelectorAll('[data-wrewrite]').forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.getAttribute('data-wrewrite');
+          var it = (W.items || []).find(function (x) { return x && x.id === id; });
+          if (!it) return;
+          W.lang = it.lang || 'fr';
+          W.taskType = it.taskType || 'paraphrase_natural';
+          W.sourceText = it.sourceText || '';
+          W.prompt = it.prompt || '';
+          W.userAnswer = it.userAnswer || '';
+          W.cardId = it.cardId || '';
+          W.rewriteFromId = it.id;
+          W.tab = 'write';
+          renderDrawer();
+        };
+      });
+      el.querySelectorAll('[data-wfsrs]').forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.getAttribute('data-wid');
+          var mode = btn.getAttribute('data-wfsrs');
+          var it = (W.items || []).find(function (x) { return x && x.id === id; });
+          if (it) applyFsrsChoice(it, mode);
+        };
+      });
+    }
+  }
+
+  VM.openWritingInbox = function (opts) {
+    var o = opts || {};
+    W.open = true;
+    if (o.tab) W.tab = o.tab;
+    else {
+      var b = VM.getWritingInboxBadge();
+      W.tab = b.doneUnread > 0 ? 'inbox' : 'write';
+    }
+    if (o.lang) W.lang = o.lang;
+    else if (VM.state && VM.state.lang && VM.state.lang !== 'all') W.lang = VM.state.lang;
+    if (!W.sourceText && !o.keepSource) {
+      var c = pickRandomSourceCard(W.lang);
+      if (c) { W.sourceText = c.sentence; W.cardId = String(c.id || ''); }
+    }
+    var el = ensureDrawerEl();
+    el.classList.add('open');
+    W.items = readLocal();
+    renderDrawer();
+    VM.syncWritingInbox();
   };
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
 
