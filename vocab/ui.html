@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@44">
+<meta name="vocab-ver" content="@45">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -737,7 +737,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@44</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@45</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -779,7 +779,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@44)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@45)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -809,7 +809,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@44" };
+  var VM = { APP_VERSION: "@45" };
   /* === config/languages.js === */
   VM.LANGS = {
     fr: {
@@ -7332,7 +7332,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var tMap = ticks || {};
     var ev = VM.evaluateRubricTicks(list, tMap);
     return '<div class="rubric-box">' +
-      '<div class="rubric-head"><span>✅ Self-Rubric Checklist (0ms)</span><span class="rubric-sc">' + ev.score + '/100 · ' + VM.esc(ev.reason) + '</span></div>' +
+      '<div class="rubric-head"><span>✅ Tự kiểm tra lời giải</span><span class="rubric-sc">' + ev.score + '/100 · ' + VM.esc(ev.reason) + '</span></div>' +
       '<div class="rubric-list">' + list.map(function (r, idx) {
         var key = String(r.id || ('r' + idx));
         var on = Boolean(tMap[key]);
@@ -7344,6 +7344,99 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     '</div>';
   }
 
+  // Older JavaScript drills describe the output but omit the declarations.
+  // Only infer a result for two simple literals and their direct addition.
+  VM.explainStringAddition = function (p) {
+    if (p.explanation || !Array.isArray(p.bug_lines) || p.bug_lines.length !== 1 ||
+        !Array.isArray(p.rubric) || p.rubric.length !== 2) return p;
+    var lines = String(p.code || '').split(/\r?\n/).map(function (line) { return line.split('/' + '/')[0]; });
+    var line = Number(p.bug_lines[0]);
+    var expr = /^\s*(?:let|const|var)\s+(\w+)\s*=\s*(\w+)\s*\+\s*(\w+)\s*;?\s*$/.exec(lines[line - 1]);
+    if (!expr || line !== 3) return p;
+    var a = /^\s*(?:let|const|var)\s+(\w+)\s*=\s*(["'])(\d{1,8})\2\s*;?\s*$/.exec(lines[0]);
+    var b = /^\s*(?:let|const|var)\s+(\w+)\s*=\s*(0|[1-9]\d{0,7})\s*;?\s*$/.exec(lines[1]);
+    if (!a || !b || expr[2] !== a[1] || expr[3] !== b[1]) return p;
+    var cast = 'Number(' + a[1] + ')';
+    if (!p.fix_diff || JSON.stringify(p.fix_diff).indexOf(cast) < 0) return p;
+    var joined = a[3] + b[2];
+    var sum = Number(a[3]) + Number(b[2]);
+    var cause = 'Dòng 1 gán cho ' + a[1] + ' giá trị ' + a[2] + a[3] + a[2] + '. Dấu nháy bao quanh giá trị cho biết đây là chuỗi. Dòng 2 gán cho ' + b[1] + ' số ' + b[2] + '.';
+    var effect = 'Ở dòng 3, toán tử + chuyển số ' + b[2] + ' thành chuỗi "' + b[2] + '" rồi nối hai chuỗi thành "' + joined + '".';
+    var fix = cast + ' đổi "' + a[3] + '" thành số ' + Number(a[3]) + ', nên ' + Number(a[3]) + ' + ' + b[2] + ' = ' + sum + '.';
+    return Object.assign({}, p, {
+      explanation: cause + ' ' + effect + ' ' + fix,
+      rubric: [
+        Object.assign({}, p.rubric[0], { criterion: 'Tôi giải thích được vì sao giá trị "' + a[3] + '" của ' + a[1] + ' ở dòng 1 khiến dấu + ở dòng 3 nối chuỗi thành "' + joined + '".' }),
+        Object.assign({}, p.rubric[1], { criterion: 'Tôi biết sửa dòng 3 và giải thích được vì sao ' + cast + ' giúp ' + expr[1] + ' nhận giá trị số ' + sum + '.' })
+      ]
+    });
+  };
+
+  var pendingRewrites = new Set();
+  VM.rewriteStudyCard = async function (card) {
+    var id = String(card.id);
+    if (pendingRewrites.has(id)) return;
+    pendingRewrites.add(id);
+    var st = VM.state;
+    var button = document.getElementById('btnFlag');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Đang viết lại lời giải…';
+    }
+    var ctrl = new AbortController();
+    var timeout = setTimeout(function () { ctrl.abort(); }, 150000);
+    var message = 'Chưa kết nối được AI. Mở worker trên PC hoặc Alaya Bridge trên điện thoại rồi thử lại.';
+    try {
+      var response = await fetch('http' + ':' + '//127.0.0.1:17890/rewrite-card', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+        body: JSON.stringify({ card_type: card.card_type, sentence: card.sentence, payload: card.payload })
+      });
+      if (response.status === 404) throw new Error('old_bridge');
+      message = 'AI chưa trả được lời giải mới. Thẻ cũ vẫn được giữ.';
+      var result = await response.json();
+      if (!response.ok || !result.ok || !result.payload || !result.payload.explanation) {
+        if (result.error) message = result.error;
+        throw new Error('invalid_rewrite');
+      }
+      message = 'Chưa lưu được lời giải mới. Kiểm tra kết nối rồi thử lại.';
+      var saved = await VM.rpc('apiUpdateCard', [card.id, {
+        payload: result.payload,
+        rewriteSource: { word: card.word, card_type: card.card_type, domain: card.domain, previous: card.payload.explanation || '' }
+      }]);
+      if (saved && saved.reason === 'stale') {
+        message = 'Thẻ đã thay đổi. Đồng bộ lại rồi thử viết lại.';
+        throw new Error('stale');
+      }
+      if ((!saved || !saved.ok) && card.row !== 0) throw new Error('save_failed');
+      [st.cards, st.queue, st.reserve, [card]].forEach(function (list) {
+        (list || []).forEach(function (item) {
+          if (String(item.id) === id) item.payload = result.payload;
+        });
+      });
+      VM.saveLocal();
+      VM.saveSession();
+      message = saved && saved.ok ? 'Đã cập nhật lời giải' + (st.revealed ? '.' : '. Lật thẻ để xem.') :
+        'Chỉ cập nhật trên máy này. Chưa tìm thấy thẻ trên Sheet.';
+    } catch (err) {
+      if (err.name === 'AbortError') message = 'AI trả lời quá lâu. Thử lại sau.';
+      if (err.message === 'old_bridge') message = 'Cần cập nhật và khởi động lại worker để viết lại lời giải.';
+    } finally {
+      clearTimeout(timeout);
+      pendingRewrites.delete(id);
+      if (st.queue && st.queue[0] && String(st.queue[0].id) === id && st.view === 'study') {
+        if (st.revealed) {
+          VM.render();
+          var explanation = document.getElementById('polyExplanation');
+          if (explanation) explanation.scrollIntoView({ block: 'nearest' });
+        } else {
+          button = document.getElementById('btnFlag');
+          if (button) { button.disabled = false; button.textContent = 'AI viết lại lời giải'; }
+        }
+      }
+      VM.toast(message);
+    }
+  };
+
   function renderPolyStudyCard(card) {
     var st = VM.state;
     var main = document.getElementById('mainView');
@@ -7353,6 +7446,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var dom = VM.cardDomain ? VM.cardDomain(card) : 'cs_ai';
     var track = VM.getTrack ? VM.getTrack(dom) : { icon: '💻', label: 'CS & AI' };
     var p = (card.payload && typeof card.payload === 'object') ? card.payload : {};
+    if (ct === 'cs_debug') p = VM.explainStringAddition(p);
+    var rewriting = pendingRewrites.has(String(card.id));
     var tagsHtml = (Array.isArray(card.tags) ? card.tags : []).slice(0, 4).map(function (t) {
       return '<span class="tag-chip">#' + VM.esc(t) + '</span>';
     }).join('');
@@ -7371,7 +7466,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       '<span class="foot-actions">' +
         '<button class="foot-btn" id="btnMasterCard">★ Thuộc hẳn</button>' +
         '<button class="foot-btn qfix-btn" id="btnQuickFix">🔧 Sửa nhanh</button>' +
-        '<button class="foot-btn flag-btn" id="btnFlag">🚩 AI viết lại</button>' +
+        '<button class="foot-btn flag-btn" id="btnFlag"' + (rewriting ? ' disabled' : '') + '>' +
+          (rewriting ? 'Đang viết lại lời giải…' : 'AI viết lại lời giải') + '</button>' +
       '</span>' +
     '</div>';
 
@@ -7473,7 +7569,13 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         bodyHtml += '<div class="cs-score-bar ' + plCls + '"><span>📊 ' + gPl.score + '/100</span><span>' + VM.esc(gPl.reason + numTxt) + '</span></div>';
       }
       var ans = p.expected || p.expected_choice || p.model_answer || card.meaning_vi || '';
+      if (ct === 'cs_debug' && Array.isArray(p.bug_lines) && p.bug_lines.length) {
+        var location = 'Dòng ' + p.bug_lines.join(', ');
+        if (p.explanation || !ans) ans = location;
+        else if (!/^dòng/i.test(ans)) ans = location + ' — ' + ans;
+      }
       if (ans) bodyHtml += '<div class="poly-ans"><b>🎯 Đáp án chuẩn:</b> ' + VM.esc(ans) + '</div>';
+      if (p.explanation) bodyHtml += '<div class="poly-ans" id="polyExplanation"><b>Vì sao?</b> ' + VM.esc(p.explanation) + '</div>';
       if (Array.isArray(p.trace_steps) && p.trace_steps.length) {
         bodyHtml += '<div class="poly-steps">' + p.trace_steps.map(function (s) { return '<div>• ' + VM.esc(s) + '</div>'; }).join('') + '</div>';
       }
@@ -7500,7 +7602,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       if (p.mental_model) bodyHtml += '<div class="poly-mental"><b>🧠 Mô hình tư duy:</b> ' + VM.esc(p.mental_model) + '</div>';
       if (p.anti_pattern) bodyHtml += '<div class="poly-anti"><b>⚠️ Bẫy tư duy hay mắc:</b> ' + VM.esc(p.anti_pattern) + '</div>';
       var rule = p.takeaway || (ct === 'ops_case' ? '' : p.leverage_rule) || '';
-      if (rule) bodyHtml += '<div class="slang-note">💡 ' + VM.esc(rule) + '</div>';
+      if (rule && !p.explanation) bodyHtml += '<div class="slang-note">💡 ' + VM.esc(rule) + '</div>';
       if (Array.isArray(p.rubric) && p.rubric.length) {
         bodyHtml += renderRubricChecklist(p.rubric, st.rubricTicks);
         if (st.recallMeta && st.recallMeta.text) {
@@ -7683,7 +7785,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       };
     }
     var bFlag = document.getElementById('btnFlag');
-    if (bFlag) bFlag.onclick = VM.flagCurrentCard;
+    if (bFlag) bFlag.onclick = function () { return VM.rewriteStudyCard(card); };
   }
 
   ['cs_trace', 'cs_debug', 'sys_tradeoff', 'feynman_concept', 'ops_case'].forEach(function (ctId) {
