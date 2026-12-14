@@ -9870,6 +9870,20 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return out;
   }
 
+  function normalizeAudioPeak(samples) {
+    if (!samples || !samples.length) return samples;
+    var peak = 0;
+    for (var i = 0; i < samples.length; i++) {
+      var a = samples[i] < 0 ? -samples[i] : samples[i];
+      if (a > peak) peak = a;
+    }
+    if (peak < 0.02 || peak >= 0.6) return samples;
+    var gain = Math.min(6, 0.82 / peak);
+    var out = new Float32Array(samples.length);
+    for (var j = 0; j < samples.length; j++) out[j] = Math.max(-1, Math.min(1, samples[j] * gain));
+    return out;
+  }
+
   function encodeWav16k(samples) {
     var b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
     function wr(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
@@ -10312,8 +10326,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var len = s.chunks.reduce(function (a, b) { return a + b.length; }, 0);
     var merged = new Float32Array(len), off = 0;
     s.chunks.forEach(function (c) { merged.set(c, off); off += c.length; });
-    var trimmed = VM.trimSilence(downsample(merged, inRate, 16000), 16000);
-    var wav = encodeWav16k(trimmed);
+    var trimmed = VM.trimSilence(downsample(merged, inRate, 16000), 16000, { threshold: 0.008, padSec: 0.25 });
+    var wav = encodeWav16k(normalizeAudioPeak(trimmed));
     if (st.audioBlobUrl) { try { URL.revokeObjectURL(st.audioBlobUrl); } catch (_) {} }
     st.audioBlobUrl = URL.createObjectURL(wav);
 
@@ -10676,9 +10690,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (!w) return '';
     if (FR_SPELL_OVERRIDES[w]) return FR_SPELL_OVERRIDES[w];
     w = w.replace(/^[h]/, '');
-    var endAy = /(er|ez)$/.test(w);
-    if (endAy) w = w.slice(0, -2);
-    else {
+    var hasEndErEz = w.length >= 4 && /(er|ez)$/.test(w);
+    if (!hasEndErEz) {
       w = w.replace(/(es|ent)$/, '');
       if (w.length > 2) w = w.replace(/[estdpxz]$/, '');
       if (w.length > 2) w = w.replace(/e$/, '');
@@ -10687,6 +10700,18 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var i = 0;
     while (i < w.length) {
       var rest = w.slice(i);
+      if (hasEndErEz && i === w.length - 2 && (rest === 'er' || rest === 'ez')) {
+        out += 'ay';
+        break;
+      }
+      if (/^(oy|ay|uy)[aeiouyàâäéèêëîïôöùûü]/i.test(rest)) {
+        var lead = rest.slice(0, 2);
+        var head = lead === 'oy' ? 'vwa·y' : (lead === 'ay' ? 'eh·y' : 'wee·y');
+        if (lead === 'oy') head = 'wa·y';
+        out += head;
+        i += 2;
+        continue;
+      }
       if (rest.indexOf('tion') === 0) { out += 'syohn'; i += 4; continue; }
       if (rest.indexOf('eau') === 0) { out += 'o'; i += 3; continue; }
       if (rest.indexOf('oin') === 0) { out += 'wehn'; i += 3; continue; }
@@ -10701,15 +10726,29 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (rest.indexOf('ph') === 0) { out += 'f'; i += 2; continue; }
       if (rest.indexOf('qu') === 0) { out += 'k'; i += 2; continue; }
       if (rest.indexOf('gn') === 0) { out += 'ny'; i += 2; continue; }
-      if (/^(an|am|en|em)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'ahn'; i += 2; continue; }
-      if (/^(on|om)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'ohn'; i += 2; continue; }
-      if (/^(in|im)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'ehn'; i += 2; continue; }
-      if (/^(un|um)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'uhn'; i += 2; continue; }
+      if (/^(an|am|en|em)(?![aeiouyàâäéèêëîïôöùûümn])/i.test(rest)) { out += 'ahn'; i += 2; continue; }
+      if (/^(on|om)(?![aeiouyàâäéèêëîïôöùûümn])/i.test(rest)) { out += 'ohn'; i += 2; continue; }
+      if (/^(in|im)(?![aeiouyàâäéèêëîïôöùûümn])/i.test(rest)) { out += 'ehn'; i += 2; continue; }
+      if (/^(un|um)(?![aeiouyàâäéèêëîïôöùûümn])/i.test(rest)) { out += 'uhn'; i += 2; continue; }
       var ch = w[i];
       var next = w[i + 1] || '';
-      if (ch === 'c') { out += /[eiyéèêëîï]/.test(next) ? 's' : 'k'; i++; continue; }
+      if (ch === 'c') {
+        if (/[eiyéèêëîï]/.test(next)) {
+          if (out && !/·$/.test(out)) out += '·';
+          out += 's';
+          if (next === 'e' && hasEndErEz && i === w.length - 3) { i += 1; continue; }
+        } else out += 'k';
+        i++; continue;
+      }
       if (ch === 'ç') { out += 's'; i++; continue; }
-      if (ch === 'g') { out += /[eiyéèêëîï]/.test(next) ? 'zh' : 'g'; i++; continue; }
+      if (ch === 'g') {
+        if (/[eiyéèêëîï]/.test(next)) {
+          if (out && !/·$/.test(out)) out += '·';
+          out += 'zh';
+          if (next === 'e' && hasEndErEz && i === w.length - 3) { i += 1; continue; }
+        } else out += 'g';
+        i++; continue;
+      }
       if (ch === 'j') { out += 'zh'; i++; continue; }
       if (ch === 'é') { out += 'ay'; i++; continue; }
       if (ch === 'è' || ch === 'ê' || ch === 'ë') { out += 'eh'; i++; continue; }
@@ -10722,7 +10761,6 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       out += ch;
       i++;
     }
-    if (endAy) out += 'ay';
     return out;
   }
 
@@ -10953,8 +10991,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (lang !== 'zh') {
       var sr = VM.getSimpleReading ? VM.getSimpleReading(lang, word, reading) : null;
       if (sr) {
-        var shown = (VM.showRawIpa && VM.showRawIpa() && sr.rawIpa) ? sr.rawIpa : sr.simple;
-        var titleAttr = sr.rawIpa ? (' title="IPA: ' + VM.esc(sr.rawIpa) + '"') : '';
+        var shown = (VM.showRawIpa && VM.showRawIpa() && sr.rawIpa) ? sr.rawIpa : ((sr.isGuess ? '~' : '') + sr.simple);
+        var titleAttr = sr.rawIpa
+          ? (' title="IPA: ' + VM.esc(sr.rawIpa) + '"')
+          : (sr.isGuess ? ' title="Ước lượng theo mặt chữ Pháp (bấm 🔊 để nghe chuẩn)"' : '');
         return '<span class="lookup-py"' + titleAttr + '>' + VM.esc(shown) + '</span>';
       }
       return reading ? '<span class="lookup-py">' + VM.esc(reading) + '</span>' : '';
