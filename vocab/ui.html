@@ -4487,6 +4487,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var LS_QUEUE = 'VOCAB_QUEUE_V4';
   var LS_DRILL_QUEUE = 'VOCAB_DRILL_QUEUE_V1';
   var LS_SESSION = 'vm_session_v4';
+  var LS_COACH_CACHE = 'VOCAB_COACH_CACHE_V1';
+  var COACH_CACHE_MAX = 50;
 
   VM.lookupCache = {};
 
@@ -4703,6 +4705,39 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return p1.then(function () { return VM.flushDrillSyncQueue(); });
   };
 
+  function coachCacheKey(cardId, transcript) {
+    var norm = String(transcript || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return 'v2|' + String(cardId || '') + '|' + norm;
+  }
+
+  VM.getCachedSpeakCoach = function (cardId, transcript) {
+    if (!cardId || !String(transcript || '').trim()) return null;
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_COACH_CACHE) || '{}');
+      var entry = raw && raw[coachCacheKey(cardId, transcript)];
+      return (entry && entry.coach && typeof entry.coach === 'object') ? entry.coach : null;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  VM.setCachedSpeakCoach = function (cardId, transcript, coach) {
+    if (!cardId || !String(transcript || '').trim() || !coach || typeof coach !== 'object') return;
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_COACH_CACHE) || '{}');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
+      raw[coachCacheKey(cardId, transcript)] = { ts: Date.now(), coach: coach };
+      var keys = Object.keys(raw);
+      if (keys.length > COACH_CACHE_MAX) {
+        keys.sort(function (a, b) {
+          return ((raw[a] && raw[a].ts) || 0) - ((raw[b] && raw[b].ts) || 0);
+        });
+        keys.slice(0, keys.length - COACH_CACHE_MAX).forEach(function (k) { delete raw[k]; });
+      }
+      localStorage.setItem(LS_COACH_CACHE, JSON.stringify(raw));
+    } catch (_) {}
+  };
+
   VM.clearSession = function () {
     try { localStorage.removeItem(LS_SESSION); } catch (_) {}
   };
@@ -4710,6 +4745,21 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   VM.saveSession = function () {
     var st = VM.state;
     if (st.view !== 'study' || !st.queue.length) return;
+    var head = st.queue[0];
+    var activeCard = (head && !head._isDrill && (st.revealed || st.coachResult || st.paResult || st.recallMeta))
+      ? {
+          id: String(head.id),
+          revealed: Boolean(st.revealed),
+          coachResult: st.coachResult || null,
+          coachTranscript: st.coachTranscript || '',
+          paResult: st.paResult || null,
+          recallMeta: st.recallMeta || null,
+          recallHtml: st.recallHtml || '',
+          scoreCap: st.scoreCap || null,
+          scoreCapReason: st.scoreCapReason || '',
+          heardText: st.heardText || ''
+        }
+      : null;
     try {
       localStorage.setItem(LS_SESSION, JSON.stringify({
         date: VM.todayKey(),
@@ -4727,7 +4777,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         sessionCorrect: st.sessionCorrect,
         sessionAttempts: st.sessionAttempts,
         leveledUp: st.leveledUp,
-        missMap: st.missMap
+        missMap: st.missMap,
+        activeCard: activeCard
       }));
     } catch (_) {}
   };
@@ -4782,6 +4833,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.view = 'study';
     VM.syncLangPillsUi();
     VM.resetCardTransient();
+    if (p.activeCard && q[0] && !q[0]._isDrill && String(q[0].id) === String(p.activeCard.id)) {
+      var ac = p.activeCard;
+      st.revealed = Boolean(ac.revealed);
+      st.coachResult = ac.coachResult || null;
+      st.coachTranscript = ac.coachTranscript || '';
+      st.paResult = ac.paResult || null;
+      st.recallMeta = ac.recallMeta || null;
+      st.recallHtml = ac.recallHtml || '';
+      st.scoreCap = ac.scoreCap || null;
+      st.scoreCapReason = ac.scoreCapReason || '';
+      st.heardText = ac.heardText || '';
+    }
     return true;
   };
 
@@ -8578,6 +8641,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       });
     }
 
+    VM.resetCardTransient();
     VM.saveLocal();
     if (!st.queue.length) {
       VM.clearSession();
@@ -8587,7 +8651,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       VM.saveSession();
       if (VM.getSyncQueue().length >= 5) VM.flushSyncQueue();
     }
-    VM.resetCardTransient();
     VM.render();
   };
 
@@ -8626,8 +8689,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var st = VM.state;
     if (st.view !== 'study' || !Array.isArray(st.queue) || st.queue.length <= 1) return false;
     st.queue.push(st.queue.shift());
-    VM.saveSession();
     VM.resetCardTransient();
+    VM.saveSession();
     VM.render();
     return true;
   };
@@ -8673,10 +8736,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         ? ('🚩 Đã gửi AI viết lại câu khác cho cả ' + (1 + siblings.length) + ' thẻ chung câu này!')
         : '🚩 Đã gửi AI viết lại câu khác cho từ này!');
     }
+    VM.resetCardTransient();
     VM.saveLocal();
     if (!st.queue.length) { VM.clearSession(); VM.flushSyncQueue(); st.view = 'summary'; }
     else VM.saveSession();
-    VM.resetCardTransient();
     VM.render();
   };
 
@@ -8699,10 +8762,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }
     if (VM.playTone) VM.playTone(220, 0.06);
     VM.toast('🗑 Đã xóa vĩnh viễn thẻ rác');
+    VM.resetCardTransient();
     VM.saveLocal();
     if (!st.queue.length) { VM.clearSession(); VM.flushSyncQueue(); st.view = 'summary'; }
     else VM.saveSession();
-    VM.resetCardTransient();
     VM.render();
     return true;
   };
@@ -8742,8 +8805,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var st = VM.state;
     if (st.view !== 'study' || !Array.isArray(st.queue) || st.queue.length <= 1) return false;
     st.queue.push(st.queue.shift());
-    VM.saveSession();
     VM.resetCardTransient();
+    VM.saveSession();
     VM.render();
     return true;
   };
@@ -9957,10 +10020,21 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var st = VM.state;
     var said = String(transcript || '').trim();
     if (!said || !card) return Promise.resolve(null);
+    var cached = VM.getCachedSpeakCoach ? VM.getCachedSpeakCoach(card.id, said) : null;
+    if (cached) {
+      st.coachTranscript = said;
+      st.coachResult = cached;
+      st.coachLoading = false;
+      st.coachErr = '';
+      if (VM.saveSession) VM.saveSession();
+      VM.render();
+      return Promise.resolve(cached);
+    }
     st.coachTranscript = said;
     st.coachResult = null;
     st.coachLoading = true;
     st.coachErr = '';
+    if (VM.saveSession) VM.saveSession();
     VM.render();
     var url = 'http' + ':' + '//127.0.0.1:17890/speak-coach';
     return fetch(url, {
@@ -9974,14 +10048,21 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         user_transcript: said
       })
     }).then(function (r) { return r.json(); }).then(function (j) {
-      st.coachLoading = false;
       if (!j || !j.ok || !j.coach) throw new Error((j && j.error) || 'Coach error');
+      if (VM.setCachedSpeakCoach) VM.setCachedSpeakCoach(card.id, said, j.coach);
+      var head = st.queue && st.queue[0];
+      if (head && String(head.id) !== String(card.id)) return j.coach;
+      st.coachLoading = false;
       st.coachResult = j.coach;
+      if (VM.saveSession) VM.saveSession();
       VM.render();
       return j.coach;
     }).catch(function () {
+      var head = st.queue && st.queue[0];
+      if (head && String(head.id) !== String(card.id)) return null;
       st.coachLoading = false;
       st.coachErr = 'Chưa bật Worker AI cục bộ để chấm ngữ cảnh.';
+      if (VM.saveSession) VM.saveSession();
       VM.render();
       return null;
     });
@@ -10221,6 +10302,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             st.paResult = r;
           }
         }
+        if (VM.saveSession) VM.saveSession();
         VM.render();
       }).catch(function (err) {
         st.paLoading = false;
@@ -10256,6 +10338,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           }
         }
       }
+      if (VM.saveSession) VM.saveSession();
       VM.render();
     }
 
@@ -10344,8 +10427,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         : '<span class="diff-miss">' + (partial ? (partial.score + '/100 • ' + VM.esc(partial.reason)) : (prefix + '"' + VM.esc(got) + '"')) + '</span>';
       if (ok || (partial && partial.score >= 70 && partial.targetOk)) VM.playTone(660, 0.1);
     }
-    if (st.revealed) VM.render();
-    else VM.flipCard();
+    if (st.revealed) {
+      if (VM.saveSession) VM.saveSession();
+      VM.render();
+    } else VM.flipCard();
   };
 
   VM.flipCard = function () {
@@ -10369,6 +10454,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         });
       }
     }
+    if (VM.saveSession) VM.saveSession();
     VM.render();
   };
 
@@ -11444,6 +11530,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       st.totalCount = Math.max(1, st.doneCount + st.queue.length);
     }
     st.quickFixCard = null;
+    if (VM.resetCardTransient) VM.resetCardTransient();
     if (!st.queue.length) {
       if (VM.clearSession) VM.clearSession();
       if (VM.flushSyncQueue) VM.flushSyncQueue();
@@ -11451,7 +11538,6 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     } else if (VM.saveSession) {
       VM.saveSession();
     }
-    if (VM.resetCardTransient) VM.resetCardTransient();
     VM.render();
   };
 
@@ -16707,6 +16793,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       a.download = 'vocab-miner.csv'; a.click();
     });
   };
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', function () {
+      if (VM.state.view === 'study' && VM.saveSession) VM.saveSession();
+    });
+  }
 
   VM.loadLocal();
   if (VM.storage) VM.storage.restore(VM.state.cards).catch(function () {});
