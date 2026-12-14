@@ -359,6 +359,14 @@
   .reading-speak-btn:hover { background: rgba(255,255,255,.06); border-color: rgba(148,163,184,.65); }
   .ipa-toggle { background: var(--card2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 800; color: var(--muted); cursor: pointer; }
   .ipa-toggle:hover { color: var(--text); border-color: var(--accent); }
+  .btn-ghost {
+    background: var(--card2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-ghost:hover { border-color: var(--accent); }
+  .cs-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .cs-pill { background: var(--card2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  .cs-result { padding: 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--border); }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
   .g-btn.hard { border-color: rgba(192,132,252,.5); background: rgba(192,132,252,.12); color: #e9d5ff; }
@@ -1703,10 +1711,11 @@ function chunkToolsV1_() {
     return out.slice(0, need);
   }
 
-  function trimSilence(samples, sampleRate, threshold) {
+  function trimSilence(samples, sampleRate, threshold, padSec) {
     if (!samples || !samples.length) return samples;
     const thr = Number.isFinite(Number(threshold)) ? Number(threshold) : 0.015;
-    const pad = Math.min(samples.length, Math.round((Number(sampleRate) || 16000) * 0.08));
+    const padS = Number.isFinite(Number(padSec)) ? Number(padSec) : 0.08;
+    const pad = Math.min(samples.length, Math.round((Number(sampleRate) || 16000) * padS));
     let start = 0;
     while (start < samples.length && Math.abs(samples[start]) < thr) start++;
     if (start >= samples.length) return samples.slice(0, 0);
@@ -5999,6 +6008,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return out;
     }
 
+    function normalizeAudioPeak(samples) {
+      if (!samples || !samples.length) return samples;
+      let peak = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const a = samples[i] < 0 ? -samples[i] : samples[i];
+        if (a > peak) peak = a;
+      }
+      if (peak < 0.02 || peak >= 0.6) return samples;
+      const gain = Math.min(6, 0.82 / peak);
+      const out = new Float32Array(samples.length);
+      for (let j = 0; j < samples.length; j++) out[j] = Math.max(-1, Math.min(1, samples[j] * gain));
+      return out;
+    }
+
     function encodeWav16k(floatBuf) {
       const pcm = floatToInt16Pcm(floatBuf);
       const byteLen = pcm.length * 2;
@@ -6105,7 +6128,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         const audioConfig = SDK.AudioConfig.fromStreamInput(pushStream);
         const speechConfig = SDK.SpeechConfig.fromAuthorizationToken(tokenInfo.token, tokenInfo.region || 'southeastasia');
         const l = String(opts.lang || 'zh').toLowerCase();
-        speechConfig.speechRecognitionLanguage = l === 'fr' ? 'fr-FR' : (l === 'en' ? 'en-US' : 'zh-CN');
+        const frLoc = (typeof VM !== 'undefined' && VM.state && (VM.state.frSttLocale || (VM.state.settings && VM.state.settings.fr_stt_locale))) || 'fr-FR';
+        speechConfig.speechRecognitionLanguage = l === 'fr' ? frLoc : (l === 'en' ? 'en-US' : 'zh-CN');
 
         const recognizer = new SDK.SpeechRecognizer(speechConfig, audioConfig);
         if (opts.referenceText) {
@@ -6177,7 +6201,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const fetchFn = d.fetch || (typeof fetch !== 'undefined' ? fetch : null);
       if (!fetchFn || !tokenInfo || !tokenInfo.ok || !tokenInfo.token) return null;
       const l = String(opts.lang || 'zh').toLowerCase();
-      const langCode = l === 'fr' ? 'fr-FR' : (l === 'en' ? 'en-US' : 'zh-CN');
+      const frLoc = (typeof VM !== 'undefined' && VM.state && (VM.state.frSttLocale || (VM.state.settings && VM.state.settings.fr_stt_locale))) || 'fr-FR';
+      const langCode = l === 'fr' ? frLoc : (l === 'en' ? 'en-US' : 'zh-CN');
       const url = 'https:' + '//' + (tokenInfo.region || 'southeastasia') +
         '.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=' +
         encodeURIComponent(langCode) + '&format=detailed';
@@ -6222,7 +6247,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const audioCtx = new AudioCtx();
       const sourceNode = audioCtx.createMediaStreamSource(stream);
-      const chunks16k = [];
+      const rawChunks = [];
       const tokenPromise = getToken(false);
 
       const sess = {
@@ -6230,17 +6255,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         stream: stream,
         audioCtx: audioCtx,
         sourceNode: sourceNode,
-        chunks16k: chunks16k,
+        rawChunks: rawChunks,
+        inputSr: audioCtx.sampleRate || TARGET_SR,
         startedAt: Date.now(),
         cancelled: false,
         onPcmFrame: function (floatFrame, sr) {
-          if (sess.cancelled) return;
-          const ds = downsampleTo16k(floatFrame, sr);
-          if (!ds.length) return;
-          chunks16k.push(ds);
+          if (sess.cancelled || !floatFrame || !floatFrame.length) return;
+          if (sr) sess.inputSr = sr;
+          rawChunks.push(new Float32Array(floatFrame));
           if (sess.pushStream) {
-            const pcm16 = floatToInt16Pcm(ds);
-            sess.pushStream.write(pcm16.buffer);
+            const ds = downsampleTo16k(floatFrame, sr || sess.inputSr);
+            if (ds.length) {
+              const pcm16 = floatToInt16Pcm(ds);
+              sess.pushStream.write(pcm16.buffer);
+            }
           }
         }
       };
@@ -6283,20 +6311,21 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const tokenInfo = sess.tokenInfo || await getToken(false);
       const opts = sess.opts || {};
 
-      // Merge 16k chunks
+      // Merge raw chunks and downsample once at 16kHz to avoid worklet frame-edge jitter
       let total = 0;
-      for (let i = 0; i < sess.chunks16k.length; i++) total += sess.chunks16k[i].length;
-      const merged = new Float32Array(total);
+      for (let i = 0; i < sess.rawChunks.length; i++) total += sess.rawChunks[i].length;
+      const mergedRaw = new Float32Array(total);
       let off = 0;
-      for (let i = 0; i < sess.chunks16k.length; i++) {
-        merged.set(sess.chunks16k[i], off);
-        off += sess.chunks16k[i].length;
+      for (let i = 0; i < sess.rawChunks.length; i++) {
+        mergedRaw.set(sess.rawChunks[i], off);
+        off += sess.rawChunks[i].length;
       }
+      const merged16k = downsampleTo16k(mergedRaw, sess.inputSr || TARGET_SR);
 
       cleanupSession(sess);
 
       const tools = getChunkTools();
-      const trimmed = tools && tools.trimSilence ? tools.trimSilence(merged, TARGET_SR) : merged;
+      const trimmed = tools && tools.trimSilence ? tools.trimSilence(merged16k, TARGET_SR, 0.008, 0.25) : merged16k;
       const guard = tools && tools.analyzeAudioGuard
         ? tools.analyzeAudioGuard(trimmed, TARGET_SR, 0.4, 0.008)
         : { ok: trimmed.length >= TARGET_SR * 0.4, reason: trimmed.length < TARGET_SR * 0.4 ? 'too_short' : '', durationSec: trimmed.length / TARGET_SR };
@@ -6310,7 +6339,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         };
       }
 
-      const wavBlob = encodeWav16k(trimmed);
+      const wavBlob = encodeWav16k(normalizeAudioPeak(trimmed));
       const objectUrl = typeof URL !== 'undefined' ? URL.createObjectURL(wavBlob) : '';
 
       let paResult = null;
@@ -7324,8 +7353,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           : ((c.errors_vi && c.errors_vi.length)
             ? '<ul style="margin:4px 0 4px 18px;">' + c.errors_vi.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>'
             : '<div>Không có lỗi đáng kể.</div>');
+        const engBadge = it.stt_engine === 'groq-whisper'
+          ? ' <span class="cs-badge" style="background:#1e293b;color:#a78bfa;">☁️ Groq</span>'
+          : (it.stt_engine === 'local-whisper'
+            ? ' <span class="cs-badge" style="background:#1e293b;color:#38bdf8;">⚡ RX 6800</span>'
+            : (it.stt_engine === 'azure'
+              ? ' <span class="cs-badge" style="background:#1e293b;color:#60a5fa;">🔷 Azure</span>'
+              : ''));
         return '<div class="cs-result" style="margin-top:8px;' + (it.acked ? 'opacity:0.7;' : 'border-color:#22c55e;') + '">' +
-          '<div class="cs-score">Điểm: <b>' + esc(c.score) + '/100</b> • ' + (c.target_used ? '✅ Đạt chunk' : '⚠️ Thiếu chunk') + '</div>' +
+          '<div class="cs-score">Điểm: <b>' + esc(c.score) + '/100</b> • ' + (c.target_used ? '✅ Đạt chunk' : '⚠️ Thiếu chunk') + engBadge + '</div>' +
           heardLine +
           '<div class="cs-sec"><b>1. Nhận xét:</b> ' + esc(c.naturalness_vi || '') + '</div>' +
           '<div class="cs-sec"><b>2. Chỗ cần sửa:</b> ' + fixesHtml + '</div>' +
@@ -7488,10 +7524,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const durationMs = Math.max(0, Date.now() - recStartAt);
 
       let transcript = (res.paResult && res.paResult.text) || '';
+      let sttEngine = transcript ? 'azure' : '';
       let b64 = '';
       if (!transcript && res.wavBlob && VM.audioPipeline.blobToBase64) {
         try { b64 = await VM.audioPipeline.blobToBase64(res.wavBlob); } catch (_) {}
       }
+      const hintPrompt = chunks.map(function (c) { return c && c.chunk; }).filter(Boolean).join(', ').slice(0, 220);
       async function tryGroqStt() {
         if (transcript || !res.wavBlob) return;
         try {
@@ -7501,6 +7539,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             fd.append('file', res.wavBlob, 'audio.wav');
             fd.append('model', 'whisper-large-v3-turbo');
             fd.append('language', String(subj).slice(0, 2));
+            fd.append('temperature', '0');
+            if (hintPrompt) fd.append('prompt', hintPrompt);
             fd.append('response_format', 'json');
             const gResp = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
               method: 'POST',
@@ -7509,7 +7549,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             });
             if (gResp.ok) {
               const gJson = await gResp.json();
-              if (gJson && gJson.text) transcript = String(gJson.text).trim();
+              if (gJson && gJson.text) {
+                transcript = String(gJson.text).trim();
+                sttEngine = 'groq-whisper';
+              }
             }
           }
         } catch (_) {}
@@ -7517,8 +7560,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       async function tryLocalStt() {
         if (transcript || !b64) return;
         try {
-          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj });
-          if (tr && tr.ok && (tr.transcript || tr.text)) transcript = tr.transcript || tr.text;
+          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj, prompt: hintPrompt });
+          if (tr && tr.ok && (tr.transcript || tr.text)) {
+            transcript = tr.transcript || tr.text;
+            sttEngine = tr.engine || 'local-whisper';
+          }
         } catch (_) {}
       }
       const sttPrio = (typeof VM !== 'undefined' && VM.getSttPriority) ? VM.getSttPriority() : 'groq';
@@ -7545,6 +7591,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       try {
         await workerJson('/speak-queue/submit', {
           transcript: transcript,
+          stt_engine: sttEngine,
           audioBase64: transcript ? '' : b64,
           lang: subj,
           subject: subj,
@@ -10173,7 +10220,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var useAzure = Boolean(st.settings && st.settings.azure_configured === '1');
     var azurePrep = useAzure ? Promise.all([VM.getAzureToken(false), loadAzureSdk()]) : Promise.resolve([null, null]);
 
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    var audioConstraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+    navigator.mediaDevices.getUserMedia(audioConstraints).catch(function () {
+      return navigator.mediaDevices.getUserMedia({ audio: true });
+    }).then(function (stream) {
       var curHead = st.queue && st.queue[0];
       if (myGen !== recGen || st.view !== 'study' || !curHead || String(curHead.id) !== targetCardId) {
         if (stream && stream.getTracks) stream.getTracks().forEach(function (t) { t.stop(); });
@@ -10346,11 +10396,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
           var tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
           var ep = s.isFluency ? ('http' + ':' + '//127.0.0.1:17890/transcribe-audio') : ('http' + ':' + '//127.0.0.1:17890/assess-speech');
+          var hintPrompt = String(card.word || '').trim().slice(0, 120);
           return fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl ? ctrl.signal : undefined,
-            body: JSON.stringify({ referenceText: refText, lang: cardLang, audioBase64: b64 })
+            body: JSON.stringify({ referenceText: refText, lang: cardLang, audioBase64: b64, prompt: hintPrompt })
           }).then(function (resp) {
             if (tmr) clearTimeout(tmr);
             if (!resp.ok) throw new Error('local_' + resp.status);
@@ -10372,6 +10423,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         fd.append('file', wav, 'audio.wav');
         fd.append('model', 'whisper-large-v3-turbo');
         fd.append('language', cardLang);
+        fd.append('temperature', '0');
+        var hintPrompt = String(card.word || '').trim().slice(0, 120);
+        if (hintPrompt) fd.append('prompt', hintPrompt);
         fd.append('response_format', 'json');
         return fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
           method: 'POST',
