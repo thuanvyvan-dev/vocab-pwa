@@ -4754,14 +4754,38 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
   };
 
+  VM.STREAK_MIN_DAILY = 5;
+
+  VM.recordDailyEffort = function (points) {
+    var pts = Math.max(1, Number(points) || 1);
+    var dk = VM.todayKey();
+    VM.state.dailyCounts = VM.state.dailyCounts || {};
+    VM.state.dailyCounts[dk] = (Number(VM.state.dailyCounts[dk]) || 0) + pts;
+    if (VM.saveLocal) VM.saveLocal();
+    return VM.state.dailyCounts[dk];
+  };
+
   VM.calcStreak = function () {
     var s = 0;
+    var minReq = VM.STREAK_MIN_DAILY || 5;
     for (var i = 0; i < 365; i++) {
       var d = new Date(Date.now() + 7 * 3600000 - i * 86400000).toISOString().slice(0, 10);
-      if ((VM.state.dailyCounts[d] || 0) > 0) s++;
+      if ((Number(VM.state.dailyCounts[d]) || 0) >= minReq) s++;
       else if (i > 0) break;
     }
     return s;
+  };
+
+  VM.getStreakStatus = function () {
+    var minReq = VM.STREAK_MIN_DAILY || 5;
+    var dk = VM.todayKey();
+    var todayCount = Number((VM.state.dailyCounts && VM.state.dailyCounts[dk]) || 0);
+    return {
+      streak: VM.calcStreak(),
+      todayCount: todayCount,
+      minDaily: minReq,
+      todayDone: todayCount >= minReq
+    };
   };
 
   VM.saveLocal = function () {
@@ -9125,6 +9149,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           history: spar.history.map(function (h) { return { role: h.role, text: h.text }; })
         });
         render('✅ Hoàn thành phiên đối thoại!');
+        if (typeof VM !== 'undefined' && VM.recordDailyEffort) VM.recordDailyEffort(5);
         if (typeof VM !== 'undefined' && VM.neuro && VM.neuro.triggerGapEffect) {
           VM.neuro.triggerGapEffect('Hoàn thành phiên Đối thoại ' + spar.turnIndex + ' lượt');
         }
@@ -9356,6 +9381,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             duration_ms: durationMs
           });
           if (activeTab === 'chunk' && chunks.length > 1) chunks = chunks.slice(1).concat([chunks[0]]);
+          if (typeof VM !== 'undefined' && VM.recordDailyEffort) VM.recordDailyEffort(5);
           render('🚀 Đã chấm xong Delivery (0đ) & gửi Codex chấm cấu trúc ngầm!');
           refreshInbox();
           if (activeTab === 'long_form' && typeof VM !== 'undefined' && VM.neuro && VM.neuro.triggerGapEffect) {
@@ -9385,6 +9411,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           naturalness_vi: 'Đang Offline Worker: đã chấm xong 4 chỉ số âm học cục bộ (bật Worker để Codex chấm Clutter Cut & Structure).'
         }
       });
+      if (typeof VM !== 'undefined' && VM.recordDailyEffort) VM.recordDailyEffort(5);
       render('🔴 Worker Offline — đã chấm xong Vocal Delivery cục bộ!');
       if (activeTab === 'long_form' && typeof VM !== 'undefined' && VM.neuro && VM.neuro.triggerGapEffect) {
         VM.neuro.triggerGapEffect('Hoàn thành bài nói 60–90s');
@@ -9659,6 +9686,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var pa = await resp.json();
         if (!resp.ok || !pa || !pa.ok) throw new Error((pa && pa.error) || 'assess_failed');
         state.shadowPa = pa;
+        if (typeof VM !== 'undefined' && VM.recordDailyEffort) VM.recordDailyEffort(3);
         state.statusMsg = '';
       } catch (err) {
         state.statusMsg = '❌ Lỗi chấm nhại: ' + (err && err.message ? err.message : err);
@@ -15833,7 +15861,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '<span class="mm-lbl">' + g.icon + ' ' + VM.esc(g.label) + '</span>' +
             '<span class="mm-bar"><span class="mm-fill" style="width:' + g.pct + '%;"></span></span>' +
             '<span class="mm-pct">' + g.pct + '%</span>' +
-            '<span class="mm-info">' + (g.reviewed ? ('S ' + g.avgStability + 'd · ') : '') + g.reviewed + '/' + g.total + '</span>' +
+            '<span class="mm-info">' + (g.reviewed ? ('Bền ' + g.avgStability + ' ngày · ') : '') + g.reviewed + '/' + g.total + '</span>' +
           '</div>';
         }).join('') +
         dash.gaps.map(function (g) {
@@ -15849,7 +15877,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<div class="mm-title">📊 Hiệu suất học</div>' +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;text-align:center;">' +
           '<div><b>' + ef.retentionPct + '%</b><br>Nhớ thật</div>' +
-          '<div><b>' + ef.avgStability + 'd</b><br>Độ bền TB</div>' +
+          '<div><b>' + ef.avgStability + ' ngày</b><br>Độ bền TB</div>' +
           '<div><b>' + ef.masteredCount + '/' + ef.total + '</b><br>Thành thạo</div>' +
           '<div><b>' + ef.leechCount + ' leech</b><br>Điểm nghẽn</div>' +
         '</div></div>';
@@ -15861,12 +15889,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var wBadgeTxt = wb.doneUnread ? (wb.doneUnread + ' bài xong') : (wb.pending ? (wb.pending + ' đang chấm') : 'AI chấm sâu');
     var writingBtnHtml = '<button class="arena-entry-btn" id="btnOpenWriting"><div class="arena-entry-top"><div><div class="arena-entry-title">✍️ Viết / Paraphrase &amp; Hộp thư AI</div><div class="arena-entry-sub">Nộp bài tự do → AI chấm ngầm không ép 1 đáp án · Viết lại lần 2</div></div><span class="arena-entry-badge" style="' + (wb.doneUnread ? 'background:rgba(34,197,94,.22);color:#86efac;' : '') + '">' + VM.esc(wBadgeTxt) + '</span></div></button>';
 
+    var sk = VM.getStreakStatus ? VM.getStreakStatus() : { streak: VM.calcStreak(), todayCount: 0, minDaily: 5, todayDone: false };
+    var streakHtml = sk.todayDone
+      ? ('🔥 Chuỗi ' + sk.streak + ' ngày (✓ ' + sk.todayCount + '/' + sk.minDaily + ') · ' + track.icon + ' ' + VM.esc(track.label))
+      : ('⏳ Chuỗi ' + sk.streak + ' ngày (hôm nay ' + sk.todayCount + '/' + sk.minDaily + ') · ' + track.icon + ' ' + VM.esc(track.label));
+
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">⚠️ Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
       domainTabsHtml +
       (VM.pathLabel && (dom==='cs_ai'||(isLangDom && (st.lang==='fr'||st.lang==='all'))) ? '<button type="button" class="path-link" id="openPath">Lộ trình <span>' + VM.esc(VM.pathLabel()) + ' ›</span></button>' : '') +
       '<div class="entry-hero">' +
-        '<div class="streak-pill">⚡ Chuỗi ' + VM.calcStreak() + ' ngày · ' + track.icon + ' ' + VM.esc(track.label) + '</div>' +
+        '<div class="streak-pill">' + streakHtml + '</div>' +
         '<h1>Hôm nay pin bạn thế nào?</h1>' +
         '<p>' + (isLangDom ? 'Chọn 1 mức nhẹ nhàng để bắt đầu ngay. Không áp lực, không dồn thẻ tồn.' : VM.esc(track.desc)) + '</p>' +
         mixScopeHtml +
