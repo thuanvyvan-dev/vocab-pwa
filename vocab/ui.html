@@ -10390,7 +10390,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         });
       };
 
-      var sttChain = (VM.getSttPriority && VM.getSttPriority() === 'local')
+      var sttChain = (!s.isFluency || (VM.getSttPriority && VM.getSttPriority() === 'local'))
         ? tryLocalWhisper().catch(tryGroqWhisper)
         : tryGroqWhisper().catch(tryLocalWhisper);
       sttChain.then(function (r) {
@@ -14141,18 +14141,29 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         var clsOf = function (s) { return s >= 85 ? 'good' : s >= 60 ? 'mid' : 'bad'; };
         var colorOf = function (s) { return s >= 85 ? '#4ade80' : s >= 60 ? '#fbbf24' : '#f87171'; };
         var errLabel = { Omission: 'Thiếu âm', Insertion: 'Thừa âm', Mispronunciation: 'Sai âm/thanh điệu', None: 'Chuẩn' };
-        var selWord = (pa.words && st.paSelectedWord >= 0 && pa.words[st.paSelectedWord]) ? pa.words[st.paSelectedWord] : null;
-        var engineBadge = pa.engine === 'local-whisper'
-          ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#1e293b;color:#38bdf8;margin-left:6px;">⚡ RX 6800 Local</span>'
-          : (pa.engine === 'groq-whisper'
-            ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#1e293b;color:#a78bfa;margin-left:6px;">☁️ Groq Free</span>'
-            : '');
-        var extraBadge = pa.extraTokens > 0
-          ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#451a03;color:#fbbf24;margin-left:6px;">⚠️ Thừa/lặp ' + pa.extraTokens + ' từ</span>'
-          : '';
         var hasPhonemes = Array.isArray(pa.words) && pa.words.some(function (w) {
           return (w.phonemes && w.phonemes.length) || (w.syllables && w.syllables.length);
         });
+        var autoWordIdx = -1;
+        if (hasPhonemes && st.paSelectedWord < 0 && Array.isArray(pa.words)) {
+          var minScore = 85;
+          pa.words.forEach(function (w, idx) {
+            var ws = w.score != null ? w.score : (w.accuracy || 0);
+            if (ws < minScore) { minScore = ws; autoWordIdx = idx; }
+          });
+        }
+        var activeWordIdx = st.paSelectedWord >= 0 ? st.paSelectedWord : autoWordIdx;
+        var selWord = (pa.words && activeWordIdx >= 0 && pa.words[activeWordIdx]) ? pa.words[activeWordIdx] : null;
+        var engineBadge = pa.engine === 'pronunciada'
+          ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#064e3b;color:#6ee7b7;margin-left:6px;">🎯 Phoneme IPA Local</span>'
+          : (pa.engine === 'local-whisper'
+            ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#1e293b;color:#38bdf8;margin-left:6px;">⚡ RX 6800 Local</span>'
+            : (pa.engine === 'groq-whisper'
+              ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#1e293b;color:#a78bfa;margin-left:6px;">☁️ Groq Free</span>'
+              : ''));
+        var extraBadge = pa.extraTokens > 0
+          ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#451a03;color:#fbbf24;margin-left:6px;">⚠️ Thừa/lặp ' + pa.extraTokens + ' từ</span>'
+          : '';
         var selWordScore = selWord ? (selWord.score != null ? selWord.score : (selWord.accuracy || 0)) : 0;
         var wordDetailHtml = selWord
           ? '<div style="margin-top:8px;padding:8px 10px;background:#09090b;border:1px solid #27272f;border-radius:10px;font-size:12px;">' +
@@ -14176,7 +14187,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           (pa.prosody != null ? '<div><b>' + pa.prosody + '</b>Ngữ điệu</div>' : '') + '</div>' +
           (pa.words ? '<div class="pa-words">' + pa.words.map(function (w, idx) {
             var ws = w.score != null ? w.score : (w.accuracy || 0);
-            return '<button type="button" class="pa-word" data-pa-word="' + idx + '" style="cursor:pointer;border:1px solid ' + (st.paSelectedWord === idx ? '#fbbf24' : 'transparent') + ';color:' + colorOf(ws) + ';"><b>' + VM.esc(w.word) + '</b> <small>' + ws + '</small></button>';
+            return '<button type="button" class="pa-word" data-pa-word="' + idx + '" style="cursor:pointer;border:1px solid ' + (activeWordIdx === idx ? '#fbbf24' : 'transparent') + ';color:' + colorOf(ws) + ';"><b>' + VM.esc(w.word) + '</b> <small>' + ws + '</small></button>';
           }).join('') + '</div>' : '') +
           wordDetailHtml +
           heardPaHtml +
