@@ -5686,12 +5686,28 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     storage._lifecycleBound=true;
     let completedIds=new Set();
 
-    function buildFsrsCheckpoint(){
+    function buildFsrsCheckpoint(opts){
       const st=VM.state;
       if(!st||st.view!=='study'||!st.queue||!st.queue.length)return null;
       const doneSet=new Set(completedIds);
       const remaining=st.queue.filter(x=>x&&!doneSet.has(String(x.id))).map(x=>x._isDrill?{_isDrill:true,drill:x.drill,id:x.id}:x.id);
       if(!remaining.length)return null;
+      const paused=Boolean(opts&&opts.paused);
+      const head=st.queue[0];
+      const activeCard=(head&&!head._isDrill&&!doneSet.has(String(head.id))&&(st.revealed||st.coachResult||st.paResult||st.recallMeta))
+        ? {
+            id:String(head.id),
+            revealed:Boolean(st.revealed),
+            coachResult:st.coachResult||null,
+            coachTranscript:st.coachTranscript||'',
+            paResult:st.paResult||null,
+            recallMeta:st.recallMeta||null,
+            recallHtml:st.recallHtml||'',
+            scoreCap:st.scoreCap||null,
+            scoreCapReason:st.scoreCapReason||'',
+            heardText:st.heardText||''
+          }
+        : null;
       return {
         domain:st.domain||'languages',energy:st.energy,lang:st.lang,
         levelFilter:st.levelFilter,exerciseMode:st.exerciseMode,
@@ -5700,7 +5716,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         doneCount:st.doneCount,totalCount:st.totalCount,
         consecutiveMisses:st.consecutiveMisses,cushionActive:st.cushionActive,
         sessionCorrect:st.sessionCorrect,sessionAttempts:st.sessionAttempts,
-        leveledUp:st.leveledUp,missMap:st.missMap
+        leveledUp:st.leveledUp,missMap:st.missMap,
+        activeCard,
+        paused
       };
     }
 
@@ -5716,9 +5734,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     const origSave=VM.saveSession;
     if(typeof origSave==='function'){
-      VM.saveSession=function(){
+      VM.saveSession=function(opts){
         origSave.apply(this,arguments);
-        const cp=buildFsrsCheckpoint();
+        const cp=buildFsrsCheckpoint(opts);
         if(cp)storage.saveCheckpoint('fsrs',cp);
       };
     }
@@ -5743,10 +5761,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     const origRestore=VM.restoreSession;
     if(typeof origRestore==='function'){
-      VM.restoreSession=function(){
+      VM.restoreSession=function(opts){
         const st=VM.state;
         const cp=storage.getCheckpointSync('fsrs');
         if(cp&&Array.isArray(cp.queue)&&cp.queue.length>0&&st&&st.cards&&st.cards.length){
+          if(!(opts&&opts.manual)&&cp.paused)return false;
           const done=new Set((cp.completed_ids||[]).map(String));
           completedIds=new Set(done);
           const byId={};
@@ -5773,6 +5792,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           st.view='study';
           if(VM.syncLangPillsUi)VM.syncLangPillsUi();
           if(VM.resetCardTransient)VM.resetCardTransient();
+          if(cp.activeCard&&q[0]&&!q[0]._isDrill&&String(q[0].id)===String(cp.activeCard.id)){
+            const ac=cp.activeCard;
+            st.revealed=Boolean(ac.revealed);
+            st.coachResult=ac.coachResult||null;
+            st.coachTranscript=ac.coachTranscript||'';
+            st.paResult=ac.paResult||null;
+            st.recallMeta=ac.recallMeta||null;
+            st.recallHtml=ac.recallHtml||'';
+            st.scoreCap=ac.scoreCap||null;
+            st.scoreCapReason=ac.scoreCapReason||'';
+            st.heardText=ac.heardText||'';
+          }
+          if(opts&&opts.manual&&cp.paused&&typeof VM.saveSession==='function')VM.saveSession({paused:false});
           return true;
         }
         return origRestore.apply(this,arguments);
@@ -5789,9 +5821,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     storage._onReviewsRestored=async function(){
       if(typeof VM.saveLocal==='function')VM.saveLocal();
-      if(VM.state&&VM.state.view==='entry'&&VM.state.cards&&VM.state.cards.length){
+      if(VM.state&&VM.state.view==='entry'&&!VM._userNavigatedToEntry&&VM.state.cards&&VM.state.cards.length){
         const cp=await storage.getCheckpoint('fsrs');
-        if(cp&&Array.isArray(cp.queue)&&cp.queue.length&&typeof VM.restoreSession==='function'){
+        if(cp&&!cp.paused&&Array.isArray(cp.queue)&&cp.queue.length&&typeof VM.restoreSession==='function'){
           if(VM.restoreSession()&&typeof VM.render==='function')VM.render();
         }
       }
@@ -5835,6 +5867,116 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     VM.bindStorageLifecycle(VM.storage);
   }
 })(VM);
+
+  /* === ../adapters/worker-client.js === */
+(function () {
+  'use strict';
+
+  var BASE_URL = 'http' + ':' + '//127.0.0.1:17890';
+  var HEALTH_TTL_MS = 8000;
+
+  function createWorkerClient(deps) {
+    var d = deps || {};
+    var lastHealth = null;
+    var lastHealthAt = 0;
+
+    function getFetch() {
+      return d.fetch || (typeof fetch === 'function' ? fetch : null);
+    }
+
+    function baseUrl() {
+      return d.baseUrl || BASE_URL;
+    }
+
+    async function fetchWithTimeout(url, init, timeoutMs) {
+      var fn = getFetch();
+      if (!fn) throw new Error('fetch_unavailable');
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 15000;
+      var tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, ms) : null;
+      try {
+        var reqInit = Object.assign({}, init || {}, ctrl ? { signal: ctrl.signal } : {});
+        return await fn(url, reqInit);
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('worker_timeout');
+        throw new Error('worker_offline');
+      } finally {
+        if (tid) clearTimeout(tid);
+      }
+    }
+
+    async function parseJsonResp(resp) {
+      var text = await resp.text();
+      var data = null;
+      try { data = JSON.parse(text || '{}'); } catch (_) {
+        throw new Error('worker_invalid_json');
+      }
+      if (!resp.ok) {
+        throw new Error((data && data.error) || ('worker_http_' + resp.status));
+      }
+      return data;
+    }
+
+    async function health(force) {
+      var now = Date.now();
+      if (!force && lastHealth && (now - lastHealthAt) < HEALTH_TTL_MS) {
+        return lastHealth;
+      }
+      try {
+        var resp = await fetchWithTimeout(baseUrl() + '/health', { method: 'GET' }, 1800);
+        var data = await parseJsonResp(resp);
+        lastHealth = Object.assign({ online: Boolean(data && data.ok) }, data || {});
+      } catch (_) {
+        lastHealth = { online: false, ok: false };
+      }
+      lastHealthAt = Date.now();
+      return lastHealth;
+    }
+
+    async function getJson(path, opts) {
+      var resp = await fetchWithTimeout(baseUrl() + path, { method: 'GET' }, (opts && opts.timeoutMs) || 12000);
+      return parseJsonResp(resp);
+    }
+
+    async function postJson(path, body, opts) {
+      if (typeof VM !== 'undefined' && typeof VM.workerPost === 'function') {
+        return VM.workerPost(path, body || {});
+      }
+      var resp = await fetchWithTimeout(baseUrl() + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      }, (opts && opts.timeoutMs) || 25000);
+      return parseJsonResp(resp);
+    }
+
+    async function uploadBinary(path, fileOrBlob, opts) {
+      var resp = await fetchWithTimeout(baseUrl() + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: fileOrBlob
+      }, (opts && opts.timeoutMs) || 120000);
+      return parseJsonResp(resp);
+    }
+
+    return {
+      baseUrl: baseUrl,
+      health: health,
+      getJson: getJson,
+      postJson: postJson,
+      uploadBinary: uploadBinary,
+      clearHealthCache: function () { lastHealth = null; lastHealthAt = 0; }
+    };
+  }
+
+  if (typeof VM !== 'undefined') {
+    VM.createWorkerClient = createWorkerClient;
+    VM.worker = createWorkerClient();
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { createWorkerClient: createWorkerClient, BASE_URL: BASE_URL };
+  }
+})();
 
   /* === ../adapters/tts-adapter.js === */
 (function () {
@@ -6884,7 +7026,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   };
   VM.autoResumeCore=async function(){
     if(!db||typeof db.getResumableBatch!=='function')return false;
-    if(VM.state&&VM.state.view==='study')return false;
+    if(VM._userNavigatedToEntry)return false;
+    if(VM.state&&(VM.state.view==='study'||VM.state.view!=='entry'))return false;
     const res=await db.getResumableBatch();
     if(res&&res.batch&&res.checkpoint&&!res.checkpoint.paused){
       subject=res.batch.subject||'fr';
@@ -8049,6 +8192,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   async function workerJson(path, body) {
     if (body && typeof VM !== 'undefined' && typeof VM.workerPost === 'function') {
       return VM.workerPost(path, body);
+    }
+    if (typeof VM !== 'undefined' && VM.worker) {
+      return body ? VM.worker.postJson(path, body) : VM.worker.getJson(path);
     }
     if (typeof fetch !== 'function') throw new Error('no_fetch');
     var url = 'http' + ':' + '//127.0.0.1:17890' + path;
@@ -9291,6 +9437,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   async function bridgeJson(path, body) {
+    if (typeof VM !== 'undefined' && VM.worker) {
+      return body ? VM.worker.postJson(path, body) : VM.worker.getJson(path);
+    }
     var resp = await fetch(BRIDGE_BASE + path, body ? {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -9423,13 +9572,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '&title=' + encodeURIComponent(file.name) +
           '&ext=' + encodeURIComponent(ext) +
           '&chunkSec=' + encodeURIComponent(state.chunkSec);
-        var resp = await fetch(BRIDGE_BASE + '/listen/upload?' + q, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/octet-stream' },
-          body: file
-        });
-        var data = await resp.json();
-        if (!resp.ok || !data || !data.ok) throw new Error((data && data.error) || ('HTTP ' + resp.status));
+        var data = (typeof VM !== 'undefined' && VM.worker && VM.worker.uploadBinary)
+          ? await VM.worker.uploadBinary('/listen/upload?' + q, file)
+          : await (await fetch(BRIDGE_BASE + '/listen/upload?' + q, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/octet-stream' },
+              body: file
+            })).json();
+        if (!data || !data.ok) throw new Error((data && data.error) || 'upload_failed');
         state.activeSession = data.session;
         state.segIndex = 0;
         resetSegmentTransient();
@@ -10372,6 +10522,90 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       avgStability: n ? Math.round((sumS / n) * 10) / 10 : 0,
       retentionPct: n ? Math.round((sumR / n) * 100) : 0,
       weakSignals: weakSignals
+    };
+  };
+  function summarizeBucket(list, meta, now) {
+    var total = list.length;
+    var reviewed = 0;
+    var sumMat = 0;
+    var sumStab = 0;
+    list.forEach(function (c) {
+      var isRev = (Number(c.reps) || 0) > 0 || (Number(c.fsrs_stability) || 0) > 0 || (Number(c.stability) || 0) > 0;
+      if (!isRev) return;
+      reviewed++;
+      var stability = Number(c.fsrs_stability != null ? c.fsrs_stability : c.stability) || Number(c.interval) || 0;
+      var lastRev = Number(c.last_review) || 0;
+      var elapsedDays = lastRev ? Math.max(0, (now - lastRev) / 86400000) : 0;
+      var R = (stability > 0 && VM.FSRS && VM.FSRS.forgettingCurve && lastRev)
+        ? VM.FSRS.forgettingCurve(elapsedDays, stability)
+        : (stability > 0 ? 0.5 : 0);
+      var stabScore = stability > 0 ? (stability / (stability + 21)) : 0;
+      sumMat += stability > 0 ? (0.65 * stabScore + 0.35 * R) : 0;
+      sumStab += stability;
+    });
+    var avgMaturity = reviewed ? (sumMat / reviewed) : 0;
+    var avgStability = reviewed ? Math.round((sumStab / reviewed) * 10) / 10 : 0;
+    var coverage = total ? Math.min(1, reviewed / Math.max(1, Math.min(total, 6))) : 0;
+    var pct = Math.min(100, Math.max(0, Math.round(100 * avgMaturity * coverage)));
+    return Object.assign({}, meta, { pct: pct, total: total, reviewed: reviewed, avgStability: avgStability });
+  }
+
+  VM.computeDomainDashboard = function (cards, opts) {
+    var o = opts || {};
+    var dom = o.domain || 'languages';
+    var lang = String(o.lang || 'all').toLowerCase();
+    var now = Number(o.now) || Date.now();
+    var list = Array.isArray(cards) ? cards : [];
+    var domCards = dom === 'mix'
+      ? list.slice()
+      : list.filter(function (c) { return (VM.cardDomain ? VM.cardDomain(c) : (c.domain || 'languages')) === dom; });
+
+    var groups = [];
+    var scopedCards = domCards;
+
+    if (dom === 'languages') {
+      if (lang === 'all') {
+        var langDefs = [
+          { id: 'lang_fr', lang: 'fr', label: 'Tiếng Pháp (FR)', icon: '🇫🇷' },
+          { id: 'lang_zh', lang: 'zh', label: 'Tiếng Trung (中)', icon: '🇨🇳' },
+          { id: 'lang_en', lang: 'en', label: 'Tiếng Anh (EN)', icon: '🇬🇧' }
+        ];
+        groups = langDefs.map(function (ld) {
+          var sub = domCards.filter(function (c) { return String(c.lang || 'zh').toLowerCase() === ld.lang; });
+          return summarizeBucket(sub, ld, now);
+        }).filter(function (g) { return g.total > 0; });
+      } else {
+        scopedCards = domCards.filter(function (c) { return String(c.lang || 'zh').toLowerCase() === lang; });
+        var byLvl = {};
+        scopedCards.forEach(function (c) {
+          var lv = String(c.level || '').toUpperCase().trim() || (lang === 'zh' ? 'HSK4' : (lang === 'fr' ? 'A1' : 'B2'));
+          if (!byLvl[lv]) byLvl[lv] = [];
+          byLvl[lv].push(c);
+        });
+        var lvlKeys = Object.keys(byLvl).sort().slice(0, 4);
+        var langIco = lang === 'fr' ? '🇫🇷' : (lang === 'zh' ? '🇨🇳' : '🇬🇧');
+        groups = lvlKeys.map(function (lv) {
+          return summarizeBucket(byLvl[lv], { id: 'lang_' + lang + '_' + lv, lang: lang, level: lv, label: lang.toUpperCase() + ' · ' + lv, icon: langIco }, now);
+        });
+      }
+    } else {
+      var full = VM.computeMasteryMap(domCards, now);
+      var allow = dom === 'cs_ai'
+        ? { debugging: 1, backend_data: 1, applied_ai: 1, system_design: 1 }
+        : (dom === 'ops_mgmt' ? { ops_leverage: 1 } : null);
+      groups = full.groups.filter(function (g) { return (!allow || allow[g.id]) && (g.total > 0 || dom === 'cs_ai' || dom === 'ops_mgmt'); });
+    }
+
+    var gaps = groups.filter(function (g) { return g.total > 0; }).sort(function (a, b) {
+      if (a.pct !== b.pct) return a.pct - b.pct;
+      if (a.avgStability !== b.avgStability) return a.avgStability - b.avgStability;
+      return (a.reviewed / a.total) - (b.reviewed / b.total);
+    }).slice(0, 2);
+
+    return {
+      groups: groups,
+      gaps: gaps,
+      efficiency: VM.computeEfficiencyStats(scopedCards, o.wordSignals || {})
     };
   };
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
@@ -15582,12 +15816,19 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       ? 'Ưu tiên Nấc 2–3 + Phản xạ chia động từ FR'
       : 'Ôn sâu 30 phút · Nấc cao & phân tích trade-off';
 
+    var dash = (st.cards && st.cards.length && VM.computeDomainDashboard)
+      ? VM.computeDomainDashboard(st.cards, {
+          domain: dom,
+          lang: st.lang,
+          wordSignals: VM.getWordSignals ? VM.getWordSignals() : {}
+        })
+      : null;
+
     var masteryHtml = '';
-    if (!(VM.coreV1 && isLangDom && (st.lang==='fr'||st.lang==='all')) && st.cards && st.cards.length && VM.computeMasteryMap) {
-      var mm = VM.computeMasteryMap(st.cards, Date.now());
+    if (dash && dash.groups && dash.groups.length) {
       masteryHtml = '<div class="mm-box">' +
         '<div class="mm-title">🧭 Bản đồ thành thạo</div>' +
-        mm.groups.map(function (g) {
+        dash.groups.map(function (g) {
           return '<div class="mm-row">' +
             '<span class="mm-lbl">' + g.icon + ' ' + VM.esc(g.label) + '</span>' +
             '<span class="mm-bar"><span class="mm-fill" style="width:' + g.pct + '%;"></span></span>' +
@@ -15595,15 +15836,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '<span class="mm-info">' + (g.reviewed ? ('S ' + g.avgStability + 'd · ') : '') + g.reviewed + '/' + g.total + '</span>' +
           '</div>';
         }).join('') +
-        mm.gaps.map(function (g) {
-          return '<button class="mini-btn mm-gap-btn" data-gap-group="' + g.id + '">🎯 Vá lỗ hổng: ' + g.icon + ' ' + VM.esc(g.label) + '</button>';
+        dash.gaps.map(function (g) {
+          return '<button class="mini-btn mm-gap-btn" data-gap-group="' + VM.esc(g.id) + '" data-gap-lang="' + VM.esc(g.lang || '') + '">🎯 Vá lỗ hổng: ' + g.icon + ' ' + VM.esc(g.label) + '</button>';
         }).join('') +
       '</div>';
     }
 
     var effHtml = '';
-    if (!(VM.coreV1 && isLangDom && (st.lang==='fr'||st.lang==='all')) && st.cards && st.cards.length && VM.computeEfficiencyStats) {
-      var ef = VM.computeEfficiencyStats(st.cards, VM.getWordSignals ? VM.getWordSignals() : {});
+    if (dash && dash.efficiency && dash.efficiency.total > 0) {
+      var ef = dash.efficiency;
       effHtml = '<div class="mm-box">' +
         '<div class="mm-title">📊 Hiệu suất học</div>' +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;text-align:center;">' +
@@ -15636,16 +15877,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<button class="bat-btn low" data-e="low"><div><div class="bat-title"><span class="bat-ico low"></span>Pin yếu</div><div class="bat-sub">Im lặng · Trắc nghiệm 4 đáp án · Nấc dễ nhất</div></div><span class="bat-tag">5p · 5 thẻ</span></button>' +
         '<button class="bat-btn mid" data-e="mid"><div><div class="bat-title"><span class="bat-ico mid"></span>Ngày thường</div><div class="bat-sub">' + midSub + '</div></div><span class="bat-tag">15p · ' + (parseInt(st.settings.sprint_size, 10) || 10) + ' thẻ</span></button>' +
         '<button class="bat-btn high" data-e="high"><div><div class="bat-title"><span class="bat-ico high"></span>Sung sức</div><div class="bat-sub">' + highSub + '</div></div><span class="bat-tag">30p · 15 thẻ</span></button>' +
-        (isLangDom ? '<button class="arena-entry-btn" id="btnChunkSpeak"><div class="arena-entry-top"><div><div class="arena-entry-title">🗣️ Phản xạ Ghép Chunk (Luồng 2)</div><div class="arena-entry-sub">Bốc 3–5 chunk yếu → Nói tự do ghép tình huống → Native Rewrite</div></div><span class="arena-entry-badge">APPLY</span></div></button>' : '') +
+        (isLangDom ? '<button class="arena-entry-btn" id="btnChunkSpeak"><div class="arena-entry-top"><div><div class="arena-entry-title">🗣️ Luyện nói &amp; Đối thoại (Luồng 2)</div><div class="arena-entry-sub">Ghép Chunk · Nói dài 60–90s · Đối thoại 2 chiều với AI</div></div><span class="arena-entry-badge">APPLY</span></div></button>' : '') +
         (isLangDom ? '<button class="arena-entry-btn" id="btnListenLab"><div class="arena-entry-top"><div><div class="arena-entry-title">🎧 Nghe bản xứ &amp; Shadowing</div><div class="arena-entry-sub">Nạp audio dài → Cắt từng đoạn 50s → Nghe mù · Lộ chữ · Nhại âm vị</div></div><span class="arena-entry-badge">DECODE</span></div></button>' : '') +
         (isLangDom && (st.lang === 'fr' || st.lang === 'all') ? '<button class="arena-entry-btn" id="btnConjExamHome"><div class="arena-entry-top"><div><div class="arena-entry-title">⚡ Chia động từ 6 ngôi (Thi 24/12)</div><div class="arena-entry-sub">Luyện liền 6 ngôi Je→Ils · Lọc chuẩn nhóm 1 (-er), être, avoir</div></div><span class="arena-entry-badge">6 ngôi</span></div></button>' : '') +
         '<details class="lp-group" id="adminToolsMenu" style="margin-top:8px;">' +
-          '<summary style="cursor:pointer;font-size:12px;color:var(--muted);padding:6px 4px;list-style:none;">⚙️ Quản lý bộ từ &amp; Thêm thẻ</summary>' +
+          '<summary style="cursor:pointer;font-size:12px;color:var(--muted);padding:6px 4px;list-style:none;">⚙️ Quản lý bộ từ, Tiến độ &amp; Thêm thẻ</summary>' +
           '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">' +
+            effHtml +
+            masteryHtml +
             zhExtraHtml +
             csExtraHtml +
             addCardBtnHtml +
-            masteryHtml +
           '</div>' +
         '</details>' +
       '</div>' +
@@ -15666,6 +15908,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     main.querySelectorAll('[data-dom]').forEach(function (b) {
       b.onclick = function () {
+        VM._userNavigatedToEntry = true;
         st.domain = b.getAttribute('data-dom') || 'languages';
         st.lang = 'all';
         st.levelFilter = 'all';
@@ -15732,6 +15975,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     };
     main.querySelectorAll('[data-gap-group]').forEach(function (b) {
       b.onclick = function () {
+        var gl = b.getAttribute('data-gap-lang');
+        if (gl) {
+          st.domain = 'languages';
+          st.lang = gl;
+          if (VM.syncDomainPillsUi) VM.syncDomainPillsUi();
+          VM.startSession('mid');
+          return;
+        }
         if (VM.startMasteryGapSession) VM.startMasteryGapSession(b.getAttribute('data-gap-group'));
       };
     });
@@ -18505,6 +18756,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   }
 
   function callBridge(path, body) {
+    if (VM.worker && VM.worker.postJson) {
+      return VM.worker.postJson(path, body).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || 'bridge_error');
+        return j;
+      });
+    }
     return fetch(BRIDGE_BASE + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -18752,6 +19009,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   }
 
   function postBridge(path, body) {
+    if (VM.worker && VM.worker.postJson) {
+      return VM.worker.postJson(path, body || {}).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || 'bridge_error');
+        return j;
+      });
+    }
     return fetch(BRIDGE_BASE + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -18765,6 +19028,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   }
 
   function getBridge(path) {
+    if (VM.worker && VM.worker.getJson) {
+      return VM.worker.getJson(path).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || 'bridge_error');
+        return j;
+      });
+    }
     return fetch(BRIDGE_BASE + path).then(function (r) {
       return r.json().then(function (j) {
         if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('bridge_http_' + r.status));
@@ -19181,21 +19450,30 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     if (st.view === 'entry') {
       topProg.style.visibility = 'hidden';
+      topProg.style.pointerEvents = 'none';
       ctrls.style.display = 'none';
       VM.renderEntry();
       return;
     }
     if (st.view === 'summary') {
       topProg.style.visibility = 'visible';
+      topProg.style.pointerEvents = 'auto';
       document.getElementById('progFill').style.width = '100%';
       document.getElementById('progTxt').textContent = st.totalCount + '/' + st.totalCount;
       ctrls.style.display = 'none';
       VM.renderSummary();
       return;
     }
+    if (st.view !== 'study') {
+      topProg.style.visibility = 'hidden';
+      topProg.style.pointerEvents = 'none';
+      ctrls.style.display = 'none';
+      return;
+    }
     var card = st.queue[0];
     if (!card) { st.view = 'summary'; VM.render(); return; }
     topProg.style.visibility = 'visible';
+    topProg.style.pointerEvents = 'auto';
     var pct = Math.round((st.doneCount / Math.max(1, st.totalCount)) * 100);
     document.getElementById('progFill').style.width = pct + '%';
     document.getElementById('progTxt').textContent = (st.doneCount + 1) + '/' + st.totalCount;
@@ -19208,7 +19486,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM.prefetchCardLookups(st.queue[1]);
   };
 
-  var userNavigatedToEntry = false;
+  VM._userNavigatedToEntry = false;
 
   // background=true: silent refresh after a save/import — never changes the current screen.
   function bootstrap(showToast, background) {
@@ -19233,7 +19511,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         st.cards.forEach(function (c) { byId[String(c.id)] = c; });
         st.queue = st.queue.map(function (x) { return x._isDrill ? x : (byId[String(x.id)] || x); });
         st.reserve = st.reserve.map(function (x) { return byId[String(x.id)] || x; });
-      } else if (st.view === 'entry' && !background && !userNavigatedToEntry && !showToast) {
+      } else if (st.view === 'entry' && !background && !VM._userNavigatedToEntry && !showToast) {
         VM.restoreSession();
       }
       VM.saveLocal();
@@ -19276,6 +19554,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (VM.cancelRecord) VM.cancelRecord(true);
       VM.state.lang = p.getAttribute('data-lang');
       document.querySelectorAll('#langPills .pill').forEach(function (x) { x.classList.toggle('active', x === p); });
+      if (VM.state.view === 'entry') VM._userNavigatedToEntry = true;
       if (VM.state.view === 'study') VM.startSession(VM.state.energy);
       else if (VM.state.view === 'chunk_speak' && VM.openChunkSpeak) VM.openChunkSpeak();
       else if (VM.state.view === 'listen_lab' && VM.openListenLab) VM.openListenLab();
@@ -19287,7 +19566,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   // The session is kept: the entry screen offers "▶ Tiếp tục phiên đang học".
   document.getElementById('topProg').onclick = function () {
     if (VM.cancelRecord) VM.cancelRecord(true);
-    userNavigatedToEntry = true;
+    VM._userNavigatedToEntry = true;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var v = VM.state.view;
     if (v === 'study') VM.saveSession({ paused: true });
     if (v === 'study' || v === 'summary') {
@@ -19356,7 +19636,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
 
     if (VM.state.view === 'entry' && (e.key === ' ' || e.key === 'Enter')) {
-      var entryGo = document.getElementById('btnResumeSess') || document.querySelector('#mainView .bat-btn[data-e="mid"]') || document.querySelector('#mainView .bat-btn');
+      var entryGo = document.querySelector('#mainView .bat-btn[data-e="mid"]') || document.querySelector('#mainView .bat-btn');
       if (entryGo && !entryGo.disabled) { e.preventDefault(); entryGo.click(); }
       return;
     }
