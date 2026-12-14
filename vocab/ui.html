@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@53">
+<meta name="vocab-ver" content="@54">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -18,8 +18,15 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
     overflow: hidden; overflow-x: hidden;
   }
-  button, .pill, .icon-btn, .ver-btn, .g-btn, .mcq-opt, .tile-btn, .bat-btn, .lvl-pill, .quiz-opt, .mode-badge, .lvl-badge, .foot-btn, .mini-btn {
+  button:not(.rubric-item), .pill, .icon-btn, .ver-btn, .g-btn, .mcq-opt, .tile-btn, .bat-btn, .lvl-pill, .quiz-opt, .mode-badge, .lvl-badge, .foot-btn, .mini-btn {
     user-select: none;
+  }
+  .flashcard, .code-box, .code-ln, .ln-tx, .diff-box, .diff-ln, .poly-ctx, .poly-q, .poly-ans, .poly-steps, .poly-mental, .poly-anti, .slang-note, .rubric-box, .rubric-item, .rubric-txt, .ai-rubric-box, .word-main, .meaning {
+    user-select: text; -webkit-user-select: text;
+  }
+  .rubric-chk { user-select: none; -webkit-user-select: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .code-ln.tap-line { user-select: text; -webkit-user-select: text; }
   }
   .app { display: flex; flex-direction: column; height: 100%; max-width: 500px; margin: 0 auto; overflow-x: hidden; }
 
@@ -770,7 +777,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@53</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@54</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -812,7 +819,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@53)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@54)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -842,7 +849,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@53" };
+  var VM = { APP_VERSION: "@54" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -3163,7 +3170,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       row: 0,
       domain: 'cs_ai',
       card_type: raw.card_type,
-      language: raw.language || 'en',
+      lang: 'vi',
+      language: raw.language || 'vi',
       word: raw.word,
       ipa: '',
       part_of_speech: raw.card_type,
@@ -3223,7 +3231,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         id: c.id,
         domain: 'cs_ai',
         card_type: c.card_type,
-        language: 'en',
+        lang: 'vi',
+        language: 'vi',
         word: c.word,
         sentence: c.sentence,
         meaning_vi: c.meaning_vi,
@@ -3249,6 +3258,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return { ok: true, added: localItems.length, total: PACK.length, queued: true };
     });
   };
+  VM.CS_STARTER_PACK = PACK;
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
 
   /* === config/sys-ops-starter.js === */
@@ -3753,7 +3763,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       row: 0,
       domain: raw.domain,
       card_type: raw.card_type,
-      language: raw.language || 'en',
+      lang: 'vi',
+      language: raw.language || 'vi',
       word: raw.word,
       ipa: '',
       part_of_speech: raw.card_type,
@@ -3801,7 +3812,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         id: c.id,
         domain: c.domain,
         card_type: c.card_type,
-        language: c.language || 'en',
+        lang: 'vi',
+        language: 'vi',
         word: c.word,
         sentence: c.sentence,
         meaning_vi: c.meaning_vi,
@@ -7525,14 +7537,26 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var pool = st.cards.filter(function (c) {
       if (VM.coreV1 && !VM.coreV1.eligible(c)) return false;
       if (String(c.status || 'LEARNING') !== 'LEARNING') return false;
-      if (dom !== 'mix' && VM.cardDomain && VM.cardDomain(c) !== dom) return false;
-      if (dom !== 'mix' && st.lang !== 'all' && c.lang !== st.lang) return false;
+      var cDom = VM.cardDomain ? VM.cardDomain(c) : 'languages';
+      if (dom !== 'mix' && cDom !== dom) return false;
+      if (dom !== 'mix' && st.lang !== 'all') {
+        if (dom === 'languages') {
+          if (c.lang !== st.lang) return false;
+        } else {
+          var cLang = (c.lang === 'vi' || c.lang === 'en')
+            ? c.lang
+            : ((c.language === 'vi' || c.language === 'en') ? c.language : 'vi');
+          if (cLang !== st.lang) return false;
+        }
+      }
       if (st.levelFilter !== 'all' && String(c.level || '').toUpperCase() !== st.levelFilter) return false;
       return true;
     });
 
     if (!pool.length) {
-      VM.toast('Chưa có thẻ phù hợp — thử đổi bộ lọc hoặc đồng bộ Sheet!');
+      VM.toast(dom !== 'languages' && st.lang !== 'all'
+        ? ('Chưa có thẻ ' + st.lang.toUpperCase() + ' trong mục này — thử chọn Tất cả hoặc VI!')
+        : 'Chưa có thẻ phù hợp — thử đổi bộ lọc hoặc đồng bộ Sheet!');
       return;
     }
 
@@ -8610,7 +8634,7 @@ var d=ln[0]==='-',a=ln[0]==='+';
 return '<div class="diff-ln'+(d?' diff-del':(a?' diff-add':''))+'"><span class="diff-sg">'+
 (d?'-':(a?'+':' '))+'</span><span class="ln-tx">'+VM.highlightCodeLine((d||a)?ln.slice(1):ln,lang)+'</span></div>';
 }).join('');
-return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'+rows+'</div></div></div>';
+return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;font-weight:700;padding:4px 10px;border-bottom:1px solid rgba(255,255,255,.08);color:#86efac;">🔧 Cách sửa (Đỏ: code cũ lỗi → Xanh: code đúng)</div><div class="code-scroll"><div class="code-inner">'+rows+'</div></div></div>';
 };
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
 
@@ -10289,6 +10313,60 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       return j.items;
     });
   };
+  VM.rehydrateStarterCards = function (cards) {
+    if (!Array.isArray(cards) || !cards.length) return 0;
+    var packs = [];
+    if (Array.isArray(VM.CS_STARTER_PACK)) packs = packs.concat(VM.CS_STARTER_PACK);
+    if (Array.isArray(VM.SYS_OPS_STARTER_PACK)) packs = packs.concat(VM.SYS_OPS_STARTER_PACK);
+    var byId = {};
+    var byKey = {};
+    packs.forEach(function (raw) {
+      if (!raw) return;
+      if (raw.id) byId[String(raw.id)] = raw;
+      if (raw.word) {
+        var dom = raw.domain || (raw.card_type === 'ops_case' ? 'ops_mgmt' : 'cs_ai');
+        byKey[dom + ':' + String(raw.word).trim().toLowerCase()] = raw;
+      }
+    });
+    var PAYLOAD_KEYS = [
+      'question', 'expected', 'explanation', 'trace_steps', 'takeaway',
+      'rubric', 'fix_diff', 'mental_model', 'anti_pattern', 'tradeoff_matrix',
+      'context', 'options', 'leverage_rule'
+    ];
+    var fixed = 0;
+    cards.forEach(function (c) {
+      if (!c) return;
+      var dom = VM.cardDomain ? VM.cardDomain(c) : String(c.domain || '').toLowerCase();
+      if (dom !== 'cs_ai' && dom !== 'ops_mgmt') return;
+      var changed = false;
+      var raw = (c.id && byId[String(c.id)]) ||
+        (c.word && byKey[dom + ':' + String(c.word).trim().toLowerCase()]) || null;
+      if (!c.lang || c.lang === 'zh') {
+        c.lang = 'vi';
+        changed = true;
+      }
+      if (raw) {
+        if (raw.sentence && c.sentence !== raw.sentence) { c.sentence = raw.sentence; changed = true; }
+        if (raw.meaning_vi && c.meaning_vi !== raw.meaning_vi) { c.meaning_vi = raw.meaning_vi; changed = true; }
+        if (c.lang !== 'vi') { c.lang = 'vi'; changed = true; }
+        if (raw.payload && typeof raw.payload === 'object') {
+          var p = (c.payload && typeof c.payload === 'object') ? c.payload : null;
+          if (!p && c.payload_json) {
+            try { p = JSON.parse(c.payload_json); } catch (_) { p = {}; }
+          }
+          p = Object.assign({}, p || {});
+          PAYLOAD_KEYS.forEach(function (k) {
+            if (raw.payload[k] !== undefined) p[k] = JSON.parse(JSON.stringify(raw.payload[k]));
+          });
+          c.payload = p;
+          if (typeof c.payload_json === 'string') c.payload_json = JSON.stringify(p);
+          changed = true;
+        }
+      }
+      if (changed) fixed++;
+    });
+    return fixed;
+  };
 
   /* === core/lookup.js === */
   // Tap-to-lookup: the meaning must be on screen the moment a word is tapped.
@@ -11350,9 +11428,15 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var list = Array.isArray(rubric) ? rubric : [];
     if (!list.length) return '';
     var tMap = ticks || {};
+    var tickedCount = list.filter(function (r, idx) {
+      return Boolean(tMap[String(r.id || ('r' + idx))]);
+    }).length;
     var ev = VM.evaluateRubricTicks(list, tMap);
+    var headRight = tickedCount === 0
+      ? '👉 Tích vào ý bạn đã tự nghĩ ra để mở khóa Tốt / Dễ'
+      : (tickedCount + '/' + list.length + ' ý · ' + ev.score + '/100');
     return '<div class="rubric-box">' +
-      '<div class="rubric-head"><span>✅ Tự kiểm tra lời giải</span><span class="rubric-sc">' + ev.score + '/100 · ' + VM.esc(ev.reason) + '</span></div>' +
+      '<div class="rubric-head"><span>✅ Tự kiểm tra lời giải</span><span class="rubric-sc">' + VM.esc(headRight) + '</span></div>' +
       '<div class="rubric-list">' + list.map(function (r, idx) {
         var key = String(r.id || ('r' + idx));
         var on = Boolean(tMap[key]);
@@ -11577,8 +11661,18 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         bodyHtml += '<div class="cs-score-bar ' + trCls + '"><span>🧪 Trace: ' + gTr.score + '/100</span><span>' + VM.esc(gTr.reason) + '</span></div>';
       } else if (ct === 'cs_debug' && typeof VM.gradeCsDebug === 'function') {
         var gDbgView = VM.gradeCsDebug(st.polyPickedLines || [], p, st.rubricTicks || {});
+        var rList = Array.isArray(p.rubric) ? p.rubric : [];
+        var rTicked = rList.filter(function (r, idx) {
+          return Boolean((st.rubricTicks || {})[String(r.id || ('r' + idx))]);
+        }).length;
         var dbCls = (!gDbgView.lineHitOk || gDbgView.missingMustHave || gDbgView.score < 70) ? (gDbgView.score < 40 ? 'bad' : 'warn') : 'ok';
-        bodyHtml += '<div class="cs-score-bar ' + dbCls + '"><span>🐛 Line ' + gDbgView.lineScore + '/60 + Rubric ' + gDbgView.rubricScore + '/40 = ' + gDbgView.score + '/100</span><span>' + VM.esc(gDbgView.lineHitOk ? '✓ Trúng dòng' : ('✗ Lỗi dòng ' + (p.bug_lines || []).join(','))) + '</span></div>';
+        var dbLeft = gDbgView.lineHitOk
+          ? ('✓ Trúng dòng lỗi (Dòng ' + (p.bug_lines || []).join(', ') + ')')
+          : ('✗ Chưa trúng — Lỗi ở Dòng ' + (p.bug_lines || []).join(', '));
+        var dbRight = rTicked === 0
+          ? 'Bước tiếp: tự kiểm tra bên dưới'
+          : ('Tự kiểm tra: ' + rTicked + '/' + rList.length + ' ý · ' + gDbgView.score + '/100');
+        bodyHtml += '<div class="cs-score-bar ' + dbCls + '"><span>' + VM.esc(dbLeft) + '</span><span>' + VM.esc(dbRight) + '</span></div>';
       }
       if ((ct === 'sys_tradeoff' || ct === 'ops_case' || ct === 'feynman_concept') && st.recallMeta && st.recallMeta.polyGrade) {
         var gPl = typeof VM.gradePolyAnswer === 'function'
@@ -11622,7 +11716,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       if (p.mental_model) bodyHtml += '<div class="poly-mental"><b>🧠 Mô hình tư duy:</b> ' + VM.esc(p.mental_model) + '</div>';
       if (p.anti_pattern) bodyHtml += '<div class="poly-anti"><b>⚠️ Bẫy tư duy hay mắc:</b> ' + VM.esc(p.anti_pattern) + '</div>';
       var rule = p.takeaway || (ct === 'ops_case' ? '' : p.leverage_rule) || '';
-      if (rule && !p.explanation) bodyHtml += '<div class="slang-note">💡 ' + VM.esc(rule) + '</div>';
+      if (rule && !p.explanation) bodyHtml += '<div class="slang-note"><b>💡 Giải thích dễ hiểu:</b> ' + VM.esc(rule) + '</div>';
       if (Array.isArray(p.rubric) && p.rubric.length) {
         bodyHtml += renderRubricChecklist(p.rubric, st.rubricTicks);
         if (st.recallMeta && st.recallMeta.text) {
@@ -11641,6 +11735,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     if (!st.revealed) {
       main.querySelectorAll('.tap-line').forEach(function (el) {
         el.onclick = function () {
+          if (typeof window !== 'undefined' && window.getSelection && String(window.getSelection()).trim()) return;
           var ln = parseInt(el.getAttribute('data-cln') || el.getAttribute('data-ln'), 10);
           if (!ln) return;
           var arr = Array.isArray(st.polyPickedLines) ? st.polyPickedLines : [];
@@ -11691,7 +11786,10 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
           var db = VM.gradeCsDebug(st.polyPickedLines || [], p, st.rubricTicks || {});
           st.recallMeta = { ok: db.lineHitOk && !db.missingMustHave, text: rawTxt, isSpeech: false, csDebug: db };
           st.scoreCap = db.maxGrade;
-          st.scoreCapReason = db.score + '/100 • ' + db.reason;
+          var anyTicked = Object.keys(st.rubricTicks || {}).some(function (k) { return st.rubricTicks[k]; });
+          st.scoreCapReason = (!anyTicked && db.lineHitOk)
+            ? 'Tích đủ mục [Cốt lõi] ở trên để mở khóa nút Tốt / Dễ (chưa nghĩ ra thì chọn Khó hoặc Quên)'
+            : (db.score + '/100 • ' + db.reason);
         } else if ((ct === 'sys_tradeoff' || ct === 'ops_case' || ct === 'feynman_concept') && typeof VM.gradePolyAnswer === 'function') {
           if (st.polyRec) { try { st.polyRec.stop(); } catch (e) {} st.polyRec = null; }
           var pg = VM.gradePolyAnswer(ct, p, { pickedOpt: st.polyPickedOpt || '', userText: rawTxt, rubricTicks: st.rubricTicks || {} });
@@ -11735,6 +11833,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       }
       main.querySelectorAll('[data-rkey]').forEach(function (b) {
         b.onclick = function () {
+          if (typeof window !== 'undefined' && window.getSelection && String(window.getSelection()).trim()) return;
           var k = b.getAttribute('data-rkey');
           st.rubricTicks = st.rubricTicks || {};
           st.rubricTicks[k] = !st.rubricTicks[k];
@@ -15315,6 +15414,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     VM.flushSyncQueue().then(function () { return VM.flushSaveQueue(); }).then(function () { return VM.rpc('apiBootstrap', []); }).then(function (data) {
       if (!data) return;
       st.cards = VM.mergePendingLocalCards(VM.unstickSavedCards(data.cards || []));
+      if (VM.rehydrateStarterCards) VM.rehydrateStarterCards(st.cards);
       st.drills = VM.fixDrillLangs(data.drills || []);
       if (VM.storage) VM.storage.sync(true).then(function () {
         return VM.storage.restore(st.cards);
@@ -15480,6 +15580,7 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
   if (VM.storage) VM.storage.restore(VM.state.cards).catch(function () {});
   VM.unstickSavedCards(VM.state.cards);
   VM.state.cards = VM.mergePendingLocalCards(VM.state.cards);
+  if (VM.rehydrateStarterCards) VM.rehydrateStarterCards(VM.state.cards);
   VM.restoreSession();
   VM.render();
   bootstrap(false);
