@@ -342,6 +342,11 @@
   .foot-btn.trash-btn { border-color: rgba(239,68,68,.4); color: #fca5a5; }
   .foot-btn.trash-btn:hover { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.75); }
   .foot-btn.trash-btn.confirming { background: rgba(239,68,68,.28); border-color: #ef4444; color: #fff; font-weight: 800; }
+  .respell-line { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .reading-speak-btn { background: transparent; border: 1px dashed rgba(148,163,184,.35); border-radius: 8px; padding: 2px 9px; color: inherit; font: inherit; cursor: pointer; letter-spacing: .02em; }
+  .reading-speak-btn:hover { background: rgba(255,255,255,.06); border-color: rgba(148,163,184,.65); }
+  .ipa-toggle { background: var(--card2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 800; color: var(--muted); cursor: pointer; }
+  .ipa-toggle:hover { color: var(--text); border-color: var(--accent); }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
   .g-btn.hard { border-color: rgba(192,132,252,.5); background: rgba(192,132,252,.12); color: #e9d5ff; }
@@ -10461,6 +10466,203 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM.render();
   };
 
+  /* === core/phonetic-respell.js === */
+  var LS_SHOW_IPA = 'VM_SHOW_IPA';
+  var LS_LOOKUP_AUTO_SPEAK = 'VM_LOOKUP_AUTO_SPEAK';
+
+  VM.showRawIpa = function () {
+    try { return localStorage.getItem(LS_SHOW_IPA) === '1'; } catch (_) { return false; }
+  };
+  VM.setShowRawIpa = function (on) {
+    try { localStorage.setItem(LS_SHOW_IPA, on ? '1' : '0'); } catch (_) {}
+  };
+
+  VM.lookupAutoSpeak = function () {
+    try { return localStorage.getItem(LS_LOOKUP_AUTO_SPEAK) !== '0'; } catch (_) { return true; }
+  };
+  VM.setLookupAutoSpeak = function (on) {
+    try { localStorage.setItem(LS_LOOKUP_AUTO_SPEAK, on ? '1' : '0'); } catch (_) {}
+  };
+
+  var FR_IPA_RULES = [
+    ['ɑ\u0303', 'ahn'], ['a\u0303', 'ahn'], ['ɔ\u0303', 'ohn'], ['o\u0303', 'ohn'],
+    ['ɛ\u0303', 'ehn'], ['e\u0303', 'ehn'], ['æ\u0303', 'ehn'], ['œ\u0303', 'uhn'],
+    ['ɥi', 'wee'], ['wɛ\u0303', 'wehn'], ['wa', 'wa'],
+    ['jɛ\u0303', 'yehn'], ['jɔ\u0303', 'yohn'], ['jɑ\u0303', 'yahn'],
+    ['jɛ', 'yeh'], ['je', 'yay'], ['jœ', 'yuh'], ['jø', 'yuh'],
+    ['ij', 'ee'], ['aj', 'ai'], ['ɛj', 'ay'], ['œj', 'uhy'], ['uj', 'ooy'],
+    ['i', 'ee'], ['y', 'ü'], ['u', 'oo'], ['e', 'ay'], ['ɛ', 'eh'],
+    ['ə', 'uh'], ['ø', 'uh'], ['œ', 'uh'], ['o', 'o'], ['ɔ', 'o'],
+    ['a', 'a'], ['ɑ', 'a'],
+    ['ʃ', 'sh'], ['ʒ', 'zh'], ['ɲ', 'ny'], ['ŋ', 'ng'],
+    ['ʁ', 'r'], ['ʀ', 'r'], ['j', 'y'], ['ɥ', 'w'], ['ɡ', 'g'],
+    ['ː', ''], ['ˈ', ''], ['ˌ', '']
+  ];
+
+  var EN_IPA_RULES = [
+    ['t\u0361ʃ', 'ch'], ['tʃ', 'ch'], ['d\u0361ʒ', 'j'], ['dʒ', 'j'],
+    ['eɪ', 'ay'], ['aɪ', 'ai'], ['ɔɪ', 'oy'], ['aʊ', 'ow'], ['oʊ', 'oh'], ['əʊ', 'oh'],
+    ['ɪə', 'eer'], ['ɪr', 'eer'], ['ɪɹ', 'eer'],
+    ['eə', 'air'], ['ɛr', 'air'], ['ɛɹ', 'air'],
+    ['ʊə', 'oor'], ['ʊr', 'oor'], ['ʊɹ', 'oor'],
+    ['ɑːr', 'ar'], ['ɑr', 'ar'], ['ɑɹ', 'ar'],
+    ['ɔːr', 'or'], ['ɔr', 'or'], ['ɔɹ', 'or'],
+    ['ɜːr', 'ur'], ['ɜr', 'ur'], ['ɜː', 'ur'], ['ɝ', 'ur'], ['ɚ', 'ur'],
+    ['iː', 'ee'], ['i', 'ee'], ['ɪ', 'i'], ['e', 'eh'], ['ɛ', 'eh'], ['æ', 'a'],
+    ['ɑː', 'ah'], ['ɑ', 'ah'], ['ɔː', 'aw'], ['ɔ', 'aw'], ['ɒ', 'o'],
+    ['uː', 'oo'], ['u', 'oo'], ['ʊ', 'oo'], ['ʌ', 'uh'], ['ə', 'uh'],
+    ['ʃ', 'sh'], ['ʒ', 'zh'], ['θ', 'th'], ['ð', 'th'],
+    ['ŋ', 'ng'], ['j', 'y'], ['ɹ', 'r'], ['ɡ', 'g'],
+    ['ː', ''], ['ˌ', '']
+  ];
+
+  function applyIpaRules(chunk, rules) {
+    var out = '';
+    var i = 0;
+    while (i < chunk.length) {
+      var matched = false;
+      for (var r = 0; r < rules.length; r++) {
+        var pat = rules[r][0];
+        if (chunk.slice(i, i + pat.length) === pat) {
+          out += rules[r][1];
+          i += pat.length;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        out += chunk[i];
+        i++;
+      }
+    }
+    return out;
+  }
+
+  function stripIpaBrackets(raw) {
+    return String(raw || '').trim()
+      .replace(/^[/\[]+/, '')
+      .replace(/[/\]]+$/, '')
+      .replace(/\./g, '·')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function respellEnWord(word) {
+    var hasPrimary = word.indexOf('ˈ') >= 0;
+    var marked = word.replace(/ˈ/g, '·ˈ');
+    var parts = marked.split('·').filter(Boolean);
+    if (parts.length <= 1) {
+      return applyIpaRules(word.replace(/ˈ/g, ''), EN_IPA_RULES);
+    }
+    return parts.map(function (syl) {
+      var stressed = hasPrimary && syl.charAt(0) === 'ˈ';
+      var clean = applyIpaRules(syl.replace(/ˈ/g, ''), EN_IPA_RULES);
+      return stressed ? clean.toUpperCase() : clean;
+    }).join('·');
+  }
+
+  VM.ipaToRespell = function (ipa, lang) {
+    var clean = stripIpaBrackets(ipa);
+    if (!clean) return '';
+    var l = String(lang || '').toLowerCase().slice(0, 2);
+    if (l === 'fr') {
+      return clean.split(' ').map(function (w) {
+        return applyIpaRules(w, FR_IPA_RULES).replace(/^·+|·+$/g, '').replace(/·{2,}/g, '·');
+      }).join(' ');
+    }
+    if (l === 'en') {
+      return clean.split(' ').map(respellEnWord).join(' ');
+    }
+    return clean;
+  };
+
+  var FR_SPELL_OVERRIDES = {
+    'est': 'ay', 'et': 'ay', 'les': 'lay', 'des': 'day', 'mes': 'may', 'tes': 'tay', 'ses': 'say',
+    'ces': 'say', 'monsieur': 'muh·syuh', 'madame': 'ma·dam', 'mademoiselle': 'mad·mwa·zel',
+    'femme': 'fam', 'fille': 'fee·yuh', 'famille': 'fa·mee·yuh', 'ville': 'veel',
+    'beaucoup': 'bo·koo', 'aujourd\'hui': 'o·zhoor·dwee', 'temps': 'tahn', 'avec': 'a·vek',
+    'suis': 'swee', 'es': 'ay', 'sont': 'sohn', 'deux': 'duh', 'trois': 'trwa', 'quatre': 'katr',
+    'cinq': 'sehnk', 'six': 'sees', 'sept': 'set', 'huit': 'weet', 'neuf': 'nuhf', 'dix': 'dees',
+    'vingt': 'vehn', 'eau': 'o', 'oiseau': 'wa·zo', 'bonjour': 'bohn·zhoor', 'bonsoir': 'bohn·swar',
+    'merci': 'mehr·see', 'dimanche': 'dee·mahnsh', 'oui': 'wee', 'non': 'nohn', 'bien': 'byehn'
+  };
+
+  function respellFrSpellWord(rawWord) {
+    var w = String(rawWord || '').toLowerCase().replace(/^['’\-]+|['’\-.,!?;:]+$/g, '');
+    if (!w) return '';
+    if (FR_SPELL_OVERRIDES[w]) return FR_SPELL_OVERRIDES[w];
+    w = w.replace(/^[h]/, '');
+    var endAy = /(er|ez)$/.test(w);
+    if (endAy) w = w.slice(0, -2);
+    else {
+      w = w.replace(/(es|ent)$/, '');
+      if (w.length > 2) w = w.replace(/[estdpxz]$/, '');
+      if (w.length > 2) w = w.replace(/e$/, '');
+    }
+    var out = '';
+    var i = 0;
+    while (i < w.length) {
+      var rest = w.slice(i);
+      if (rest.indexOf('tion') === 0) { out += 'syohn'; i += 4; continue; }
+      if (rest.indexOf('eau') === 0) { out += 'o'; i += 3; continue; }
+      if (rest.indexOf('oin') === 0) { out += 'wehn'; i += 3; continue; }
+      if (rest.indexOf('ain') === 0 || rest.indexOf('ein') === 0) { out += 'ehn'; i += 3; continue; }
+      if (rest.indexOf('œu') === 0) { out += 'uh'; i += 2; continue; }
+      if (rest.indexOf('au') === 0) { out += 'o'; i += 2; continue; }
+      if (rest.indexOf('ou') === 0 || rest.indexOf('où') === 0 || rest.indexOf('oû') === 0) { out += 'oo'; i += 2; continue; }
+      if (rest.indexOf('oi') === 0) { out += 'wa'; i += 2; continue; }
+      if (rest.indexOf('ai') === 0 || rest.indexOf('ei') === 0) { out += 'eh'; i += 2; continue; }
+      if (rest.indexOf('eu') === 0) { out += 'uh'; i += 2; continue; }
+      if (rest.indexOf('ch') === 0) { out += 'sh'; i += 2; continue; }
+      if (rest.indexOf('ph') === 0) { out += 'f'; i += 2; continue; }
+      if (rest.indexOf('qu') === 0) { out += 'k'; i += 2; continue; }
+      if (rest.indexOf('gn') === 0) { out += 'ny'; i += 2; continue; }
+      if (/^(an|am|en|em)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'ahn'; i += 2; continue; }
+      if (/^(on|om)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'ohn'; i += 2; continue; }
+      if (/^(in|im)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'ehn'; i += 2; continue; }
+      if (/^(un|um)(?![aeiouyàâäéèêëîïôöùûü])/i.test(rest)) { out += 'uhn'; i += 2; continue; }
+      var ch = w[i];
+      var next = w[i + 1] || '';
+      if (ch === 'c') { out += /[eiyéèêëîï]/.test(next) ? 's' : 'k'; i++; continue; }
+      if (ch === 'ç') { out += 's'; i++; continue; }
+      if (ch === 'g') { out += /[eiyéèêëîï]/.test(next) ? 'zh' : 'g'; i++; continue; }
+      if (ch === 'j') { out += 'zh'; i++; continue; }
+      if (ch === 'é') { out += 'ay'; i++; continue; }
+      if (ch === 'è' || ch === 'ê' || ch === 'ë') { out += 'eh'; i++; continue; }
+      if (ch === 'à' || ch === 'â') { out += 'a'; i++; continue; }
+      if (ch === 'ô') { out += 'o'; i++; continue; }
+      if (ch === 'u' || ch === 'û' || ch === 'ü') { out += 'ü'; i++; continue; }
+      if (ch === 'i' || ch === 'î' || ch === 'ï' || ch === 'y') { out += 'ee'; i++; continue; }
+      if (ch === 'h') { i++; continue; }
+      if (ch === next && /[bcdfklmnprstvz]/.test(ch)) { i++; continue; }
+      out += ch;
+      i++;
+    }
+    if (endAy) out += 'ay';
+    return out;
+  }
+
+  VM.frSpellToRespell = function (text) {
+    var words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return '';
+    return words.map(respellFrSpellWord).filter(Boolean).join(' ');
+  };
+
+  VM.getSimpleReading = function (lang, word, rawReading) {
+    var l = String(lang || '').toLowerCase().slice(0, 2);
+    if (l !== 'fr' && l !== 'en') return null;
+    var raw = String(rawReading || '').trim();
+    if (raw) {
+      var simple = VM.ipaToRespell(raw, l);
+      return simple ? { simple: simple, rawIpa: raw, isGuess: false } : null;
+    }
+    if (l === 'fr') {
+      var guessed = VM.frSpellToRespell(word);
+      return guessed ? { simple: guessed, rawIpa: '', isGuess: true } : null;
+    }
+    return null;
+  };
+
   /* === core/zh-pinyin.js === */
   // Offline pinyin (instant, no server round trip). Dictionary = zh-dict.json served next to the PWA shell
   // (built by tools/build-zh-dict.js). The shell exposes parent.VOCAB_ZH_DICT() -> Promise<dict>; inside the
@@ -10662,17 +10864,37 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return out;
   };
 
-  // Pinyin line for a lookup popup: tone-coloured from the dictionary, else the server/card reading.
+  // Pinyin line for a lookup popup: tone-coloured from the dictionary, else simple respelling (fr/en) or raw reading.
   VM.lookupReadingHtml = function (lang, word, reading) {
-    if (lang !== 'zh') return reading ? '<span class="lookup-py">' + VM.esc(reading) + '</span>' : '';
+    if (lang !== 'zh') {
+      var sr = VM.getSimpleReading ? VM.getSimpleReading(lang, word, reading) : null;
+      if (sr) {
+        var shown = (VM.showRawIpa && VM.showRawIpa() && sr.rawIpa) ? sr.rawIpa : sr.simple;
+        var titleAttr = sr.rawIpa ? (' title="IPA: ' + VM.esc(sr.rawIpa) + '"') : '';
+        return '<span class="lookup-py"' + titleAttr + '>' + VM.esc(shown) + '</span>';
+      }
+      return reading ? '<span class="lookup-py">' + VM.esc(reading) + '</span>' : '';
+    }
     var nums = VM.readingNums(word, reading);
     if (nums.length && nums.every(Boolean)) return '<span class="lookup-py">' + VM.pyColorHtml(nums) + '</span>';
     return reading ? '<span class="lookup-py">' + VM.esc(reading) + '</span>' : '';
   };
 
-  // Pinyin line under the hero word: tone-coloured (dictionary first, then the card's own reading).
+  // Pinyin / simple-respell line under the hero word.
   VM.renderReadingLine = function (card) {
-    if (card.lang !== 'zh') return card.reading ? '<div class="reading">' + VM.esc(card.reading) + '</div>' : '';
+    if (card.lang !== 'zh') {
+      var sr = VM.getSimpleReading ? VM.getSimpleReading(card.lang, card.word, card.reading) : null;
+      if (!sr) return card.reading ? '<div class="reading">' + VM.esc(card.reading) + '</div>' : '';
+      var showIpa = VM.showRawIpa && VM.showRawIpa() && sr.rawIpa;
+      var txt = showIpa ? sr.rawIpa : sr.simple;
+      var toggleBtn = (sr.rawIpa && sr.rawIpa !== sr.simple)
+        ? ' <button type="button" class="ipa-toggle" id="btnToggleIpa" title="Đổi giữa cách đọc dễ hiểu và IPA gốc">' + (showIpa ? 'ABC' : 'IPA') + '</button>'
+        : '';
+      return '<div class="reading respell-line">' +
+        '<button type="button" class="reading-speak-btn" id="btnReadSlow" title="Bấm để nghe chậm từ này">' + VM.esc(txt) + ' 🐢</button>' +
+        toggleBtn +
+      '</div>';
+    }
     var nums = VM.readingNums(card.word, card.reading);
     if (nums.length && nums.every(Boolean)) return '<div class="reading py-line">' + VM.pyColorHtml(nums) + '</div>';
     return card.reading ? '<div class="reading">' + VM.esc(card.reading) + '</div>' : '';
@@ -13434,6 +13656,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var st = VM.state;
     var clean = String(tok || '').trim();
     if (!clean) return;
+    if (VM.speak && (!VM.lookupAutoSpeak || VM.lookupAutoSpeak())) {
+      VM.speak(clean, card.lang);
+    }
     var localPy = card.lang === 'zh' ? VM.zhPinyin(clean) : '';
     var first = true;
     VM.resolveLookup(card.lang, clean, card.sentence || '', card.id, function (r) {
@@ -13459,12 +13684,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var ctxHtml = (d.ctxPhrase && d.ctxMeaning)
       ? '<div class="lookup-ctx">📌 Trong cụm <b>"' + VM.esc(d.ctxPhrase) + '"</b>: ' + VM.esc(d.ctxMeaning) + '</div>'
       : '';
+    var autoSpeakOn = !VM.lookupAutoSpeak || VM.lookupAutoSpeak();
     return '<div class="lookup-pop">' +
       '<div class="lookup-head">' +
         '<span><span class="lookup-w">' + VM.esc(d.word || lk.word) + '</span> ' + VM.lookupReadingHtml(cardLang, d.word || lk.word, d.reading) +
           ctxPosBadge +
           (cardLang === 'zh' && VM.zhHskLevel(d.word || lk.word) ? ' <span class="hsk-chip">' + VM.esc(VM.zhHskLevel(d.word || lk.word)) + '</span>' : '') + '</span>' +
-        '<span style="display:flex;gap:5px;"><button class="mini-btn" id="btnLookupSpeak">🔊</button>' +
+        '<span style="display:flex;gap:5px;flex-wrap:wrap;"><button class="mini-btn" id="btnLookupSpeak" title="Đọc từ này">🔊</button>' +
+          '<button class="mini-btn" id="btnLookupSlow" title="Đọc chậm từ này">🐢</button>' +
+          '<button class="mini-btn' + (autoSpeakOn ? ' on' : '') + '" id="btnLookupAutoSpeak" title="Bật/tắt tự phát âm khi chạm tra từ">' + (autoSpeakOn ? '🔊 Tự đọc' : '🔇 Tự đọc') + '</button>' +
           (VM.hasCardFor(cardLang, d.word || lk.word) ? '<button class="mini-btn" disabled>✓ Đã có</button>' : '<button class="mini-btn" id="btnLookupSave">➕ Lưu thẻ</button>') +
           '<button class="mini-btn" id="btnLookupClose">✕</button></span>' +
       '</div>' +
@@ -13831,7 +14059,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<div class="card-head"><span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + langBadge + ' ' + domBadge + catBadge + ' <button class="lvl-badge" id="btnCardLevel">' + VM.esc(curLevel) + ' ▾</button></span>' +
           '<span class="audio-row">' +
             '<button class="mini-btn" id="btnPlaySample">🔊 Nghe</button>' +
-            (card.lang === 'zh' ? '<button class="mini-btn" id="btnPlayWord" title="Nghe riêng từ, chậm">🔉 Từ</button>' : '') +
+            '<button class="mini-btn" id="btnPlayWord" title="Nghe riêng từ, chậm">🔉 Từ</button>' +
             (card.lang === 'zh' && VM.zh && VM.zh.dict ? '<button class="mini-btn' + (VM.rubyOn() ? ' on' : '') + '" id="btnRuby" title="Bật/tắt pinyin trên chữ Hán">拼</button>' : '') +
             (st.audioBlobUrl ? '<button class="mini-btn" id="btnPlayMe">▶ Giọng bạn</button>' : '') +
             (st.energy !== 'low' ? '<button class="mini-btn" id="btnShadow">' + (st.listening ? '⏹ Dừng (' + st.recSec + 's)' : (isFluencyRetry ? '🔁 Nói lại' : '🔁 Đọc lại')) + '</button>' : '') +
@@ -13858,6 +14086,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       document.getElementById('btnPlaySample').onclick = function () { VM.speak(card.sentence, card.lang); };
       var bpw = document.getElementById('btnPlayWord');
       if (bpw) bpw.onclick = function () { VM.speak(card.word, card.lang, 0.7); };
+      var brs = document.getElementById('btnReadSlow');
+      if (brs) brs.onclick = function () { VM.speak(card.word, card.lang, 0.7); };
+      var bti = document.getElementById('btnToggleIpa');
+      if (bti && VM.setShowRawIpa) bti.onclick = function () { VM.setShowRawIpa(!VM.showRawIpa()); VM.render(); };
       var bru = document.getElementById('btnRuby');
       if (bru) bru.onclick = function () { VM.setRubyOn(!VM.rubyOn()); VM.render(); };
       var pm = document.getElementById('btnPlayMe');
@@ -13889,6 +14121,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (bLkClose) bLkClose.onclick = function () { st.lookup = null; VM.render(); };
       var bLkSpeak = document.getElementById('btnLookupSpeak');
       if (bLkSpeak && st.lookup) bLkSpeak.onclick = function () { VM.speak(st.lookup.word, card.lang); };
+      var bLkSlow = document.getElementById('btnLookupSlow');
+      if (bLkSlow && st.lookup) bLkSlow.onclick = function () { VM.speak(st.lookup.word, card.lang, 0.7); };
+      var bLkAuto = document.getElementById('btnLookupAutoSpeak');
+      if (bLkAuto && VM.setLookupAutoSpeak) {
+        bLkAuto.onclick = function () {
+          var next = !VM.lookupAutoSpeak();
+          VM.setLookupAutoSpeak(next);
+          if (VM.toast) VM.toast(next ? '🔊 Tự phát âm khi chạm từ: BẬT' : '🔇 Tự phát âm khi chạm từ: TẮT');
+          VM.render();
+        };
+      }
       var bLkSave = document.getElementById('btnLookupSave');
       if (bLkSave && st.lookup) {
         bLkSave.onclick = function () {
