@@ -868,6 +868,7 @@
       <div class="field"><label>Azure Region</label><input id="setAzReg" placeholder="southeastasia"></div>
       <div class="field"><label>Groq Whisper Key (miễn phí, không cần thẻ — fallback 4G)</label><input id="setGroqKey" type="password" placeholder="Dán gsk_... (chỉ lưu máy này)"></div>
       <div style="display:flex;gap:8px;align-items:center;margin:-4px 0 10px;"><button type="button" class="btn-sec" id="btnTestGroq" style="padding:6px 10px;font-size:12px;">🧪 Test Groq key</button><span id="groqTestOut" style="font-size:11.5px;color:var(--muted);"></span></div>
+      <div class="field"><label>Ưu tiên nhận giọng nói (STT)</label><select id="setSttPriority"><option value="groq">☁️ Ưu tiên Groq Cloud (lỗi mạng mới lùi RX 6800)</option><option value="local">⚡ Ưu tiên RX 6800 Local (tắt Worker mới lùi Groq)</option></select></div>
       <div class="field"><label>LLM Endpoint (tùy chọn — vá thẻ / Batch Audit tức thì)</label><input id="setLlmUrl" placeholder="Endpoint OpenAI-compatible (hoặc để trống dùng PC Worker)"></div>
       <div class="field"><label>LLM API Key</label><input id="setLlmKey" type="password" placeholder="Dán API Key..."></div>
       <div class="field"><label>LLM Model</label><input id="setLlmModel" placeholder="gpt-4o-mini"></div>
@@ -1941,6 +1942,7 @@ function chunkToolsV1_() {
         fluency: 0,
         completeness: 0,
         transcript: String(transcript || '').trim(),
+        extraTokens: 0,
         words: []
       };
     }
@@ -1999,7 +2001,7 @@ function chunkToolsV1_() {
     const accuracy = Math.round(sumAcc / m);
     const completeness = Math.round((matchedCount / m) * 100);
     const extraTokens = Math.max(0, n - matchedCount);
-    const fluency = Math.max(0, Math.min(100, Math.round(accuracy - extraTokens * 4)));
+    const fluency = Math.max(0, Math.min(100, Math.round(accuracy - extraTokens * 12)));
     const overall = Math.round(accuracy * 0.6 + completeness * 0.25 + fluency * 0.15);
 
     return {
@@ -2010,6 +2012,7 @@ function chunkToolsV1_() {
       fluency: fluency,
       completeness: completeness,
       transcript: String(transcript || '').trim(),
+      extraTokens: extraTokens,
       words: words
     };
   }
@@ -7162,6 +7165,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 (function () {
   'use strict';
 
+  let activeStopPoll = null;
+
+  function resolveSpeakLang() {
+    if (typeof VM !== 'undefined' && VM.state) {
+      if (VM.state.activeLang) return VM.state.activeLang;
+      if (VM.state.lang && VM.state.lang !== 'all') return VM.state.lang;
+    }
+    return 'fr';
+  }
+
   function esc(s) {
     return typeof VM !== 'undefined' && VM.esc ? VM.esc(s) : String(s || '').replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -7169,7 +7182,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   async function pickSynthesisChunks() {
-    const subj = (VM.state && VM.state.activeLang) || 'zh';
+    const subj = resolveSpeakLang();
     const cards = (VM.state && VM.state.cards) || [];
     let weakNodes = [];
     if (VM.storage && VM.storage.snapshot && VM.coreV1 && VM.coreV1.calculate) {
@@ -7207,10 +7220,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   async function openChunkSpeak() {
+    if (activeStopPoll) { try { activeStopPoll(); } catch (_) {} activeStopPoll = null; }
     let chunks = await pickSynthesisChunks();
-    const subj = (VM.state && VM.state.activeLang) || (chunks[0] && chunks[0].subject) || 'zh';
-    const app = document.getElementById('app');
+    const subj = (typeof VM !== 'undefined' && VM.state && (VM.state.activeLang || (VM.state.lang && VM.state.lang !== 'all' ? VM.state.lang : ''))) ||
+      (chunks[0] && chunks[0].subject) || 'fr';
+    const app = document.getElementById('mainView') || document.getElementById('app');
     if (!app) return;
+    const ctrls = document.getElementById('controlsView');
+    if (ctrls) ctrls.style.display = 'none';
+    if (typeof VM !== 'undefined' && VM.state) VM.state.view = 'chunk_speak';
 
     const scenarioVi = chunks.length
       ? 'Hãy tưởng tượng bạn đang trò chuyện với bạn bè / đồng nghiệp và tự nhiên lồng ghép ít nhất 2–3 chunk bên dưới thành 1–2 câu nói thật.'
@@ -7237,7 +7255,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     function stopPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      if (activeStopPoll === stopPolling) activeStopPoll = null;
     }
+    activeStopPoll = stopPolling;
 
     function renderInboxHtml() {
       const activeCount = (inboxCounts.pending || 0) + (inboxCounts.grading || 0);
@@ -7348,7 +7368,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (backBtn) backBtn.onclick = function () {
         stopPolling();
         if (VM.audioPipeline && VM.audioPipeline.isRecording()) VM.audioPipeline.cancel();
-        if (VM.renderEntry) VM.renderEntry();
+        if (VM.state) VM.state.view = 'entry';
+        if (VM.render) VM.render();
+        else if (VM.renderEntry) VM.renderEntry();
       };
 
       const micBtn = document.getElementById('csMicToggle');
@@ -7458,13 +7480,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (!transcript && res.wavBlob && VM.audioPipeline.blobToBase64) {
         try { b64 = await VM.audioPipeline.blobToBase64(res.wavBlob); } catch (_) {}
       }
-      if (!transcript && b64) {
-        try {
-          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj });
-          if (tr && tr.ok && (tr.transcript || tr.text)) transcript = tr.transcript || tr.text;
-        } catch (_) {}
-      }
-      if (!transcript && res.wavBlob) {
+      async function tryGroqStt() {
+        if (transcript || !res.wavBlob) return;
         try {
           const groqKey = localStorage.getItem('VM_GROQ_KEY') || '';
           if (groqKey && typeof fetch === 'function' && typeof FormData === 'function') {
@@ -7485,6 +7502,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           }
         } catch (_) {}
       }
+      async function tryLocalStt() {
+        if (transcript || !b64) return;
+        try {
+          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj });
+          if (tr && tr.ok && (tr.transcript || tr.text)) transcript = tr.transcript || tr.text;
+        } catch (_) {}
+      }
+      const sttPrio = (typeof VM !== 'undefined' && VM.getSttPriority) ? VM.getSttPriority() : 'groq';
+      if (sttPrio === 'local') { await tryLocalStt(); await tryGroqStt(); }
+      else { await tryGroqStt(); await tryLocalStt(); }
 
       if (!transcript && !b64) {
         return render('Đã ghi âm (' + res.durationSec.toFixed(1) + 's). Chưa có transcript/Worker — hãy nghe lại giọng mình bên dưới.');
@@ -10082,6 +10109,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     });
   };
 
+  VM.getSttPriority = function () {
+    try { return localStorage.getItem('VM_STT_PRIORITY') || 'groq'; } catch (_) { return 'groq'; }
+  };
+
   VM.cancelRecord = function (silent) {
     recGen++;
     var st = VM.state;
@@ -10330,7 +10361,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         });
       };
 
-      tryLocalWhisper().catch(tryGroqWhisper).then(function (r) {
+      var sttChain = (VM.getSttPriority && VM.getSttPriority() === 'local')
+        ? tryLocalWhisper().catch(tryGroqWhisper)
+        : tryGroqWhisper().catch(tryLocalWhisper);
+      sttChain.then(function (r) {
         st.paLoading = false;
         if (!isStillOnStopCard()) return;
         if (r && r.ok) {
@@ -14040,6 +14074,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           : (pa.engine === 'groq-whisper'
             ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#1e293b;color:#a78bfa;margin-left:6px;">☁️ Groq Free</span>'
             : '');
+        var extraBadge = pa.extraTokens > 0
+          ? '<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:#451a03;color:#fbbf24;margin-left:6px;">⚠️ Thừa/lặp ' + pa.extraTokens + ' từ</span>'
+          : '';
+        var hasPhonemes = Array.isArray(pa.words) && pa.words.some(function (w) {
+          return (w.phonemes && w.phonemes.length) || (w.syllables && w.syllables.length);
+        });
         var selWordScore = selWord ? (selWord.score != null ? selWord.score : (selWord.accuracy || 0)) : 0;
         var wordDetailHtml = selWord
           ? '<div style="margin-top:8px;padding:8px 10px;background:#09090b;border:1px solid #27272f;border-radius:10px;font-size:12px;">' +
@@ -14048,13 +14088,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
               (selWord.syllables && selWord.syllables.length ? '<div style="margin-top:4px;">Âm tiết: ' + selWord.syllables.map(function (sy) { return '<span class="pa-syl ' + clsOf(sy.score) + '">' + VM.esc(sy.syllable) + ' ' + sy.score + '</span>'; }).join(' ') + '</div>' : '') +
               (selWord.phonemes && selWord.phonemes.length ? '<div style="margin-top:4px;">Âm vị IPA: ' + selWord.phonemes.map(function (ph) { return '<span class="pa-syl ' + clsOf(ph.score) + '">/' + VM.esc(ph.phoneme) + '/ ' + ph.score + '</span>'; }).join(' ') + '</div>' : '') +
             '</div>'
-          : (pa.words && pa.words.length ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Chạm từng từ bên trên để soi lỗi âm vị / thanh điệu</div>' : '');
+          : (pa.words && pa.words.length
+            ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">' + (hasPhonemes
+                ? 'Chạm từng từ bên trên để soi lỗi âm vị / thanh điệu'
+                : 'Whisper chấm theo mức nhận diện được chữ (không soi âm vị IPA) — bấm ▶ Giọng bạn để tự nghe độ chuẩn.') + '</div>'
+            : '');
 
         var heardPaHtml = pa.transcript
           ? '<div class="coach-heard" style="margin-top:8px;"><div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">"' + VM.esc(pa.transcript) + '"</div></div>'
           : '';
 
-        paHtml = '<div class="pa-card"><div class="pa-overall" style="color:' + colorOf(pa.overall) + '">' + pa.overall + '/100' + engineBadge + '</div>' +
+        paHtml = '<div class="pa-card"><div class="pa-overall" style="color:' + colorOf(pa.overall) + '">' + pa.overall + '/100' + engineBadge + extraBadge + '</div>' +
           '<div class="pa-metrics"><div><b>' + pa.accuracy + '</b>Chính xác</div><div><b>' + pa.fluency + '</b>Lưu loát</div><div><b>' + pa.completeness + '</b>Hoàn thiện</div>' +
           (pa.prosody != null ? '<div><b>' + pa.prosody + '</b>Ngữ điệu</div>' : '') + '</div>' +
           (pa.words ? '<div class="pa-words">' + pa.words.map(function (w, idx) {
@@ -14976,6 +15020,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       try { hasGroq = !!localStorage.getItem('VM_GROQ_KEY'); } catch (_) {}
       groqEl.value = '';
       groqEl.placeholder = hasGroq ? '✅ Đã lưu Groq key (trên máy này)' : 'Dán gsk_... (chỉ lưu máy này)';
+    }
+    var sttPrioEl = document.getElementById('setSttPriority');
+    if (sttPrioEl) {
+      var sttPrio = 'groq';
+      try { sttPrio = localStorage.getItem('VM_STT_PRIORITY') || 'groq'; } catch (_) {}
+      sttPrioEl.value = sttPrio === 'local' ? 'local' : 'groq';
     }
     var llmUrlEl = document.getElementById('setLlmUrl');
     if (llmUrlEl) llmUrlEl.value = s.llm_api_url || '';
@@ -16783,6 +16833,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       VM.state.lang = p.getAttribute('data-lang');
       document.querySelectorAll('#langPills .pill').forEach(function (x) { x.classList.toggle('active', x === p); });
       if (VM.state.view === 'study') VM.startSession(VM.state.energy);
+      else if (VM.state.view === 'chunk_speak' && VM.openChunkSpeak) VM.openChunkSpeak();
       else if (VM.state.view === 'entry') VM.render();
     };
   });
@@ -16990,6 +17041,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (lk) { ns.llm_api_key = lk; ns.llm_configured = ns.llm_api_url ? '1' : '0'; }
     var gk = ((document.getElementById('setGroqKey') || {}).value || '').trim();
     if (gk) { try { localStorage.setItem('VM_GROQ_KEY', gk); } catch (_) {} }
+    var sp = ((document.getElementById('setSttPriority') || {}).value || 'groq').trim();
+    try { localStorage.setItem('VM_STT_PRIORITY', sp === 'local' ? 'local' : 'groq'); } catch (_) {}
     VM.state.settings = Object.assign(VM.state.settings, ns);
     VM.saveLocal();
     VM.rpc('apiSaveSettings', [ns]).then(function () { VM.toast('💾 Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); });
