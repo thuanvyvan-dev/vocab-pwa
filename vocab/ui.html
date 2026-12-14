@@ -289,6 +289,21 @@
   .pa-word { padding: 4px 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: 11.5px; }
   .pa-syl { font-size: 10px; font-weight: 800; padding: 1px 4px; border-radius: 4px; color: #09090b; margin: 0 1px; display: inline-block; }
   .pa-syl.good { background: #4ade80; } .pa-syl.mid { background: #fbbf24; } .pa-syl.bad { background: #f87171; }
+  .coach-heard { padding: 8px 10px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; margin-bottom: 8px; text-align: left; }
+  .coach-lbl { font-size: 11px; font-weight: 800; color: #93c5fd; margin-bottom: 3px; }
+  .coach-heard-txt { font-size: 14px; color: #f8fafc; line-height: 1.45; word-break: break-word; }
+  .coach-intent { font-size: 12px; color: #fde68a; margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,.12); }
+  .coach-fixes { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; }
+  .coach-fix-item { padding: 7px 9px; border-radius: 9px; background: #09090b; border: 1px solid #27272f; border-left: 3px solid #f59e0b; text-align: left; }
+  .coach-fix-item.kind-borrowed { border-left-color: #f97316; }
+  .coach-fix-item.kind-stt_or_stumble { border-left-color: #38bdf8; }
+  .coach-fix-item.kind-grammar { border-left-color: #f87171; }
+  .coach-fix-item.kind-wording { border-left-color: #a78bfa; }
+  .coach-fix-kind { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-bottom: 3px; }
+  .coach-fix-diff { font-size: 13px; line-height: 1.45; margin-bottom: 3px; word-break: break-word; }
+  .coach-fix-why { font-size: 12px; color: #d4d4d8; line-height: 1.4; }
+  .coach-native { background: #09090b; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(74,222,128,.28); font-size: 13px; text-align: left; }
+  .coach-native-vi { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
 
   /* Bottom 1/3 Thumb Action Zone */
   .controls { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); flex-shrink: 0; border-top: 1px solid #18181f; background: var(--bg); }
@@ -4544,6 +4559,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     coachResult: null,
     coachLoading: false,
     coachErr: '',
+    coachTranscript: '',
     tilePicked: [],
     tileShuffled: [],
     tileCardId: '',
@@ -4790,6 +4806,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.coachResult = null;
     st.coachLoading = false;
     st.coachErr = '';
+    st.coachTranscript = '';
     st.tilePicked = [];
     st.tileShuffled = [];
     st.tileCardId = '';
@@ -7172,16 +7189,41 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '</div>';
         }
         const c = it.coach || {};
-        const errs = (c.errors_vi && c.errors_vi.length)
-          ? '<ul style="margin:4px 0 4px 18px;">' + c.errors_vi.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>'
-          : '<div>Không có lỗi đáng kể.</div>';
+        const fixKindLabel = {
+          borrowed: '🔄 Từ mượn / sai ngữ cảnh',
+          stt_or_stumble: '🗣️ Vấp / máy nghe nhầm',
+          grammar: '📐 Ngữ pháp',
+          wording: '✂️ Diễn đạt tự nhiên'
+        };
+        const heardLine = (c.user_transcript || it.transcript)
+          ? '<div class="coach-heard" style="margin:6px 0;"><div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">"' + esc(c.user_transcript || it.transcript) + '"</div>' +
+            (c.intended_vi ? '<div class="coach-intent">💬 Ý bạn muốn nói: ' + esc(c.intended_vi) + '</div>' : '') + '</div>'
+          : '';
+        const fixesHtml = (Array.isArray(c.fixes) && c.fixes.length)
+          ? '<div class="coach-fixes">' + c.fixes.map(function (fx) {
+              const kind = fx && fx.kind ? String(fx.kind) : 'wording';
+              const diff = (fx.said || fx.fix)
+                ? '<div class="coach-fix-diff">' + (fx.said ? '<span class="ans-wrong">' + esc(fx.said) + '</span>' : '') +
+                  (fx.said && fx.fix ? ' → ' : '') +
+                  (fx.fix ? '<span class="ans-right">' + esc(fx.fix) + '</span>' : '') + '</div>'
+                : '';
+              return '<div class="coach-fix-item kind-' + esc(kind) + '">' +
+                '<div class="coach-fix-kind">' + esc(fixKindLabel[kind] || fixKindLabel.wording) + '</div>' +
+                diff +
+                (fx.reason_vi ? '<div class="coach-fix-why">' + esc(fx.reason_vi) + '</div>' : '') +
+              '</div>';
+            }).join('') + '</div>'
+          : ((c.errors_vi && c.errors_vi.length)
+            ? '<ul style="margin:4px 0 4px 18px;">' + c.errors_vi.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>'
+            : '<div>Không có lỗi đáng kể.</div>');
         return '<div class="cs-result" style="margin-top:8px;' + (it.acked ? 'opacity:0.7;' : 'border-color:#22c55e;') + '">' +
           '<div class="cs-score">Điểm: <b>' + esc(c.score) + '/100</b> • ' + (c.target_used ? '✅ Đạt chunk' : '⚠️ Thiếu chunk') + '</div>' +
-          (it.transcript ? '<div style="font-size:12px;color:var(--muted);margin:4px 0;">Bạn nói: "' + esc(it.transcript) + '"</div>' : '') +
+          heardLine +
           '<div class="cs-sec"><b>1. Nhận xét:</b> ' + esc(c.naturalness_vi || '') + '</div>' +
-          '<div class="cs-sec"><b>2. Sửa lỗi:</b> ' + errs + '</div>' +
-          '<div class="cs-sec cs-native"><b>3. Native Rewrite:</b> <span class="cs-native-txt">' + esc(c.native_upgrade || '') + '</span>' +
+          '<div class="cs-sec"><b>2. Chỗ cần sửa:</b> ' + fixesHtml + '</div>' +
+          '<div class="cs-sec cs-native"><b>3. Câu gợi ý tự nhiên:</b> <span class="cs-native-txt">' + esc(c.native_upgrade || '') + '</span>' +
             (c.native_reading ? '<div class="cs-pinyin">' + esc(c.native_reading) + '</div>' : '') +
+            (c.native_vi ? '<div class="coach-native-vi">→ ' + esc(c.native_vi) + '</div>' : '') +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
             '<button type="button" class="btn-ghost cs-play-btn" data-sq-play="' + esc(it.id) + '">🔊 Nghe mẫu</button>' +
@@ -9915,6 +9957,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var st = VM.state;
     var said = String(transcript || '').trim();
     if (!said || !card) return Promise.resolve(null);
+    st.coachTranscript = said;
+    st.coachResult = null;
     st.coachLoading = true;
     st.coachErr = '';
     VM.render();
@@ -10002,6 +10046,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       st.recSec = 0;
       st.fluencyLeft = 90;
       st.fluencyHit = false;
+      if (isFluency) {
+        st.coachResult = null;
+        st.coachErr = '';
+        st.coachTranscript = '';
+      }
       var hasGroq = false;
       try { hasGroq = Boolean(localStorage.getItem('VM_GROQ_KEY')); } catch (_) {}
       st.heardText = useAzure
@@ -10165,7 +10214,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (r && r.ok) {
           if (s.isFluency) {
             st.heardText = r.transcript || '';
+            st.coachTranscript = r.transcript || '';
             if (r.transcript) VM.requestSpeakCoach(card, r.transcript);
+            else st.coachErr = 'Máy không nghe rõ chữ nào — bấm Đọc lại và nói gần mic hơn.';
           } else {
             st.paResult = r;
           }
@@ -10194,7 +10245,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (r && r.ok) {
         if (s.isFluency) {
           st.heardText = r.transcript || '';
+          st.coachTranscript = r.transcript || '';
           if (r.transcript) VM.requestSpeakCoach(card, r.transcript);
+          else st.coachErr = 'Máy không nghe rõ chữ nào — bấm Đọc lại và nói gần mic hơn.';
         } else {
           st.paResult = r;
           if (r.overall < 60 && !st.scoreCap) {
@@ -13416,6 +13469,87 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return '<span class="src-tag" title="' + VM.esc(label) + '">' + VM.esc(label) + '</span>';
   }
 
+  var COACH_FIX_KIND_LABEL = {
+    borrowed: '🔄 Từ mượn / sai ngữ cảnh',
+    stt_or_stumble: '🗣️ Vấp / máy nghe nhầm',
+    grammar: '📐 Ngữ pháp',
+    wording: '✂️ Diễn đạt tự nhiên'
+  };
+
+  function renderCoachHeardBox(transcript, intendedVi) {
+    var tr = String(transcript || '').trim();
+    var intent = String(intendedVi || '').trim();
+    if (!tr && !intent) return '';
+    return '<div class="coach-heard">' +
+      (tr ? '<div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">"' + VM.esc(tr) + '"</div>' : '') +
+      (intent ? '<div class="coach-intent">💬 Ý bạn muốn nói: ' + VM.esc(intent) + '</div>' : '') +
+    '</div>';
+  }
+
+  VM.renderSpeakCoachHtml = function (st) {
+    if (!st) return '';
+    if (st.coachLoading) {
+      return '<div class="pa-card" style="text-align:left;">' +
+        renderCoachHeardBox(st.coachTranscript, '') +
+        '<div style="font-size:12px;color:var(--accent2);">⏳ AI đang phân tích &amp; gợi ý cách sửa dễ hiểu...</div>' +
+      '</div>';
+    }
+    if (st.coachResult) {
+      var co = st.coachResult;
+      var heardTxt = co.user_transcript || st.coachTranscript || '';
+      var fixes = Array.isArray(co.fixes) ? co.fixes : [];
+      var fixesHtml = '';
+      if (fixes.length) {
+        fixesHtml = '<div style="font-size:12px;font-weight:700;color:#fca5a5;margin-bottom:4px;">🔧 Chỗ cần sửa:</div>' +
+          '<div class="coach-fixes">' + fixes.map(function (fx) {
+            var kind = fx && fx.kind && COACH_FIX_KIND_LABEL[fx.kind] ? fx.kind : 'wording';
+            var diffHtml = (fx && (fx.said || fx.fix))
+              ? '<div class="coach-fix-diff">' +
+                  (fx.said ? '<span class="ans-wrong">' + VM.esc(fx.said) + '</span>' : '') +
+                  (fx.said && fx.fix ? ' → ' : '') +
+                  (fx.fix ? '<span class="ans-right">' + VM.esc(fx.fix) + '</span>' : '') +
+                '</div>'
+              : '';
+            return '<div class="coach-fix-item kind-' + VM.esc(kind) + '">' +
+              '<div class="coach-fix-kind">' + VM.esc(COACH_FIX_KIND_LABEL[kind]) + '</div>' +
+              diffHtml +
+              (fx && fx.reason_vi ? '<div class="coach-fix-why">' + VM.esc(fx.reason_vi) + '</div>' : '') +
+            '</div>';
+          }).join('') + '</div>';
+      } else if (co.errors_vi && co.errors_vi.length) {
+        fixesHtml = '<ul style="margin:0 0 6px 18px;padding:0;font-size:12px;color:#fca5a5;">' +
+          co.errors_vi.map(function (e) { return '<li>' + VM.esc(e) + '</li>'; }).join('') +
+        '</ul>';
+      }
+      return '<div class="pa-card" style="text-align:left;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">' +
+          '<b>🗣️ Phản xạ ngữ cảnh: <span style="color:' + (co.score >= 75 ? '#4ade80' : '#fbbf24') + ';">' + co.score + '/100</span></b>' +
+          '<span class="pill-tag">' + (co.target_used ? '✅ Đúng từ mục tiêu' : '⚠️ Chưa dùng đúng từ') + '</span>' +
+        '</div>' +
+        renderCoachHeardBox(heardTxt, co.intended_vi) +
+        '<div style="font-size:13px;margin-bottom:6px;">' + VM.esc(co.naturalness_vi) + '</div>' +
+        fixesHtml +
+        '<div class="coach-native">' +
+          '<div style="color:#86efac;font-weight:700;margin-bottom:4px;">✨ Câu gợi ý tự nhiên:</div>' +
+          '<div style="font-size:15px;">' + VM.esc(co.native_upgrade) + '</div>' +
+          (co.native_reading ? '<div style="font-size:12px;color:var(--muted);">' + VM.esc(co.native_reading) + '</div>' : '') +
+          (co.native_vi ? '<div class="coach-native-vi">→ ' + VM.esc(co.native_vi) + '</div>' : '') +
+          '<button type="button" class="mini-btn" id="btnCoachSpeak" style="margin-top:6px;">🔊 Nghe &amp; Shadow câu gợi ý</button>' +
+        '</div>' +
+      '</div>';
+    }
+    if (st.coachErr) {
+      return '<div class="pa-card" style="text-align:left;">' +
+        renderCoachHeardBox(st.coachTranscript, '') +
+        '<div style="font-size:12px;color:var(--muted);">' + VM.esc(st.coachErr) + '</div>' +
+      '</div>';
+    }
+    if (!st.listening && !st.paResult && !st.recallMeta && st.heardText) {
+      return '<div class="pa-card" style="font-size:12px;color:var(--muted);text-align:left;">' + VM.esc(st.heardText) + '</div>';
+    }
+    return '';
+  };
+
   VM.renderStudyCard = function (card) {
     var ctImpl = VM.resolveCardType ? VM.resolveCardType(card) : null;
     if (ctImpl && !ctImpl.useLegacyLangView && ctImpl.render) {
@@ -13560,6 +13694,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '</div>'
           : (pa.words && pa.words.length ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Chạm từng từ bên trên để soi lỗi âm vị / thanh điệu</div>' : '');
 
+        var heardPaHtml = pa.transcript
+          ? '<div class="coach-heard" style="margin-top:8px;"><div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">"' + VM.esc(pa.transcript) + '"</div></div>'
+          : '';
+
         paHtml = '<div class="pa-card"><div class="pa-overall" style="color:' + colorOf(pa.overall) + '">' + pa.overall + '/100' + engineBadge + '</div>' +
           '<div class="pa-metrics"><div><b>' + pa.accuracy + '</b>Chính xác</div><div><b>' + pa.fluency + '</b>Lưu loát</div><div><b>' + pa.completeness + '</b>Hoàn thiện</div>' +
           (pa.prosody != null ? '<div><b>' + pa.prosody + '</b>Ngữ điệu</div>' : '') + '</div>' +
@@ -13568,30 +13706,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             return '<button type="button" class="pa-word" data-pa-word="' + idx + '" style="cursor:pointer;border:1px solid ' + (st.paSelectedWord === idx ? '#fbbf24' : 'transparent') + ';color:' + colorOf(ws) + ';"><b>' + VM.esc(w.word) + '</b> <small>' + ws + '</small></button>';
           }).join('') + '</div>' : '') +
           wordDetailHtml +
+          heardPaHtml +
         '</div>';
       }
 
-      var coachHtml = '';
-      if (st.coachLoading) coachHtml = '<div class="pa-card" style="font-size:12px;color:var(--accent2);">⏳ AI đang phân tích ngữ cảnh câu nói...</div>';
-      else if (st.coachResult) {
-        var co = st.coachResult;
-        coachHtml = '<div class="pa-card" style="text-align:left;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-            '<b>🗣️ Phản xạ ngữ cảnh: <span style="color:' + (co.score >= 75 ? '#4ade80' : '#fbbf24') + ';">' + co.score + '/100</span></b>' +
-            '<span class="pill-tag">' + (co.target_used ? '✅ Đúng từ mục tiêu' : '⚠️ Chưa dùng đúng từ') + '</span>' +
-          '</div>' +
-          '<div style="font-size:13px;margin-bottom:6px;">' + VM.esc(co.naturalness_vi) + '</div>' +
-          (co.errors_vi && co.errors_vi.length ? '<ul style="margin:0 0 6px 18px;padding:0;font-size:12px;color:#fca5a5;">' + co.errors_vi.map(function (e) { return '<li>' + VM.esc(e) + '</li>'; }).join('') + '</ul>' : '') +
-          '<div style="background:#09090b;padding:8px 10px;border-radius:10px;font-size:13px;">' +
-            '<div style="color:#86efac;font-weight:700;margin-bottom:4px;">✨ Câu bản xứ tự nhiên:</div>' +
-            '<div style="font-size:15px;">' + VM.esc(co.native_upgrade) + '</div>' +
-            (co.native_reading ? '<div style="font-size:12px;color:var(--muted);">' + VM.esc(co.native_reading) + '</div>' : '') +
-            '<button type="button" class="mini-btn" id="btnCoachSpeak" style="margin-top:6px;">🔊 Nghe &amp; Shadow câu bản xứ</button>' +
-          '</div>' +
-        '</div>';
-      } else if (st.coachErr) {
-        coachHtml = '<div class="pa-card" style="font-size:12px;color:var(--muted);">' + VM.esc(st.coachErr) + '</div>';
-      }
+      var coachHtml = VM.renderSpeakCoachHtml(st);
 
       var hasExplain = Boolean(card.slang_note || (card.grammar && (card.grammar.explain || card.grammar.pattern)));
       var explainPanelHtml = (hasExplain && st.explainOpen)
