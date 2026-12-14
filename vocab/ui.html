@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@61">
+<meta name="vocab-ver" content="@62">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -812,7 +812,7 @@
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@61</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@62</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -855,7 +855,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@61)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@62)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -893,7 +893,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@61" };
+  var VM = { APP_VERSION: "@62" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -4031,14 +4031,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   /* === config/conjugation-engine.js === */
   VM.FR_VERB_BANK = [
     {
-      inf: 'être', mean: 'thì / là / ở', vowelStart: false,
+      inf: 'être', mean: 'thì / là / ở', vowelStart: false, exam24: true,
       forms: { je: 'suis', tu: 'es', il: 'est', nous: 'sommes', vous: 'êtes', ils: 'sont' },
       frames: ['___ professeur.', '___ à la maison.'],
       trapExtra: { ils: 'ont', je: 'ai', vous: 'avez', nous: 'avons' },
       tip: 'Nghề nghiệp & vị trí dùng Être. Chú ý ils sont (/s/) khác ils ont (/z/).'
     },
     {
-      inf: 'avoir', mean: 'có', vowelStart: true,
+      inf: 'avoir', mean: 'có', vowelStart: true, exam24: true,
       forms: { je: 'ai', tu: 'as', il: 'a', nous: 'avons', vous: 'avez', ils: 'ont' },
       frames: ['___ 25 ans.', "___ besoin d'un passeport."],
       trapExtra: { ils: 'sont', je: 'suis', il: 'est', vous: 'êtes' },
@@ -4143,7 +4143,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       tip: 'Số ít: sais, sais, sait; số nhiều quay về gốc sav-: savons, savez, savent.'
     },
     {
-      inf: 'manger', mean: 'ăn (nhóm 1 -ger)', vowelStart: false,
+      inf: 'manger', mean: 'ăn (nhóm 1 -ger)', vowelStart: false, exam24: true,
       forms: { je: 'mange', tu: 'manges', il: 'mange', nous: 'mangeons', vous: 'mangez', ils: 'mangent' },
       frames: ['___ ensemble ce soir.', '___ au restaurant.'],
       trapExtra: { nous: 'mangons', je: 'manges', ils: 'mangeont' },
@@ -4155,6 +4155,41 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       frames: ['___ le travail à 17h.', '___ cette leçon.'],
       trapExtra: { ils: 'finent', nous: 'finons', vous: 'finez' },
       tip: 'Nhóm 2 (-ir) thêm -iss- ở số nhiều: finissons, finissez, finissent.'
+    },
+    {
+      inf: 'parler', mean: 'nói chuyện (nhóm 1 -er)', vowelStart: false, exam24: true,
+      forms: { je: 'parle', tu: 'parles', il: 'parle', nous: 'parlons', vous: 'parlez', ils: 'parlent' },
+      frames: ['___ français avec mes amis.', '___ trop vite.'],
+      trapExtra: { je: 'parles', ils: 'parle', nous: 'parlez' },
+      tip: 'Nhóm 1 (-er): 4 ngôi chiếc ủng (je, tu, il, ils) đọc y hệt nhau; đuôi -e, -es, -e, -ons, -ez, -ent.'
+    },
+    {
+      inf: 'habiter', mean: 'sống / cư trú (nhóm 1 -er)', vowelStart: true, exam24: true,
+      forms: { je: 'habite', tu: 'habites', il: 'habite', nous: 'habitons', vous: 'habitez', ils: 'habitent' },
+      frames: ['___ à Hanoï.', '___ dans un appartement.'],
+      trapExtra: { je: 'habites', ils: 'habite', nous: 'habitez' },
+      tip: 'Chữ h câm nên je thành J’habite; chia đều theo nhóm 1 (-e, -es, -e, -ons, -ez, -ent).'
+    },
+    {
+      inf: "s'appeler", mean: 'tên là (phản thân -er)', vowelStart: false, exam24: true,
+      forms: { je: "m'appelle", tu: "t'appelles", il: "s'appelle", nous: 'nous appelons', vous: 'vous appelez', ils: "s'appellent" },
+      frames: ['___ Minh.', '___ comment ?'],
+      trapExtra: { je: "s'appelle", nous: 'nous appellons', ils: "s'appelent", vous: 'vous appellez' },
+      tip: 'Động từ phản thân: gấp đôi L ở 4 ngôi chiếc ủng (m’appelle, s’appellent); nous appelons / vous appelez chỉ 1 chữ L.'
+    },
+    {
+      inf: 'travailler', mean: 'làm việc (nhóm 1 -er)', vowelStart: false, exam24: true,
+      forms: { je: 'travaille', tu: 'travailles', il: 'travaille', nous: 'travaillons', vous: 'travaillez', ils: 'travaillent' },
+      frames: ['___ dans une entreprise.', '___ du lundi au vendredi.'],
+      trapExtra: { je: 'travailles', ils: 'travaille', nous: 'travaillez' },
+      tip: 'Nhóm 1 (-er) chuẩn: giữ nguyên gốc travaill- và gắn đuôi -e, -es, -e, -ons, -ez, -ent.'
+    },
+    {
+      inf: 'aimer', mean: 'thích / yêu (nhóm 1 -er)', vowelStart: true, exam24: true,
+      forms: { je: 'aime', tu: 'aimes', il: 'aime', nous: 'aimons', vous: 'aimez', ils: 'aiment' },
+      frames: ['___ la musique française.', '___ voyager en train.'],
+      trapExtra: { je: 'aimes', ils: 'aime', nous: 'aimez' },
+      tip: 'Bắt đầu bằng nguyên âm nên je thành J’aime; ngôi ils aiment đọc nối âm /z/.'
     }
   ];
 
@@ -4167,30 +4202,68 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     { key: 'ils', label: 'Ils', elide: false }
   ];
 
-  VM.nextInfiniteConjugation = function (recentKeys) {
+  VM.nextInfiniteConjugation = function (recentKeys, opts) {
+    var o = opts || {};
+    var scope = o.scope === 'exam24' ? 'exam24' : 'all';
+    var bank = scope === 'exam24'
+      ? VM.FR_VERB_BANK.filter(function (v) { return Boolean(v.exam24); })
+      : VM.FR_VERB_BANK;
+    if (!bank.length) bank = VM.FR_VERB_BANK;
+
     var recent = {};
     (recentKeys || []).forEach(function (k) { recent[k] = true; });
-    var pool = [];
-    for (var vi = 0; vi < VM.FR_VERB_BANK.length; vi++) {
-      var v = VM.FR_VERB_BANK[vi];
-      for (var pi = 0; pi < PRO_META.length; pi++) {
-        var pm = PRO_META[pi];
-        for (var fi = 0; fi < v.frames.length; fi++) {
-          var key = v.inf + ':' + pm.key + ':' + fi;
-          if (!recent[key]) pool.push({ v: v, pm: pm, fi: fi, key: key });
+
+    var verb, pm, fi, key, nextSweep = null;
+    if (o.sweep) {
+      var sw = o.sweepState || {};
+      var curIdx = bank.findIndex(function (v) { return v.inf === sw.verbInf; });
+      var pIdx = Number(sw.pronIdx);
+      if (curIdx < 0 || !Number.isInteger(pIdx) || pIdx < 0 || pIdx >= PRO_META.length) {
+        var verbCands = bank.filter(function (v) {
+          return !recent[v.inf + ':je:0'] || !recent[v.inf + ':ils:0'];
+        });
+        if (!verbCands.length) verbCands = bank;
+        verb = verbCands[Math.floor(Math.random() * verbCands.length)];
+        pIdx = 0;
+      } else {
+        verb = bank[curIdx];
+      }
+      pm = PRO_META[pIdx];
+      fi = Math.floor(Math.random() * verb.frames.length);
+      key = verb.inf + ':' + pm.key + ':' + fi;
+      if (pIdx + 1 < PRO_META.length) {
+        nextSweep = { verbInf: verb.inf, pronIdx: pIdx + 1 };
+      } else {
+        var nextBank = bank.filter(function (v) { return v.inf !== verb.inf; });
+        var nextV = nextBank.length ? nextBank[Math.floor(Math.random() * nextBank.length)] : verb;
+        nextSweep = { verbInf: nextV.inf, pronIdx: 0 };
+      }
+    } else {
+      var pool = [];
+      for (var vi = 0; vi < bank.length; vi++) {
+        var v = bank[vi];
+        for (var pi = 0; pi < PRO_META.length; pi++) {
+          var pItem = PRO_META[pi];
+          for (var fIdx = 0; fIdx < v.frames.length; fIdx++) {
+            var k = v.inf + ':' + pItem.key + ':' + fIdx;
+            if (!recent[k]) pool.push({ v: v, pm: pItem, fi: fIdx, key: k });
+          }
         }
       }
+      if (!pool.length) {
+        pool.push({ v: bank[0], pm: PRO_META[0], fi: 0, key: bank[0].inf + ':je:0' });
+      }
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      verb = pick.v;
+      pm = pick.pm;
+      fi = pick.fi;
+      key = pick.key;
     }
-    if (!pool.length) {
-      pool.push({ v: VM.FR_VERB_BANK[0], pm: PRO_META[0], fi: 0, key: 'être:je:0' });
-    }
-    var pick = pool[Math.floor(Math.random() * pool.length)];
-    var verb = pick.v;
-    var pm = pick.pm;
+
     var ans = verb.forms[pm.key];
     var subj = (pm.elide && verb.vowelStart) ? "J'" : (pm.label + ' ');
     var subjKey = (pm.elide && verb.vowelStart) ? "J'" : pm.label;
-    var question = subj + verb.frames[pick.fi];
+    var question = subj + verb.frames[fi];
 
     var traps = [ans];
     var seen = {};
@@ -4214,10 +4287,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     return {
       _infinite: true,
-      _key: pick.key,
-      id: 'inf_' + pick.key,
+      _key: key,
+      _nextSweep: nextSweep,
+      id: 'inf_' + key,
       lang: 'fr',
-      chapter: 'Chia động từ vô hạn (216 mẫu)',
+      scope: scope,
+      verbInf: verb.inf,
+      verbForms: verb.forms,
+      pronKey: pm.key,
+      vowelStart: Boolean(verb.vowelStart),
+      chapter: scope === 'exam24'
+        ? '🎯 Thi 24/12 · Chia động từ 6 ngôi (-er, être, avoir)'
+        : ('♾️ Chia động từ 6 ngôi (Tất cả ' + VM.FR_VERB_BANK.length + ' động từ)'),
       prompt_vi: verb.inf + ' (' + verb.mean + ')',
       question: question,
       answer: ans,
@@ -12774,6 +12855,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<button class="bat-btn mid" data-e="mid"><div><div class="bat-title"><span class="bat-ico mid"></span>Ngày thường</div><div class="bat-sub">' + midSub + '</div></div><span class="bat-tag">15p · ' + (parseInt(st.settings.sprint_size, 10) || 10) + ' thẻ</span></button>' +
         '<button class="bat-btn high" data-e="high"><div><div class="bat-title"><span class="bat-ico high"></span>Sung sức</div><div class="bat-sub">' + highSub + '</div></div><span class="bat-tag">30p · 15 thẻ</span></button>' +
         (isLangDom ? '<button class="arena-entry-btn" id="btnChunkSpeak"><div class="arena-entry-top"><div><div class="arena-entry-title">🗣️ Phản xạ Ghép Chunk (Luồng 2)</div><div class="arena-entry-sub">Bốc 3–5 chunk yếu → Nói tự do ghép tình huống → Native Rewrite</div></div><span class="arena-entry-badge">APPLY</span></div></button>' : '') +
+        (isLangDom && (st.lang === 'fr' || st.lang === 'all') ? '<button class="arena-entry-btn" id="btnConjExamHome"><div class="arena-entry-top"><div><div class="arena-entry-title">⚡ Chia động từ 6 ngôi (Thi 24/12)</div><div class="arena-entry-sub">Luyện liền 6 ngôi Je→Ils · Lọc chuẩn nhóm 1 (-er), être, avoir</div></div><span class="arena-entry-badge">6 ngôi</span></div></button>' : '') +
         '<details class="lp-group" id="adminToolsMenu" style="margin-top:8px;">' +
           '<summary style="cursor:pointer;font-size:12px;color:var(--muted);padding:6px 4px;list-style:none;">⚙️ Quản lý bộ từ &amp; Thêm thẻ</summary>' +
           '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">' +
@@ -12788,6 +12870,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     var bcs = document.getElementById('btnChunkSpeak');
     if (bcs) bcs.onclick = function () { if (VM.openChunkSpeak) VM.openChunkSpeak(); };
+    var bce = document.getElementById('btnConjExamHome');
+    if (bce) bce.onclick = function () {
+      st.conjScope = 'exam24';
+      st.conjSweep = null;
+      st.drillRecentInf = [];
+      VM.startDrillArena('infinite', '');
+      document.getElementById('drawerRoad').classList.add('open');
+    };
 
     main.querySelectorAll('[data-dom]').forEach(function (b) {
       b.onclick = function () {
@@ -13787,7 +13877,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     st.drillLastCredited = [];
     st.drillLastGrade = '';
     if (st.drillMode === 'infinite') {
-      var nextInf = VM.nextInfiniteConjugation(st.drillRecentInf);
+      st.conjScope = st.conjScope || 'all';
+      var nextInf = VM.nextInfiniteConjugation(st.drillRecentInf, {
+        scope: st.conjScope,
+        sweep: true,
+        sweepState: st.conjSweep
+      });
+      st.conjSweep = nextInf._nextSweep || null;
       st.drillRecentInf.push(nextInf._key);
       if (st.drillRecentInf.length > 18) st.drillRecentInf.shift();
       st.drillCurrent = nextInf;
@@ -14190,7 +14286,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var bossHp = chapStat ? chapStat.bossHp : stats.bossHp;
     var isBossKo = bossHp === 0 && (chapStat ? chapStat.total > 0 : stats.total > 0);
     var barTitle = st.drillMode === 'infinite'
-      ? '♾️ Chia động từ vô hạn (216 mẫu)'
+      ? (st.conjScope === 'exam24' ? '🎯 Thi 24/12 (-er, être, avoir)' : '♾️ Chia động từ 6 ngôi')
       : (st.drillChapter || (st.drillMode === 'weak' ? '🔥 Câu hay sai' : '⚡ Đề đến hạn'));
 
     if (!d) {
@@ -14258,6 +14354,28 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var creditHtml = (st.drillLastCredited && st.drillLastCredited.length)
         ? '<div class="credit-pill">🔗 Tự cộng SRS Anki: ' + st.drillLastCredited.map(function (c) { return VM.esc(c.word) + ' (+' + c.interval + 'd)'; }).join(', ') + ' — khỏi ôn lại!</div>'
         : '';
+      var conjGridHtml = '';
+      if (d.verbForms) {
+        var pronList = [
+          { k: 'je', l: d.vowelStart ? "J'" : 'Je ' },
+          { k: 'tu', l: 'Tu ' },
+          { k: 'il', l: 'Il ' },
+          { k: 'nous', l: 'Nous ' },
+          { k: 'vous', l: 'Vous ' },
+          { k: 'ils', l: 'Ils ' }
+        ];
+        conjGridHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px;font-size:11.5px;">' +
+          pronList.map(function (p) {
+            var active = p.k === d.pronKey;
+            var bg = active ? 'rgba(34,197,94,.2)' : '#141418';
+            var bd = active ? '1px solid #22c55e' : '1px solid #27272f';
+            var clr = active ? '#86efac' : '#d4d4d8';
+            return '<div style="padding:5px 7px;border-radius:8px;background:' + bg + ';border:' + bd + ';color:' + clr + ';">' +
+              '<span style="opacity:.7;">' + VM.esc(p.l) + '</span><b>' + VM.esc(d.verbForms[p.k] || '') + '</b>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
       compareHtml = '<div class="diff-compare ' + (isWrong ? 'is-wrong' : 'is-right') + '">' +
         (isWrong
           ? '<div class="diff-row"><span class="diff-lbl wrong">🛡️ Boss đỡ đòn · Chọn:</span><span class="ans-wrong">' + VM.esc(st.drillPicked) + '</span></div>' +
@@ -14266,6 +14384,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
               ? '<div class="diff-row"><span class="diff-lbl right">⏱ Đúng (' + secStr + ' · hơi chậm):</span><span class="ans-right">' + VM.esc(d.answer) + '</span></div><div style="font-size:11.5px;color:#fde68a;">⚡ Đánh nhanh &lt;4.5s không soi key để kết liễu Boss!</div>'
               : '<div class="diff-row"><span class="diff-lbl right">⚔️ Phản xạ chuẩn (' + secStr + ')!</span><span class="ans-right">' + VM.esc(d.answer) + '</span></div>')) +
         (d.note ? '<div class="diff-note">⚡ ' + VM.esc(d.note) + '</div>' : '') +
+        conjGridHtml +
         creditHtml +
       '</div>';
     }
@@ -14282,6 +14401,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           '<span style="font-size:11.5px;color:#a5b4fc;font-weight:800;">' + VM.esc(d.chapter || barTitle) + '</span>' +
           (st.drillMode !== 'infinite' ? '<span style="font-size:11px;color:#fca5a5;font-weight:800;" id="arenaBossHpTxt">' + (isBossKo ? '🏆 KO!' : ('HP Boss: ' + bossHp + '%')) + '</span>' : '') +
         '</div>' +
+        (st.drillMode === 'infinite'
+          ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+              '<button type="button" class="mini-btn ' + (st.conjScope === 'exam24' ? 'active' : '') + '" data-cscope="exam24">🎯 Thi 24/12 (-er, être, avoir)</button>' +
+              '<button type="button" class="mini-btn ' + (st.conjScope !== 'exam24' ? 'active' : '') + '" data-cscope="all">♾️ Tất cả ' + VM.FR_VERB_BANK.length + ' động từ</button>' +
+            '</div>'
+          : '') +
         (st.drillMode !== 'infinite' ? '<div class="hp-bar' + (isBossKo ? ' ko' : '') + '" style="margin-bottom:8px;"><div class="hp-fill ' + bossHpClass(bossHp) + '" style="width:' + bossHp + '%;"></div></div>' : '') +
         (d.prompt_vi ? '<div style="font-size:12.5px;color:var(--blue);font-weight:800;margin-bottom:6px;">' + VM.esc(d.prompt_vi) + '</div>' : '') +
         passageHtml +
@@ -14339,6 +14464,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         source_title: d.chapter || 'Đấu trường Đọc hiểu'
       });
     };
+    host.querySelectorAll('[data-cscope]').forEach(function (b) {
+      b.onclick = function () {
+        st.conjScope = b.getAttribute('data-cscope') || 'all';
+        st.conjSweep = null;
+        st.drillRecentInf = [];
+        VM.loadNextDrill();
+        VM.renderRoadmapDrawer();
+      };
+    });
     host.querySelectorAll('[data-do]').forEach(function (b) {
       b.onclick = function () { VM.answerCurrentDrill(b.getAttribute('data-do')); };
     });
