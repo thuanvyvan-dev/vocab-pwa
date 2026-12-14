@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@57">
+<meta name="vocab-ver" content="@58">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -298,8 +298,22 @@
   }
   .grade-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .g-btn {
-    padding: 12px 4px; border-radius: 13px; border: 1px solid var(--border); background: var(--card);
+    position: relative; padding: 12px 4px; border-radius: 13px; border: 1px solid var(--border); background: var(--card);
     color: var(--text); font-size: 13.5px; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .nav-step-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 800; cursor: pointer; line-height: 1.2;
+  }
+  .nav-step-btn:hover:not(:disabled) { color: var(--text); border-color: rgba(255,255,255,.25); }
+  .nav-step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .kbd-hint {
+    display: none; position: absolute; top: 4px; right: 6px;
+    font-size: 10px; font-weight: 800; font-family: inherit;
+    opacity: 0.65; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.3;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kbd-hint { display: inline-block; }
   }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
@@ -779,11 +793,13 @@
     </div>
     <div class="top-prog" id="topProg" style="visibility:hidden;cursor:pointer;" title="Tạm dừng về chọn mức pin">
       <button class="back-btn" id="btnBackEntry" title="Tạm dừng (giữ tiến độ), về màn chọn mức pin / chế độ học">← Chế độ</button>
+      <button type="button" class="nav-step-btn" id="btnPrevCard" title="Quay lại câu trước (← hoặc Z)">◀</button>
+      <button type="button" class="nav-step-btn" id="btnNextCard" title="Chuyển câu này xuống sau (→)">▶</button>
       <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@57</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@58</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -825,7 +841,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@57)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@58)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -863,7 +879,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@57" };
+  var VM = { APP_VERSION: "@58" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -4268,6 +4284,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     reserve: [],
     doneCount: 0,
     totalCount: 10,
+    gradeHistory: [],
     consecutiveMisses: 0,
     cushionActive: false,
     forceStage1: false,
@@ -4386,6 +4403,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var q = VM.getSyncQueue();
     q.push(item);
     try { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); } catch (_) {}
+  };
+
+  VM.removeSyncQueueItem = function (reviewId) {
+    if (!reviewId) return false;
+    var q = VM.getSyncQueue();
+    var next = q.filter(function (x) { return !x || x.review_id !== reviewId; });
+    if (next.length === q.length) return false;
+    try { localStorage.setItem(LS_QUEUE, JSON.stringify(next)); } catch (_) {}
+    return true;
   };
 
   VM.getDrillSyncQueue = function () {
@@ -7599,6 +7625,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   VM.startSession = function (energy) {
     var st = VM.state;
     VM.clearSession();
+    st.gradeHistory = [];
     st.energy = energy;
     var dom = st.domain || 'languages';
     var count = energy === 'low' ? 5 : energy === 'high' ? 15 : (parseInt(st.settings.sprint_size, 10) || 10);
@@ -7968,8 +7995,40 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var card = st.queue.shift();
     if (!card) return;
     var now = Date.now();
-    st.sessionAttempts += 1;
     var dk = VM.todayKey();
+    var reviewId = mode !== 'master' ? ('rev_' + now + '_' + Math.random().toString(36).slice(2, 7)) : '';
+    if (!Array.isArray(st.gradeHistory)) st.gradeHistory = [];
+    st.gradeHistory.push({
+      card: card,
+      mode: mode,
+      dk: dk,
+      reviewId: reviewId,
+      cardSnap: {
+        reps: card.reps,
+        interval: card.interval,
+        ease: card.ease,
+        due: card.due,
+        status: card.status,
+        state: card.state,
+        stability: card.stability,
+        difficulty: card.difficulty,
+        lapses: card.lapses,
+        step: card.step,
+        last_review: card.last_review
+      },
+      prevState: {
+        doneCount: st.doneCount,
+        sessionCorrect: st.sessionCorrect,
+        sessionAttempts: st.sessionAttempts,
+        leveledUp: st.leveledUp,
+        consecutiveMisses: st.consecutiveMisses,
+        cushionActive: st.cushionActive,
+        dailyCount: st.dailyCounts[dk] || 0
+      }
+    });
+    if (st.gradeHistory.length > 20) st.gradeHistory.shift();
+
+    st.sessionAttempts += 1;
     st.dailyCounts[dk] = (st.dailyCounts[dk] || 0) + 1;
 
     var ivs = VM.previewIntervals(card);
@@ -8074,7 +8133,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     if (mode !== 'master') {
       VM.pushSyncQueue({
-        review_id: 'rev_' + now + '_' + Math.random().toString(36).slice(2, 7),
+        review_id: reviewId,
         card_id: card.id,
         rating: rating,
         reviewed_at: now,
@@ -8103,6 +8162,46 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }
     VM.resetCardTransient();
     VM.render();
+  };
+
+  VM.undoLastGrade = function () {
+    var st = VM.state;
+    if (!Array.isArray(st.gradeHistory) || !st.gradeHistory.length) return false;
+    var entry = st.gradeHistory.pop();
+    var c = entry.card;
+    var snap = entry.cardSnap || {};
+    ['reps', 'interval', 'ease', 'due', 'status', 'state', 'stability', 'difficulty', 'lapses', 'step', 'last_review'].forEach(function (k) {
+      if (snap[k] === undefined) delete c[k];
+      else c[k] = snap[k];
+    });
+    var ps = entry.prevState || {};
+    st.doneCount = ps.doneCount || 0;
+    st.sessionCorrect = ps.sessionCorrect || 0;
+    st.sessionAttempts = ps.sessionAttempts || 0;
+    st.leveledUp = ps.leveledUp || 0;
+    st.consecutiveMisses = ps.consecutiveMisses || 0;
+    st.cushionActive = Boolean(ps.cushionActive);
+    if (entry.dk) st.dailyCounts[entry.dk] = ps.dailyCount || 0;
+    if (entry.reviewId && VM.removeSyncQueueItem) VM.removeSyncQueueItem(entry.reviewId);
+    st.queue.unshift(c);
+    st.view = 'study';
+    VM.resetCardTransient();
+    st.revealed = true;
+    VM.saveLocal();
+    VM.saveSession();
+    VM.toast('↩ Đã quay lại câu trước');
+    VM.render();
+    return true;
+  };
+
+  VM.skipCardNext = function () {
+    var st = VM.state;
+    if (st.view !== 'study' || !Array.isArray(st.queue) || st.queue.length <= 1) return false;
+    st.queue.push(st.queue.shift());
+    VM.saveSession();
+    VM.resetCardTransient();
+    VM.render();
+    return true;
   };
 
   VM.setCardLevel = function (card, newLevel) {
@@ -8151,6 +8250,46 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     else VM.saveSession();
     VM.resetCardTransient();
     VM.render();
+  };
+
+  VM.undoLastGrade = function () {
+    var st = VM.state;
+    if (!Array.isArray(st.gradeHistory) || !st.gradeHistory.length) return false;
+    var entry = st.gradeHistory.pop();
+    var c = entry.card;
+    var snap = entry.cardSnap || {};
+    ['reps', 'interval', 'ease', 'due', 'status', 'state', 'stability', 'difficulty', 'lapses', 'step', 'last_review'].forEach(function (k) {
+      if (snap[k] === undefined) delete c[k];
+      else c[k] = snap[k];
+    });
+    var ps = entry.prevState || {};
+    st.doneCount = ps.doneCount || 0;
+    st.sessionCorrect = ps.sessionCorrect || 0;
+    st.sessionAttempts = ps.sessionAttempts || 0;
+    st.leveledUp = ps.leveledUp || 0;
+    st.consecutiveMisses = ps.consecutiveMisses || 0;
+    st.cushionActive = Boolean(ps.cushionActive);
+    if (entry.dk) st.dailyCounts[entry.dk] = ps.dailyCount || 0;
+    if (entry.reviewId && VM.removeSyncQueueItem) VM.removeSyncQueueItem(entry.reviewId);
+    st.queue.unshift(c);
+    st.view = 'study';
+    VM.resetCardTransient();
+    st.revealed = true;
+    VM.saveLocal();
+    VM.saveSession();
+    VM.toast('↩ Đã quay lại câu trước');
+    VM.render();
+    return true;
+  };
+
+  VM.skipCardNext = function () {
+    var st = VM.state;
+    if (st.view !== 'study' || !Array.isArray(st.queue) || st.queue.length <= 1) return false;
+    st.queue.push(st.queue.shift());
+    VM.saveSession();
+    VM.resetCardTransient();
+    VM.render();
+    return true;
   };
 
   /* === core/speech-score.js === */
@@ -11978,10 +12117,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var capReason = VM.gradeCapReason ? VM.gradeCapReason() : '';
       ctrls.innerHTML = (capReason ? '<div class="grade-cap">' + VM.esc(capReason) + '</div>' : '') +
         '<div class="grade-row">' +
-          '<button class="g-btn forget" id="gForget">Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
-          '<button class="g-btn hard" id="gHard">Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
-          '<button class="g-btn know" id="gKnow">Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
-          '<button class="g-btn easy" id="gEasy">Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
+          '<button class="g-btn forget" id="gForget"><kbd class="kbd-hint">1</kbd>Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
+          '<button class="g-btn hard" id="gHard"><kbd class="kbd-hint">2</kbd>Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
+          '<button class="g-btn know" id="gKnow"><kbd class="kbd-hint">3</kbd>Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
+          '<button class="g-btn easy" id="gEasy"><kbd class="kbd-hint">4</kbd>Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
         '</div>';
       ['gHard', 'gKnow', 'gEasy'].forEach(function (id) {
         var m = { gHard: 'hard', gKnow: 'know', gEasy: 'easy' }[id];
@@ -13085,10 +13224,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
       var ivs = VM.previewIntervals(card);
       ctrls.innerHTML = '<div class="grade-row">' +
-        '<button class="g-btn forget" id="gForget">Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
-        '<button class="g-btn hard" id="gHard">Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
-        '<button class="g-btn know" id="gKnow">Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
-        '<button class="g-btn easy" id="gEasy">Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
+        '<button class="g-btn forget" id="gForget"><kbd class="kbd-hint">1</kbd>Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
+        '<button class="g-btn hard" id="gHard"><kbd class="kbd-hint">2</kbd>Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
+        '<button class="g-btn know" id="gKnow"><kbd class="kbd-hint">3</kbd>Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
+        '<button class="g-btn easy" id="gEasy"><kbd class="kbd-hint">4</kbd>Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
       '</div>';
       var capReason = VM.gradeCapReason ? VM.gradeCapReason() : '';
       var capNote = capReason ? '<div class="grade-cap">' + VM.esc(capReason) + '</div>' : '';
@@ -15494,6 +15633,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var st = VM.state;
     var topProg = document.getElementById('topProg');
     var ctrls = document.getElementById('controlsView');
+    var bPrevCard = document.getElementById('btnPrevCard');
+    var bNextCard = document.getElementById('btnNextCard');
+    if (bPrevCard) bPrevCard.disabled = !(Array.isArray(st.gradeHistory) && st.gradeHistory.length);
+    if (bNextCard) bNextCard.disabled = st.view !== 'study' || !Array.isArray(st.queue) || st.queue.length <= 1;
 
     if (st.view === 'entry') {
       topProg.style.visibility = 'hidden';
@@ -15604,6 +15747,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       VM.render();
     }
   };
+  var prevCardBtn = document.getElementById('btnPrevCard');
+  if (prevCardBtn) prevCardBtn.onclick = function (e) { e.stopPropagation(); if (VM.undoLastGrade) VM.undoLastGrade(); };
+  var nextCardBtn = document.getElementById('btnNextCard');
+  if (nextCardBtn) nextCardBtn.onclick = function (e) { e.stopPropagation(); if (VM.skipCardNext) VM.skipCardNext(); };
   document.getElementById('btnOpenRoad').onclick = function () {
     VM.state.drillView = 'hub';
     VM.renderRoadmapDrawer();
@@ -15648,14 +15795,34 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     if (e.ctrlKey || e.metaKey || e.altKey || isEditing) return;
     var anyDrawerOpen = document.querySelector('.drawer.open');
-    if (anyDrawerOpen || VM.state.view !== 'study') return;
+    if (anyDrawerOpen) return;
+
+    var codeDigit = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3 }[e.code];
+    var keyDigit = ['1', '2', '3', '4'].indexOf(e.key);
+    var numIdx = keyDigit >= 0 ? keyDigit : (codeDigit != null ? codeDigit : -1);
+
+    if ((e.key === 'ArrowLeft' || String(e.key || '').toLowerCase() === 'z' || e.code === 'KeyZ') && (VM.state.view === 'study' || VM.state.view === 'summary')) {
+      if (VM.undoLastGrade && VM.undoLastGrade()) e.preventDefault();
+      return;
+    }
+
+    if (VM.state.view !== 'study') return;
+
+    if (e.key === 'ArrowRight') {
+      if (VM.skipCardNext && VM.skipCardNext()) e.preventDefault();
+      return;
+    }
 
     if (!VM.state.revealed && (e.key === ' ' || e.key === 'Enter')) {
       var flipBtn = document.getElementById('btnFlip') || document.getElementById('btnPolyFlip');
-      if (flipBtn && !flipBtn.disabled) { e.preventDefault(); flipBtn.click(); }
-    } else if (VM.state.revealed && ['1', '2', '3', '4'].indexOf(e.key) >= 0) {
+      if (flipBtn && !flipBtn.disabled) {
+        if (document.activeElement && document.activeElement !== flipBtn && document.activeElement.blur) document.activeElement.blur();
+        e.preventDefault();
+        flipBtn.click();
+      }
+    } else if (VM.state.revealed && numIdx >= 0) {
       var gradeIds = ['gForget', 'gHard', 'gKnow', 'gEasy'];
-      var gb = document.getElementById(gradeIds[parseInt(e.key, 10) - 1]);
+      var gb = document.getElementById(gradeIds[numIdx]);
       if (gb && !gb.disabled) { e.preventDefault(); gb.click(); }
     }
   });
