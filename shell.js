@@ -166,7 +166,7 @@
             c.put(UI_KEY, new Response(t, { headers: { 'Content-Type': 'text/html' } }));
           });
         }
-        if (!old || (t !== old && Date.now() - startedAt < 3000)) {
+        if (!old) {
           mount(t);
         } else if (t !== old) {
           var u = $('upd');

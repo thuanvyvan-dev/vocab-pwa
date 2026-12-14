@@ -4749,9 +4749,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     try { localStorage.removeItem(LS_SESSION); } catch (_) {}
   };
 
-  VM.saveSession = function () {
+  VM.saveSession = function (opts) {
     var st = VM.state;
     if (st.view !== 'study' || !st.queue.length) return;
+    var paused = Boolean(opts && opts.paused);
     var head = st.queue[0];
     var activeCard = (head && !head._isDrill && (st.revealed || st.coachResult || st.paResult || st.recallMeta))
       ? {
@@ -4785,7 +4786,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         sessionAttempts: st.sessionAttempts,
         leveledUp: st.leveledUp,
         missMap: st.missMap,
-        activeCard: activeCard
+        activeCard: activeCard,
+        paused: paused
       }));
     } catch (_) {}
   };
@@ -4804,10 +4806,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     });
   };
 
-  VM.restoreSession = function () {
+  VM.restoreSession = function (opts) {
     var st = VM.state;
     var p = VM.getSavedSessionMeta();
     if (!p || !st.cards.length) return false;
+    if (!(opts && opts.manual) && p.paused) return false;
     var byId = {};
     st.cards.forEach(function (c) {
       if ((!VM.coreV1||VM.coreV1.eligible(c)) && String(c.status || 'LEARNING') === 'LEARNING') byId[String(c.id)] = c;
@@ -4852,10 +4855,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       st.scoreCapReason = ac.scoreCapReason || '';
       st.heardText = ac.heardText || '';
     }
+    if (opts && opts.manual && p.paused) VM.saveSession();
     return true;
   };
 
   VM.resetCardTransient = function () {
+    if (VM.cancelRecord) VM.cancelRecord(true);
     var st = VM.state;
     if (st.audioBlobUrl) { try { URL.revokeObjectURL(st.audioBlobUrl); } catch (_) {} }
     st.revealed = false;
@@ -9638,6 +9643,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   /* === core/audio.js === */
   var recSession = null;
+  var recGen = 0;
   var tokenCache = null;
   var ttsMemCache = {};
   var sdkPromise = null;
@@ -10076,39 +10082,52 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     });
   };
 
-  VM.cancelRecord = function () {
-    if (!recSession) return;
+  VM.cancelRecord = function (silent) {
+    recGen++;
     var st = VM.state;
     var s = recSession;
     recSession = null;
     st.listening = false;
+    st.recSec = 0;
+    if (!s) return;
     clearInterval(s.timer);
     if (s.pushStream) { try { s.pushStream.close(); } catch (_) {} }
     if (s.recognizer) { try { s.recognizer.stopContinuousRecognitionAsync(function () {}, function () {}); s.recognizer.close(); } catch (_) {} }
     try { s.proc.disconnect(); s.src.disconnect(); } catch (_) {}
     try { s.ctx.close(); } catch (_) {}
-    s.stream.getTracks().forEach(function (t) { t.stop(); });
-    st.heardText = '';
-    VM.toast('Đã hủy bản thu — bấm Micro để thu lại.');
-    VM.render();
+    if (s.stream && s.stream.getTracks) s.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (!silent) {
+      st.heardText = '';
+      VM.toast('Đã hủy bản thu — bấm Micro để thu lại.');
+      VM.render();
+    }
   };
 
   VM.toggleRecord = function (card, isShadow, isFluency) {
     var st = VM.state;
     if (st.listening && recSession) { VM.stopRecord(card, isShadow); return; }
+    if (recSession) VM.cancelRecord(true);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       VM.toast('Trình duyệt không hỗ trợ ghi âm.');
       return;
     }
+    var myGen = ++recGen;
+    var targetCardId = card ? String(card.id) : '';
     var useAzure = Boolean(st.settings && st.settings.azure_configured === '1');
     var azurePrep = useAzure ? Promise.all([VM.getAzureToken(false), loadAzureSdk()]) : Promise.resolve([null, null]);
 
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var curHead = st.queue && st.queue[0];
+      if (myGen !== recGen || st.view !== 'study' || !curHead || String(curHead.id) !== targetCardId) {
+        if (stream && stream.getTracks) stream.getTracks().forEach(function (t) { t.stop(); });
+        return;
+      }
       var AC = window.AudioContext || window.webkitAudioContext;
       var ctx = new AC(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
       var inRate = ctx.sampleRate || 48000;
       var sessionObj = {
         stream: stream, ctx: ctx, src: src, proc: proc, chunks: chunks,
+        cardId: targetCardId,
         isFluency: Boolean(isFluency), useAzure: useAzure,
         pushStream: null, recognizer: null, streamResultPromise: null, timer: null
       };
@@ -10147,6 +10166,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         : (hasGroq ? '🎙️ Đang thu âm — bấm Dừng để chấm phát âm (Local / Groq)' : 'Đang thu âm Shadowing — bấm Dừng để đối chiếu A/B');
       var maxSec = isFluency ? 90 : 30;
       sessionObj.timer = setInterval(function () {
+        var headNow = st.queue && st.queue[0];
+        if (recSession !== sessionObj || !st.listening || st.view !== 'study' || !headNow || String(headNow.id) !== targetCardId) {
+          VM.cancelRecord(true);
+          return;
+        }
         st.recSec++;
         if (isFluency) st.fluencyLeft = Math.max(0, 90 - st.recSec);
         var b = document.getElementById('btnMic') || document.getElementById('btnShadow');
@@ -10221,15 +10245,23 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   VM.stopRecord = function (card, isShadow) {
     if (!recSession) return;
+    recGen++;
     var st = VM.state;
     var s = recSession;
     recSession = null;
+    var stopCardId = card ? String(card.id) : '';
+    var recSecSnap = st.recSec || 1;
     st.listening = false;
+    st.recSec = 0;
     clearInterval(s.timer);
     try { s.proc.disconnect(); s.src.disconnect(); } catch (_) {}
     var inRate = s.ctx.sampleRate || 48000;
     try { s.ctx.close(); } catch (_) {}
-    s.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (s.stream && s.stream.getTracks) s.stream.getTracks().forEach(function (t) { t.stop(); });
+    function isStillOnStopCard() {
+      var h = st.queue && st.queue[0];
+      return st.view === 'study' && h && String(h.id) === stopCardId;
+    }
 
     var len = s.chunks.reduce(function (a, b) { return a + b.length; }, 0);
     var merged = new Float32Array(len), off = 0;
@@ -10300,6 +10332,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
       tryLocalWhisper().catch(tryGroqWhisper).then(function (r) {
         st.paLoading = false;
+        if (!isStillOnStopCard()) return;
         if (r && r.ok) {
           if (s.isFluency) {
             st.heardText = r.transcript || '';
@@ -10314,12 +10347,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         VM.render();
       }).catch(function (err) {
         st.paLoading = false;
+        if (!isStillOnStopCard()) return;
         var hasGroq = false;
         try { hasGroq = Boolean(localStorage.getItem('VM_GROQ_KEY')); } catch (_) {}
         var msg = (err && err.message && err.message !== 'no_groq_key') ? err.message : '';
         st.heardText = (hasGroq && msg)
-          ? ('🎙️ Đã thu âm (' + Math.max(1, s.recSec) + 's) — chấm lỗi: ' + msg + ' · dùng So sánh A/B')
-          : ('🎙️ Đã thu âm (' + Math.max(1, s.recSec) + 's) — bấm So sánh A/B để tự nghe lỗi');
+          ? ('🎙️ Đã thu âm (' + Math.max(1, recSecSnap) + 's) — chấm lỗi: ' + msg)
+          : ('🎙️ Đã thu âm (' + Math.max(1, recSecSnap) + 's) — bấm ▶ Giọng bạn để tự nghe lỗi');
         VM.render();
       });
       return;
@@ -10332,6 +10366,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     function applyAssessment(r) {
       st.paLoading = false;
+      if (!isStillOnStopCard()) return;
       if (r && r.ok) {
         if (s.isFluency) {
           st.heardText = r.transcript || '';
@@ -13280,7 +13315,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (boAdd && VM.openAddCardDrawer) boAdd.onclick = VM.openAddCardDrawer;
 
     var brs = document.getElementById('btnResumeSess');
-    if (brs) brs.onclick = function () { if (VM.restoreSession()) VM.render(); };
+    if (brs) brs.onclick = function () { if (VM.restoreSession({ manual: true })) VM.render(); };
     main.querySelectorAll('[data-lf]').forEach(function (b) {
       b.onclick = function () { st.levelFilter = b.getAttribute('data-lf'); VM.render(); };
     });
@@ -16679,6 +16714,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM.prefetchCardLookups(st.queue[1]);
   };
 
+  var userNavigatedToEntry = false;
+
   // background=true: silent refresh after a save/import — never changes the current screen.
   function bootstrap(showToast, background) {
     var st = VM.state;
@@ -16702,7 +16739,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         st.cards.forEach(function (c) { byId[String(c.id)] = c; });
         st.queue = st.queue.map(function (x) { return x._isDrill ? x : (byId[String(x.id)] || x); });
         st.reserve = st.reserve.map(function (x) { return byId[String(x.id)] || x; });
-      } else if (st.view === 'entry' && !background) {
+      } else if (st.view === 'entry' && !background && !userNavigatedToEntry && !showToast) {
         VM.restoreSession();
       }
       VM.saveLocal();
@@ -16742,6 +16779,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   document.querySelectorAll('#langPills .pill').forEach(function (p) {
     p.onclick = function () {
+      if (VM.cancelRecord) VM.cancelRecord(true);
       VM.state.lang = p.getAttribute('data-lang');
       document.querySelectorAll('#langPills .pill').forEach(function (x) { x.classList.toggle('active', x === p); });
       if (VM.state.view === 'study') VM.startSession(VM.state.energy);
@@ -16752,8 +16790,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   // "← Chế độ" (or a tap on the progress bar): pause the session, back to the battery / mode screen.
   // The session is kept: the entry screen offers "▶ Tiếp tục phiên đang học".
   document.getElementById('topProg').onclick = function () {
+    if (VM.cancelRecord) VM.cancelRecord(true);
+    userNavigatedToEntry = true;
     var v = VM.state.view;
-    if (v === 'study') VM.saveSession();
+    if (v === 'study') VM.saveSession({ paused: true });
     if (v === 'study' || v === 'summary') {
       VM.state.view = 'entry';
       VM.render();
