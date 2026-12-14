@@ -10405,7 +10405,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (typeof fetch !== 'function') return Promise.reject(new Error('no_fetch'));
         return blobToB64(wav).then(function (b64) {
           var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-          var tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
+          var tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 25000) : null;
           var ep = s.isFluency ? ('http' + ':' + '//127.0.0.1:17890/transcribe-audio') : ('http' + ':' + '//127.0.0.1:17890/assess-speech');
           return fetch(ep, {
             method: 'POST',
