@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@58">
+<meta name="vocab-ver" content="@59">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -134,6 +134,7 @@
   /* Cloze 4-choice MCQ */
   .mcq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mcq-opt {
+    position: relative;
     background: var(--card2); border: 1px solid var(--border); color: var(--text);
     padding: 14px 10px; border-radius: 13px; font-size: 15px; font-weight: 800; cursor: pointer; text-align: center; word-break: break-word;
   }
@@ -312,9 +313,17 @@
     font-size: 10px; font-weight: 800; font-family: inherit;
     opacity: 0.65; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.3;
   }
+  .kbd-hint.inline { position: static; margin-left: 6px; vertical-align: middle; }
   @media (hover: hover) and (pointer: fine) {
     .kbd-hint { display: inline-block; }
   }
+  .combo-pill {
+    font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+    background: rgba(245,158,11,.18); color: #fde68a; border: 1px solid rgba(245,158,11,.45);
+    white-space: nowrap; animation: comboPop .22s ease-out;
+  }
+  @keyframes comboPop { from { transform: scale(.8); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+  .g-btn:active, .quiz-opt:active, .mcq-opt:active { transform: scale(0.97); }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
   .g-btn.hard { border-color: rgba(192,132,252,.5); background: rgba(192,132,252,.12); color: #e9d5ff; }
@@ -394,6 +403,7 @@
   .prog-bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); }
   .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .quiz-opt {
+    position: relative;
     background: var(--card2); border: 1.5px solid var(--border); color: var(--text);
     padding: 13px 10px; border-radius: 12px; font-size: 14.5px; font-weight: 800; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 6px; transition: border-color .15s, background .15s;
@@ -797,9 +807,10 @@
       <button type="button" class="nav-step-btn" id="btnNextCard" title="Chuyển câu này xuống sau (→)">▶</button>
       <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
       <span class="prog-txt" id="progTxt">0/10</span>
+      <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@58</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@59</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -841,7 +852,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@58)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@59)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -879,7 +890,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@58" };
+  var VM = { APP_VERSION: "@59" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -4284,6 +4295,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     reserve: [],
     doneCount: 0,
     totalCount: 10,
+    comboStreak: 0,
     gradeHistory: [],
     consecutiveMisses: 0,
     cushionActive: false,
@@ -7626,6 +7638,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var st = VM.state;
     VM.clearSession();
     st.gradeHistory = [];
+    st.comboStreak = 0;
     st.energy = energy;
     var dom = st.domain || 'languages';
     var count = energy === 'low' ? 5 : energy === 'high' ? 15 : (parseInt(st.settings.sprint_size, 10) || 10);
@@ -8023,6 +8036,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         leveledUp: st.leveledUp,
         consecutiveMisses: st.consecutiveMisses,
         cushionActive: st.cushionActive,
+        comboStreak: st.comboStreak || 0,
         dailyCount: st.dailyCounts[dk] || 0
       }
     });
@@ -8058,6 +8072,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       card.due = now + cd.ms;
       st.consecutiveMisses += 1;
       st.cushionActive = st.consecutiveMisses >= 2;
+      st.comboStreak = 0;
       st.missMap[card.word] = (st.missMap[card.word] || 0) + 1;
       VM.playTone(300, 0.1);
     } else if (mode === 'hard') {
@@ -8076,9 +8091,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
       st.consecutiveMisses = 0;
       st.cushionActive = false;
+      st.comboStreak = (Number(st.comboStreak) || 0) + 1;
       st.sessionCorrect += 1;
       st.doneCount += 1;
-      VM.playTone(460, 0.08);
+      VM.playTone(Math.min(600, 460 + Math.min(5, Math.max(0, st.comboStreak - 1)) * 28), 0.08);
     } else if (mode === 'know') {
       rating = 3;
       card.reps = (Number(card.reps) || 0) + 1;
@@ -8096,9 +8112,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
       st.consecutiveMisses = 0;
       st.cushionActive = false;
+      st.comboStreak = (Number(st.comboStreak) || 0) + 1;
       st.sessionCorrect += 1;
       st.doneCount += 1;
-      VM.playTone(587, 0.08);
+      VM.playTone(Math.min(727, 587 + Math.min(5, Math.max(0, st.comboStreak - 1)) * 28), 0.08);
     } else if (mode === 'easy') {
       rating = 4;
       card.reps = (Number(card.reps) || 0) + 2;
@@ -8117,13 +8134,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
       st.consecutiveMisses = 0;
       st.cushionActive = false;
+      st.comboStreak = (Number(st.comboStreak) || 0) + 1;
       st.sessionCorrect += 1;
       st.doneCount += 1;
-      VM.playTone(698, 0.1);
+      VM.playTone(Math.min(838, 698 + Math.min(5, Math.max(0, st.comboStreak - 1)) * 28), 0.1);
     } else if (mode === 'master') {
       card.status = 'MASTERED';
       st.consecutiveMisses = 0;
       st.cushionActive = false;
+      st.comboStreak = (Number(st.comboStreak) || 0) + 1;
       st.sessionCorrect += 1;
       st.doneCount += 1;
       VM.playTone(720, 0.12);
@@ -8181,6 +8200,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.leveledUp = ps.leveledUp || 0;
     st.consecutiveMisses = ps.consecutiveMisses || 0;
     st.cushionActive = Boolean(ps.cushionActive);
+    st.comboStreak = ps.comboStreak || 0;
     if (entry.dk) st.dailyCounts[entry.dk] = ps.dailyCount || 0;
     if (entry.reviewId && VM.removeSyncQueueItem) VM.removeSyncQueueItem(entry.reviewId);
     st.queue.unshift(c);
@@ -8269,6 +8289,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.leveledUp = ps.leveledUp || 0;
     st.consecutiveMisses = ps.consecutiveMisses || 0;
     st.cushionActive = Boolean(ps.cushionActive);
+    st.comboStreak = ps.comboStreak || 0;
     if (entry.dk) st.dailyCounts[entry.dk] = ps.dailyCount || 0;
     if (entry.reviewId && VM.removeSyncQueueItem) VM.removeSyncQueueItem(entry.reviewId);
     st.queue.unshift(c);
@@ -11147,7 +11168,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         return '<div class="scaffold-box">' + scaf + '</div>' +
           '<div class="mcq-grid">' + choices.map(function (opt, idx) {
             var stCls = tried[idx] === 'wrong' ? ' wrong' : tried[idx] === 'right' ? ' right' : '';
-            return '<button class="mcq-opt' + stCls + '" data-mcq="' + idx + '">' + VM.esc(opt) + '</button>';
+            return '<button class="mcq-opt' + stCls + '" data-mcq="' + idx + '"><kbd class="kbd-hint">' + (idx + 1) + '</kbd>' + VM.esc(opt) + '</button>';
           }).join('') + '</div>';
       },
       bind: function (main, card) {
@@ -11423,7 +11444,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           '<div class="mcq-grid py-grid">' + st.pyChoices.map(function (o, idx) {
             var cls = tried[idx] === 'wrong' ? ' wrong' : tried[idx] === 'right' ? ' right' : '';
             var label = o.split(' ').map(VM.pyMark).join(' ');
-            return '<button class="mcq-opt py-opt' + cls + '" data-py="' + idx + '">' + VM.esc(label) + '</button>';
+            return '<button class="mcq-opt py-opt' + cls + '" data-py="' + idx + '"><kbd class="kbd-hint">' + (idx + 1) + '</kbd>' + VM.esc(label) + '</button>';
           }).join('') + '</div>';
       },
       bind: function (main, card) {
@@ -11895,9 +11916,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           ? p.options.map(function (o) { return { id: String(o.id || o.label), label: String(o.label || o.id) }; })
           : [p.expected || p.expected_choice || card.meaning_vi].concat(p.distractors || []).filter(Boolean)
               .map(function (lbl, idx) { return { id: String(idx), label: String(lbl) }; });
-        bodyHtml += '<div class="poly-opts">' + optsList.map(function (o) {
+        bodyHtml += '<div class="poly-opts">' + optsList.map(function (o, oIdx) {
           var on = st.polyPickedOpt === o.id || st.polyPickedOpt === o.label;
-          return '<button type="button" class="mcq-opt poly-opt' + (on ? ' right' : '') + '" data-popt="' + VM.esc(o.id) + '" data-plbl="' + VM.esc(o.label) + '">' + VM.esc(o.label) + '</button>';
+          return '<button type="button" class="mcq-opt poly-opt' + (on ? ' right' : '') + '" data-popt="' + VM.esc(o.id) + '" data-plbl="' + VM.esc(o.label) + '"><kbd class="kbd-hint">' + (oIdx + 1) + '</kbd>' + VM.esc(o.label) + '</button>';
         }).join('') + '</div>';
       }
 
@@ -12854,13 +12875,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       '</div>';
     }
 
+    if (!card._shuffledTraps) {
+      card._shuffledTraps = d.traps.slice().sort(function () { return Math.random() - 0.5; });
+    }
+
     main.innerHTML = '<div class="stage"><div class="flashcard">' +
       '<div class="card-head"><span><span class="lang-tag fr">FR</span> <span class="pill-tag">⚡ Chia động từ A1</span></span></div>' +
       '<div style="text-align:center;font-size:13px;color:var(--blue);font-weight:800;">' + VM.esc(d.pro) + ' + <span style="color:var(--rose);">' + VM.esc(d.inf) + '</span> (' + VM.esc(d.mean) + ')</div>' +
       '<div class="vi-prompt" style="line-height:1.6;">' + sentHtml + '</div>' +
       (!st.revealed
-        ? '<div class="quiz-grid">' + d.traps.slice().sort(function () { return Math.random() - 0.5; }).map(function (o) {
-            return '<button class="quiz-opt" data-da="' + VM.esc(o) + '">' + VM.esc(o) + '</button>';
+        ? '<div class="quiz-grid">' + card._shuffledTraps.map(function (o, idx) {
+            return '<button class="quiz-opt" data-da="' + VM.esc(o) + '"><kbd class="kbd-hint">' + (idx + 1) + '</kbd>' + VM.esc(o) + '</button>';
           }).join('') + '</div>'
         : compareHtml) +
     '</div></div>';
@@ -12868,14 +12893,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     main.querySelectorAll('[data-da]').forEach(function (b) {
       b.onclick = function () {
         var v = b.getAttribute('data-da');
+        var isRight = v === d.ans;
         st.drillPicked = v;
         st.revealed = true;
+        st.comboStreak = isRight ? (Number(st.comboStreak) || 0) + 1 : 0;
+        if (VM.playTone) VM.playTone(isRight ? Math.min(880, 560 + Math.max(0, st.comboStreak - 1) * 28) : 260, 0.08);
         VM.speak(d.sent.replace('___', d.ans), 'fr');
         VM.render();
       };
     });
     ctrls.innerHTML = st.revealed
-      ? '<button class="btn-primary" id="btnNextDrill">Tiếp theo →</button>'
+      ? '<button class="btn-primary" id="btnNextDrill">Tiếp theo → <kbd class="kbd-hint inline">Space</kbd></button>'
       : '<button class="btn-primary" id="btnFlipDrill">👆 Xem đáp án</button>';
     var bfd = document.getElementById('btnFlipDrill');
     if (bfd) bfd.onclick = function () { st.drillPicked = ''; st.revealed = true; VM.speak(d.sent.replace('___', d.ans), 'fr'); VM.render(); };
@@ -15637,6 +15665,16 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var bNextCard = document.getElementById('btnNextCard');
     if (bPrevCard) bPrevCard.disabled = !(Array.isArray(st.gradeHistory) && st.gradeHistory.length);
     if (bNextCard) bNextCard.disabled = st.view !== 'study' || !Array.isArray(st.queue) || st.queue.length <= 1;
+    var comboEl = document.getElementById('comboPill');
+    if (comboEl) {
+      var cs = Number(st.comboStreak) || 0;
+      if (st.view === 'study' && cs >= 2) {
+        comboEl.textContent = '🔥 x' + cs;
+        comboEl.style.display = 'inline-block';
+      } else {
+        comboEl.style.display = 'none';
+      }
+    }
 
     if (st.view === 'entry') {
       topProg.style.visibility = 'hidden';
@@ -15800,9 +15838,22 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var codeDigit = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3 }[e.code];
     var keyDigit = ['1', '2', '3', '4'].indexOf(e.key);
     var numIdx = keyDigit >= 0 ? keyDigit : (codeDigit != null ? codeDigit : -1);
+    var kLow = String(e.key || '').toLowerCase();
 
-    if ((e.key === 'ArrowLeft' || String(e.key || '').toLowerCase() === 'z' || e.code === 'KeyZ') && (VM.state.view === 'study' || VM.state.view === 'summary')) {
+    if ((e.key === 'ArrowLeft' || kLow === 'z' || e.code === 'KeyZ') && (VM.state.view === 'study' || VM.state.view === 'summary')) {
       if (VM.undoLastGrade && VM.undoLastGrade()) e.preventDefault();
+      return;
+    }
+
+    if (VM.state.view === 'entry' && (e.key === ' ' || e.key === 'Enter')) {
+      var entryGo = document.getElementById('btnResumeSess') || document.querySelector('#mainView .bat-btn[data-e="mid"]') || document.querySelector('#mainView .bat-btn');
+      if (entryGo && !entryGo.disabled) { e.preventDefault(); entryGo.click(); }
+      return;
+    }
+
+    if (VM.state.view === 'summary' && (e.key === ' ' || e.key === 'Enter')) {
+      var sumGo = document.querySelector('#mainView .btn-primary');
+      if (sumGo && !sumGo.disabled) { e.preventDefault(); sumGo.click(); }
       return;
     }
 
@@ -15813,12 +15864,57 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       return;
     }
 
+    if (kLow === 'r' || e.code === 'KeyR') {
+      var playBtn = document.getElementById('btnPlaySample') || document.getElementById('btnPyPlay');
+      if (playBtn) { e.preventDefault(); playBtn.click(); }
+      else if (VM.state.queue && VM.state.queue[0] && VM.speak) {
+        var curC = VM.state.queue[0];
+        if (!curC._isDrill && curC.sentence) { e.preventDefault(); VM.speak(curC.sentence, curC.lang || 'fr'); }
+      }
+      return;
+    }
+
+    if (kLow === 's' || e.code === 'KeyS') {
+      var slowBtn = document.getElementById('btnPySlow');
+      if (slowBtn) { e.preventDefault(); slowBtn.click(); }
+      return;
+    }
+
+    if (kLow === 'm' || e.code === 'KeyM') {
+      var micBtn = document.getElementById('btnShadow') || document.getElementById('btnMic') || document.getElementById('btnPolyMic');
+      if (micBtn && !micBtn.disabled) { e.preventDefault(); micBtn.click(); }
+      return;
+    }
+
+    if (!VM.state.revealed && numIdx >= 0) {
+      var frontOpts = document.querySelectorAll('#mainView [data-da], #mainView [data-mcq], #mainView [data-py], #mainView .poly-opt');
+      if (frontOpts[numIdx] && !frontOpts[numIdx].disabled) {
+        e.preventDefault();
+        frontOpts[numIdx].click();
+      }
+      return;
+    }
+
     if (!VM.state.revealed && (e.key === ' ' || e.key === 'Enter')) {
-      var flipBtn = document.getElementById('btnFlip') || document.getElementById('btnPolyFlip');
+      var flipBtn = document.getElementById('btnFlip') || document.getElementById('btnFlipDrill') || document.getElementById('btnPolyFlip');
       if (flipBtn && !flipBtn.disabled) {
         if (document.activeElement && document.activeElement !== flipBtn && document.activeElement.blur) document.activeElement.blur();
         e.preventDefault();
         flipBtn.click();
+      }
+    } else if (VM.state.revealed && (e.key === ' ' || e.key === 'Enter')) {
+      var nextDrill = document.getElementById('btnNextDrill');
+      if (nextDrill && !nextDrill.disabled) {
+        e.preventDefault();
+        nextDrill.click();
+        return;
+      }
+      var smartGrade = ['gKnow', 'gHard', 'gForget'].map(function (id) { return document.getElementById(id); })
+        .filter(function (b) { return b && !b.disabled; })[0];
+      if (smartGrade) {
+        if (document.activeElement && document.activeElement !== smartGrade && document.activeElement.blur) document.activeElement.blur();
+        e.preventDefault();
+        smartGrade.click();
       }
     } else if (VM.state.revealed && numIdx >= 0) {
       var gradeIds = ['gForget', 'gHard', 'gKnow', 'gEasy'];
