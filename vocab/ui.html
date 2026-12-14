@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@55">
+<meta name="vocab-ver" content="@56">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -26,7 +26,13 @@
   }
   .rubric-chk { user-select: none; -webkit-user-select: none; }
   @media (hover: hover) and (pointer: fine) {
-    .code-ln.tap-line { user-select: text; -webkit-user-select: text; }
+    body, .app, .main, .entry-wrap, .flashcard, .arena-entry-btn, .bat-btn, .lp-group, .cs-tier-box,
+    .code-box, .code-ln, .code-ln.tap-line, .diff-box, .rubric-box, .rubric-item, .rubric-txt {
+      user-select: text !important; -webkit-user-select: text !important;
+    }
+    .ln-no, .diff-sg, .rubric-chk, .icon-btn, .pill {
+      user-select: none !important; -webkit-user-select: none !important;
+    }
   }
   .app { display: flex; flex-direction: column; height: 100%; max-width: 500px; margin: 0 auto; overflow-x: hidden; }
 
@@ -777,7 +783,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@55</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@56</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -819,9 +825,17 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@55)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@56)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
+      <details class="lp-group" style="margin-top:10px;">
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted);">📦 Công cụ nâng cao (ít dùng)</summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+          <button type="button" class="btn-sec" id="btnSetArena" style="width:100%;">⚔️ Sổ NotebookLM · Chia động từ</button>
+          <button type="button" class="btn-sec" id="btnSetReader" style="width:100%;">📖 Phòng Đọc theo Cụm</button>
+          <button type="button" class="btn-sec" id="btnSetWriting" style="width:100%;">✍️ Viết / Paraphrase &amp; Hộp thư AI</button>
+        </div>
+      </details>
     </div>
   </div>
 </div>
@@ -849,7 +863,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@55" };
+  var VM = { APP_VERSION: "@56" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -6405,6 +6419,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   let importMsg = '';
   let lastPullAt = 0;
   let syncing = false;
+  let scouting = false;
+  let scoutMsg = '';
 
   function safeHref(url) {
     const u = String(url || '').trim();
@@ -6514,12 +6530,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     } else {
       queueHtml = '<div class="lp-group" style="margin-top:10px;padding:14px;background:#141418;border:1px solid #27272f;border-radius:14px;text-align:center;">' +
         '<div style="font-size:14px;font-weight:700;margin-bottom:4px;">Đã duyệt hết hàng chờ hôm nay</div>' +
-        '<div style="font-size:12px;color:#a1a1aa;">Dán mảng JSON hoặc thêm tay ý tưởng mới ở mục Nạp nhanh bên dưới.</div>' +
+        '<div style="font-size:12px;color:#a1a1aa;">Bấm "🔍 Tự săn ý tưởng" ở trên để quét HN &amp; Reddit, hoặc mở Nạp thủ công bên dưới.</div>' +
       '</div>';
     }
 
-    const importHtml = '<details class="lp-group"' + (cur ? '' : ' open') + ' style="margin-top:10px;">' +
-      '<summary>📥 Nạp nhanh (Bulk JSON &amp; Thêm tay)</summary>' +
+    const importHtml = '<details class="lp-group" style="margin-top:10px;">' +
+      '<summary>📥 Nạp thủ công (JSON &amp; Thêm tay)</summary>' +
       '<div style="margin-top:8px;">' +
         '<textarea id="radarJsonInput" rows="4" placeholder="Dán mảng JSON ý tưởng từ Acquire / G2 / Upwork..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #3f3f46;background:#09090b;color:#fafafa;font:12px/1.4 ui-monospace,monospace;"></textarea>' +
         '<div style="display:flex;gap:8px;align-items:center;margin-top:6px;">' +
@@ -6595,13 +6611,55 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       otherHtml +
     '</div>';
 
-    host.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:0 2px;">' +
+    host.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:0 2px;">' +
       '<div style="font-size:12px;color:#a1a1aa;">Hôm nay: <b style="color:#fafafa;">' + reviewedToday + '/20</b> · Chờ duyệt: <b style="color:#fbbf24;">' + pendingTotal + '</b></div>' +
-      '<button type="button" class="mini-btn" id="radarSyncBtn">' + (syncing ? 'Đang đồng bộ…' : '🔄 Đồng bộ') + '</button>' +
-    '</div>' + queueHtml + importHtml + patternHtml;
+      '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="btn-primary" id="radarScoutBtn" style="padding:6px 11px;font-size:12px;"' + (scouting ? ' disabled' : '') + '>' + (scouting ? '⏳ Đang săn…' : '🔍 Tự săn ý tưởng') + '</button>' +
+        '<button type="button" class="mini-btn" id="radarSyncBtn">' + (syncing ? 'Đang đồng bộ…' : '🔄 Đồng bộ') + '</button>' +
+      '</div>' +
+    '</div>' +
+    (scoutMsg ? '<div style="font-size:12px;color:#86efac;margin-top:6px;padding:0 2px;">' + esc(scoutMsg) + '</div>' : '') +
+    queueHtml + importHtml + patternHtml;
 
     const syncBtn = document.getElementById('radarSyncBtn');
     if (syncBtn) syncBtn.onclick = () => pullBackground(true, host);
+
+    const scoutBtn = document.getElementById('radarScoutBtn');
+    if (scoutBtn) scoutBtn.onclick = async () => {
+      const store = db();
+      if (!store || scouting) return;
+      scouting = true;
+      scoutMsg = '';
+      draw(host);
+      try {
+        let data = null;
+        const ports = ['17890', '17891'];
+        for (let i = 0; i < ports.length && !data; i++) {
+          try {
+            const resp = await fetch('http' + ':' + '//127.0.0.1:' + ports[i] + '/radar/scout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ limit: 20 })
+            });
+            if (resp.ok) {
+              const j = await resp.json();
+              if (j && j.ok && Array.isArray(j.ideas)) data = j;
+            }
+          } catch (_) {}
+        }
+        if (!data) {
+          scoutMsg = 'Chưa bật PC Worker / Alaya Bridge để tự săn (có thể dùng Nạp thủ công bên dưới).';
+        } else {
+          const imp = await store.importIdeas(data.ideas);
+          ideasCache = await store.getIdeas();
+          scoutMsg = 'Đã săn ' + imp.added.length + ' ý mới (bỏ qua ' + imp.duplicates + ' trùng).';
+          subMode = '';
+        }
+      } finally {
+        scouting = false;
+        draw(host);
+      }
+    };
 
     if (cur) {
       const noteEl = () => document.getElementById('radarNote');
@@ -12000,55 +12058,52 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     var isLangDom = dom === 'languages';
     var showZh = isLangDom && (st.lang === 'all' || st.lang === 'zh');
-    var hskProg = showZh ? VM.hskProgress() : null;
     var zhExtraHtml = showZh
-      ? '<div class="zh-extra">' +
-          '<button class="arena-entry-btn" id="btnPronSess"><div class="arena-entry-top"><div><div class="arena-entry-title">🔊 Luyện phát âm tiếng Trung</div><div class="arena-entry-sub">Nghe từ → chọn pinyin đúng thanh điệu → nói lại để máy nghe</div></div><span class="arena-entry-badge">10 thẻ</span></div></button>' +
-          '<button class="arena-entry-btn" id="btnHskTriage"><div class="arena-entry-top"><div><div class="arena-entry-title">⚡ Rà nhanh HSK 1–4 (Biết rồi / Cần ôn)</div><div class="arena-entry-sub">Lọc ~2.400 từ chuẩn HSK1–4 · Chỉ đẩy từ quên vào FSRS (v2)</div></div><span class="arena-entry-badge">HSK 1–4</span></div></button>' +
-          '<button class="arena-entry-btn" id="btnHskAdd"><div class="arena-entry-top"><div><div class="arena-entry-title">📚 Bộ từ HSK4</div><div class="arena-entry-sub">Mỗi lần thêm 10 từ mới (có pinyin, nghĩa Việt, câu ví dụ)</div></div><span class="arena-entry-badge">' +
-            (hskProg ? (hskProg.done + '/' + hskProg.total) : '+10') + '</span></div></button>' +
-        '</div>'
+      ? '<button class="arena-entry-btn" id="btnHskTriage"><div class="arena-entry-top"><div><div class="arena-entry-title">⚡ Rà nhanh HSK 1–4</div><div class="arena-entry-sub">Lọc từ biết rồi / cần ôn (v2)</div></div><span class="arena-entry-badge">HSK 1–4</span></div></button>'
       : '';
 
     var csProg = (dom === 'cs_ai' && VM.csStarterProgress) ? VM.csStarterProgress() : null;
     var soProg = ((dom === 'cs_ai' || dom === 'ops_mgmt') && VM.sysOpsStarterProgress) ? VM.sysOpsStarterProgress() : null;
+    var csTierBtns = '';
+    if (csProg) {
+      var tierLabels = { '0': '🌱 Tầng 0', '1': 'Tầng 1: Flow', '2': 'Tầng 2: Backend', '3': 'Tầng 3: Applied AI' };
+      Object.keys(tierLabels).forEach(function (tid) {
+        var info = csProg.byTier[tid];
+        if (info && info.done < info.total) {
+          csTierBtns += '<button type="button" class="mini-btn" data-cstier="' + tid + '">' + tierLabels[tid] + ' (' + info.done + '/' + info.total + ')</button>';
+        }
+      });
+      if (csProg.done < csProg.total) {
+        csTierBtns += '<button type="button" class="mini-btn active" data-cstier="all">⚡ Nạp toàn bộ còn thiếu (' + (csProg.total - csProg.done) + ')</button>';
+      }
+    }
     var csExtraHtml = (dom === 'cs_ai' && csProg)
       ? '<div class="cs-tier-box">' +
-          '<button type="button" class="btn-primary" id="btnBridgeFarm" style="width:100%;padding:11px;font-size:13px;margin-bottom:8px;">⚡ AI Farm ngay (+4 thẻ CS từ số 0)</button>' +
-          '<div class="arena-entry-top"><div><div class="arena-entry-title">💻 Bộ khởi động 30 thẻ CS &amp; AI (từ số 0)</div><div class="arena-entry-sub">Nạp nhanh 1 chạm theo 3 tầng: Flow → Backend/Data → Applied AI (≤12 dòng/thẻ)</div></div>' +
+          '<div class="arena-entry-top"><div><div class="arena-entry-title">💻 Kho thẻ mẫu CS &amp; AI</div><div class="arena-entry-sub">Nạp nhanh thẻ còn thiếu để học ngay</div></div>' +
           '<span class="arena-entry-badge">' + csProg.done + '/' + csProg.total + '</span></div>' +
-          '<div class="cs-tier-grid">' +
-            '<button type="button" class="mini-btn active" data-cstier="0">🌱 Tầng 0: Từ số 0 (' + csProg.byTier['0'].done + '/12)</button>' +
-            '<button type="button" class="mini-btn" data-cstier="1">Tầng 1: Flow (' + csProg.byTier['1'].done + '/6)</button>' +
-            '<button type="button" class="mini-btn" data-cstier="2">Tầng 2: Backend (' + csProg.byTier['2'].done + '/6)</button>' +
-            '<button type="button" class="mini-btn" data-cstier="3">Tầng 3: Applied AI (' + csProg.byTier['3'].done + '/6)</button>' +
-            '<button type="button" class="mini-btn active" data-cstier="all">⚡ Nạp tất cả (' + (csProg.total - csProg.done) + ')</button>' +
-          '</div>' +
+          (csTierBtns ? '<div class="cs-tier-grid">' + csTierBtns + '</div>' : '') +
           (soProg
             ? '<div class="cs-tier-grid">' +
                 '<button type="button" class="mini-btn" data-sotier="sys">🏗️ System Trade-off (' + soProg.byGroup.sys.done + '/6)</button>' +
                 '<button type="button" class="mini-btn" data-sotier="feynman">🧠 First-Principles (' + soProg.byGroup.feynman.done + '/6)</button>' +
               '</div>'
             : '') +
+          '<div style="margin-top:8px;"><button type="button" class="mini-btn" id="btnBridgeFarm" style="width:100%;">⚡ AI Farm thêm (+4 thẻ CS)</button></div>' +
         '</div>'
       : (dom === 'ops_mgmt' && soProg
         ? '<div class="cs-tier-box">' +
-            '<button type="button" class="btn-primary" id="btnBridgeFarm" style="width:100%;padding:11px;font-size:13px;margin-bottom:8px;">⚡ AI Farm ngay (+4 Case Ops)</button>' +
+            '<div class="arena-entry-top"><div><div class="arena-entry-title">⚙️ Kho thẻ mẫu Ops</div></div>' +
+            '<span class="arena-entry-badge">' + soProg.byGroup.ops.done + '/6</span></div>' +
             '<div class="cs-tier-grid">' +
               '<button type="button" class="mini-btn" data-sotier="ops">⚙️ Nạp 6 Case Ops &amp; Kinh tế đơn vị (' + soProg.byGroup.ops.done + '/6)</button>' +
             '</div>' +
+            '<div style="margin-top:8px;"><button type="button" class="mini-btn" id="btnBridgeFarm" style="width:100%;">⚡ AI Farm thêm (+4 Case Ops)</button></div>' +
           '</div>'
         : '');
 
-    var auditCount = VM.scanAuditCards ? VM.scanAuditCards(st.cards).length : 0;
-    var auditBtnHtml = '<button class="arena-entry-btn audit-entry-btn" id="btnOpenAuditHome">' +
-      '<div class="arena-entry-top"><div><div class="arena-entry-title">🛠️ Quét &amp; Nâng cấp thẻ cũ (v2)</div><div class="arena-entry-sub">Tự lọc thẻ v1, đục lỗ sai, đáp án nhiễu trùng câu → gửi AI nâng cấp</div></div>' +
-      '<span class="arena-entry-badge" style="' + (auditCount ? 'background:rgba(245,158,11,.22);color:#fde68a;' : '') + '">' + (auditCount ? (auditCount + ' thẻ') : '✓ Sạch') + '</span></div>' +
-    '</button>';
-
     var addCardBtnHtml = dom !== 'mix'
       ? '<button class="arena-entry-btn" id="btnOpenAddCard">' +
-          '<div class="arena-entry-top"><div><div class="arena-entry-title">➕ Thêm thẻ ' + VM.esc(track.label) + ' mới (' + (dom === 'languages' ? 'v2' : 'v3') + ')</div><div class="arena-entry-sub">Tạo micro-drill chuẩn · ' + VM.esc(track.desc) + '</div></div>' +
+          '<div class="arena-entry-top"><div><div class="arena-entry-title">➕ Thêm thẻ ' + VM.esc(track.label) + ' mới</div><div class="arena-entry-sub">Tạo nhanh 1 thẻ mới</div></div>' +
           '<span class="arena-entry-badge">+ Tạo</span></div>' +
         '</button>'
       : '';
@@ -12114,23 +12169,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<button class="bat-btn low" data-e="low"><div><div class="bat-title"><span class="bat-ico low"></span>Pin yếu</div><div class="bat-sub">Im lặng · Trắc nghiệm 4 đáp án · Nấc dễ nhất</div></div><span class="bat-tag">5p · 5 thẻ</span></button>' +
         '<button class="bat-btn mid" data-e="mid"><div><div class="bat-title"><span class="bat-ico mid"></span>Ngày thường</div><div class="bat-sub">' + midSub + '</div></div><span class="bat-tag">15p · ' + (parseInt(st.settings.sprint_size, 10) || 10) + ' thẻ</span></button>' +
         '<button class="bat-btn high" data-e="high"><div><div class="bat-title"><span class="bat-ico high"></span>Sung sức</div><div class="bat-sub">' + highSub + '</div></div><span class="bat-tag">30p · 15 thẻ</span></button>' +
-        '<button class="arena-entry-btn" id="btnChunkSpeak"><div class="arena-entry-top"><div><div class="arena-entry-title">🗣️ Phản xạ Ghép Chunk (Luồng 2)</div><div class="arena-entry-sub">Bốc 3–5 chunk yếu → Nói tự do ghép tình huống → Native Rewrite</div></div><span class="arena-entry-badge">APPLY</span></div></button>' +
+        (isLangDom ? '<button class="arena-entry-btn" id="btnChunkSpeak"><div class="arena-entry-top"><div><div class="arena-entry-title">🗣️ Phản xạ Ghép Chunk (Luồng 2)</div><div class="arena-entry-sub">Bốc 3–5 chunk yếu → Nói tự do ghép tình huống → Native Rewrite</div></div><span class="arena-entry-badge">APPLY</span></div></button>' : '') +
         '<details class="lp-group" id="adminToolsMenu" style="margin-top:8px;">' +
-          '<summary style="cursor:pointer;font-size:12px;color:var(--muted);padding:6px 4px;list-style:none;">⚙️ Quản lý bộ từ, HSK 1–4, Audit &amp; Tiện ích</summary>' +
+          '<summary style="cursor:pointer;font-size:12px;color:var(--muted);padding:6px 4px;list-style:none;">⚙️ Quản lý bộ từ &amp; Thêm thẻ</summary>' +
           '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">' +
-            (isLangDom ? '<button class="arena-entry-btn" id="btnOpenArenaHome">' +
-              '<div class="arena-entry-top"><div><div class="arena-entry-title">⚔️ Sổ NotebookLM · Diệt Boss HP</div><div class="arena-entry-sub">Bào máu từng chương về 0% · 216 mẫu chia động từ vô hạn</div></div><span class="arena-entry-badge">' + VM.esc(arenaBadge) + '</span></div>' +
-              '<div class="hp-bar' + (isBossKo ? ' ko' : '') + '"><div class="hp-fill ' + hpCls + '" style="width:' + dStats.bossHp + '%;"></div></div>' +
-            '</button>' : '') +
-            '<button class="arena-entry-btn" id="btnSpeakSess"><div class="arena-entry-top"><div><div class="arena-entry-title">🎙️ Luyện nói ' + (st.lang === 'all' ? '' : VM.getLang(st.lang).badge + ' ') + '(chấm từng phần)</div><div class="arena-entry-sub">Nhìn gợi ý → nói to hoặc gõ → chấm điểm 60/40 chi tiết từng từ</div></div><span class="arena-entry-badge">10 thẻ</span></div></button>' +
             zhExtraHtml +
             csExtraHtml +
-            readerBtnHtml +
-            writingBtnHtml +
-            effHtml +
-            masteryHtml +
             addCardBtnHtml +
-            auditBtnHtml +
+            masteryHtml +
           '</div>' +
         '</details>' +
       '</div>' +
@@ -15499,16 +15545,48 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   };
 
   window.addEventListener('keydown', function (e) {
+    var tag = e.target && e.target.tagName;
+    var isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+
+    // PC Ctrl+A / Cmd+A: select all readable text in current view
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'a' && !isEditing) {
+      var target = document.getElementById('mainView') || document.getElementById('app');
+      if (target && window.getSelection && document.createRange) {
+        e.preventDefault();
+        var range = document.createRange();
+        range.selectNodeContents(target);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      return;
+    }
+
     var dr = document.getElementById('drawerRoad');
-    if (!dr || !dr.classList.contains('open') || VM.state.drillView !== 'arena') return;
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (!VM.state.drillDone && ['1', '2', '3', '4'].indexOf(e.key) >= 0) {
-      var idx = parseInt(e.key, 10) - 1;
-      var opts = dr.querySelectorAll('[data-do]');
-      if (opts[idx]) { e.preventDefault(); opts[idx].click(); }
-    } else if (VM.state.drillDone && (e.key === 'Enter' || e.key === ' ')) {
-      var nxt = document.getElementById('btnNextD');
-      if (nxt) { e.preventDefault(); nxt.click(); }
+    if (dr && dr.classList.contains('open') && VM.state.drillView === 'arena') {
+      if (isEditing) return;
+      if (!VM.state.drillDone && ['1', '2', '3', '4'].indexOf(e.key) >= 0) {
+        var idx = parseInt(e.key, 10) - 1;
+        var opts = dr.querySelectorAll('[data-do]');
+        if (opts[idx]) { e.preventDefault(); opts[idx].click(); }
+      } else if (VM.state.drillDone && (e.key === 'Enter' || e.key === ' ')) {
+        var nxt = document.getElementById('btnNextD');
+        if (nxt) { e.preventDefault(); nxt.click(); }
+      }
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey || e.altKey || isEditing) return;
+    var anyDrawerOpen = document.querySelector('.drawer.open');
+    if (anyDrawerOpen || VM.state.view !== 'study') return;
+
+    if (!VM.state.revealed && (e.key === ' ' || e.key === 'Enter')) {
+      var flipBtn = document.getElementById('btnFlip') || document.getElementById('btnPolyFlip');
+      if (flipBtn && !flipBtn.disabled) { e.preventDefault(); flipBtn.click(); }
+    } else if (VM.state.revealed && ['1', '2', '3', '4'].indexOf(e.key) >= 0) {
+      var gradeIds = ['gForget', 'gHard', 'gKnow', 'gEasy'];
+      var gb = document.getElementById(gradeIds[parseInt(e.key, 10) - 1]);
+      if (gb && !gb.disabled) { e.preventDefault(); gb.click(); }
     }
   });
   document.getElementById('btnOpenSet').onclick = function () { VM.fillSettingsDrawer(); document.getElementById('drawerSet').classList.add('open'); };
@@ -15521,6 +15599,24 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   if (boAudSet) boAudSet.onclick = function () {
     document.getElementById('drawerSet').classList.remove('open');
     if (VM.openAuditDrawer) VM.openAuditDrawer();
+  };
+  var bSetArena = document.getElementById('btnSetArena');
+  if (bSetArena) bSetArena.onclick = function () {
+    document.getElementById('drawerSet').classList.remove('open');
+    VM.state.drillView = 'hub';
+    if (VM.renderRoadmapDrawer) VM.renderRoadmapDrawer();
+    var dr = document.getElementById('drawerRoad');
+    if (dr) dr.classList.add('open');
+  };
+  var bSetReader = document.getElementById('btnSetReader');
+  if (bSetReader) bSetReader.onclick = function () {
+    document.getElementById('drawerSet').classList.remove('open');
+    if (VM.openReaderDrawer) VM.openReaderDrawer();
+  };
+  var bSetWriting = document.getElementById('btnSetWriting');
+  if (bSetWriting) bSetWriting.onclick = function () {
+    document.getElementById('drawerSet').classList.remove('open');
+    if (VM.openWritingInbox) VM.openWritingInbox();
   };
 
   document.getElementById('btnSaveSet').onclick = function () {
