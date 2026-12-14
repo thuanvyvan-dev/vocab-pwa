@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@52">
+<meta name="vocab-ver" content="@53">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -770,7 +770,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@52</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@53</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -812,7 +812,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@52)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@53)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
     </div>
@@ -842,7 +842,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@52" };
+  var VM = { APP_VERSION: "@53" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -10201,32 +10201,71 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
     var next = all.filter(function (x) { return !known['zh:' + x.w] && !cardWords[x.w]; });
     return { level: lv, total: all.length, handled: all.length - next.length, remaining: next.length, next: next };
   };
-  VM.markHskKnown = function (word) {
+  VM.markHskKnown = function (word, opts) {
     var w = String(word || '').trim();
-    if (!w) return Promise.resolve({ ok: false });
+    if (!w) return (opts && opts.localOnly) ? { ok: false } : Promise.resolve({ ok: false });
     var set = VM.getKnownSet();
     set['zh:' + w] = true;
     saveKnownSet(set);
-    if (typeof VM.rpc === 'function') {
-      return VM.rpc('apiMarkKnownWords', [[{ lang: 'zh', word: w, reason: 'hsk_triage' }]]).catch(function () { return { ok: false, queued: true }; });
-    }
-    return Promise.resolve({ ok: true });
+    var commit = function () {
+      if (typeof VM.rpc === 'function') {
+        return VM.rpc('apiMarkKnownWords', [[{ lang: 'zh', word: w, reason: 'hsk_triage' }]]).catch(function () { return { ok: false, queued: true }; });
+      }
+      return Promise.resolve({ ok: true });
+    };
+    if (opts && opts.localOnly) return { ok: true, word: w, commit: commit };
+    return commit();
   };
-  VM.addHskTriageCard = function (entry, levelNum, pool) {
+  VM.unmarkHskKnown = function (word) {
+    var w = String(word || '').trim();
+    if (!w) return false;
+    var set = VM.getKnownSet();
+    if (!set['zh:' + w]) return false;
+    delete set['zh:' + w];
+    saveKnownSet(set);
+    return true;
+  };
+  VM.addHskTriageCard = function (entry, levelNum, pool, opts) {
     var lvLabel = 'HSK' + (Number(levelNum) || 1);
     var card = VM.hskItemToCard(entry, lvLabel, pool);
     var localId = 'local_hsk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     VM.state.cards.push(localCardFrom(card, localId));
     VM.saveLocal();
-    if (typeof VM.rpc === 'function') {
-      return VM.rpc('apiIngestCards', [[card]]).catch(function () {
-        var q = VM.getSaveQueue();
-        q.push({ localId: localId, payload: card, at: Date.now() });
-        setSaveQueue(q);
-        return { ok: false, queued: true };
+    var commit = function () {
+      if (typeof VM.rpc === 'function') {
+        return VM.rpc('apiIngestCards', [[card]]).catch(function () {
+          var q = VM.getSaveQueue();
+          q.push({ localId: localId, payload: card, at: Date.now() });
+          setSaveQueue(q);
+          return { ok: false, queued: true };
+        });
+      }
+      return Promise.resolve({ ok: true });
+    };
+    if (opts && opts.localOnly) return { ok: true, localId: localId, card: card, commit: commit };
+    return commit();
+  };
+  VM.removeLocalHskCard = function (localId, word) {
+    var w = String(word || '').trim();
+    var cards = Array.isArray(VM.state.cards) ? VM.state.cards : [];
+    var before = cards.length;
+    VM.state.cards = cards.filter(function (c) {
+      if (!c) return false;
+      if (localId && String(c.id) === String(localId)) return false;
+      if (!localId && w && String(c.id || '').indexOf('local_hsk_') === 0 && String(c.word || '').trim() === w) return false;
+      return true;
+    });
+    if (typeof VM.getSaveQueue === 'function' && typeof setSaveQueue === 'function') {
+      var q = VM.getSaveQueue().filter(function (item) {
+        if (!item) return false;
+        if (localId && String(item.localId) === String(localId)) return false;
+        if (!localId && w && item.payload && String(item.payload.word || '').trim() === w) return false;
+        return true;
       });
+      setSaveQueue(q);
     }
-    return Promise.resolve({ ok: true });
+    if (VM.state.cards.length !== before) VM.saveLocal();
+    return VM.state.cards.length !== before;
   };
   VM.fetchHskSentence = function (word, levelNum) {
     var url = 'http' + ':' + '//127.0.0.1:17890/hsk-sentence';
@@ -12166,6 +12205,8 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
   VM.openHskTriage = function () {
     var curLv = 1;
     var extraByW = {};
+    var history = [];
+    var pinnedWord = null;
     var modal = document.getElementById('hskTriageModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -12176,9 +12217,23 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       modal.classList.add('open');
     }
 
+    function flushPending() {
+      history.forEach(function (it) {
+        if (it && !it.committed) {
+          if (it.timer) clearTimeout(it.timer);
+          it.committed = true;
+          if (typeof it.commit === 'function') it.commit();
+        }
+      });
+    }
+
     function renderModal() {
       var data = VM.getHskLevelWords ? VM.getHskLevelWords(curLv) : { total: 0, handled: 0, remaining: 0, next: [] };
-      var cur = data.next[0] || null;
+      var cur = null;
+      if (pinnedWord && Array.isArray(data.next)) {
+        cur = data.next.filter(function (it) { return it && it.w === pinnedWord; })[0] || null;
+      }
+      if (!cur) cur = data.next[0] || null;
       var ex = cur && extraByW[cur.w] ? extraByW[cur.w] : null;
       var meaning = (ex && ex.meaning_vi) || (cur && cur.vi) || '';
       var sent = (ex && ex.sentence) || (cur && cur.s) || '';
@@ -12188,6 +12243,11 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
       var lvTabs = [1, 2, 3, 4].map(function (lv) {
         return '<button type="button" class="lvl-pill ' + (curLv === lv ? 'active' : '') + '" data-hlv="' + lv + '">HSK ' + lv + '</button>';
       }).join('');
+
+      var prevItem = history.length ? history[history.length - 1] : null;
+      var undoBtnHtml = prevItem
+        ? '<div style="margin-top:8px;"><button type="button" class="btn-sec" id="btnHskUndo" style="width:100%;padding:9px;font-size:13px;">↩ Quay lại (' + VM.esc(prevItem.word) + ')</button></div>'
+        : '';
 
       var bodyHtml = cur
         ? '<div class="flashcard" style="padding:18px;margin-top:10px;">' +
@@ -12204,8 +12264,9 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
               '<button type="button" class="btn-sec" id="btnHskKnown" style="flex:1;padding:12px;font-size:14px;border-color:#22c55e;color:#86efac;">✓ Biết rồi</button>' +
               '<button type="button" class="btn-primary" id="btnHskNeed" style="flex:1;padding:12px;font-size:14px;">+ Cần ôn (FSRS v2)</button>' +
             '</div>' +
+            undoBtnHtml +
           '</div>'
-        : '<div class="flashcard" style="padding:18px;margin-top:10px;text-align:center;"><b>🏆 Đã rà hết HSK ' + curLv + ' (' + data.total + ' từ)!</b></div>';
+        : '<div class="flashcard" style="padding:18px;margin-top:10px;text-align:center;"><b>🏆 Đã rà hết HSK ' + curLv + ' (' + data.total + ' từ)!</b>' + undoBtnHtml + '</div>';
 
       modal.innerHTML = '<div class="drawer-head"><b>⚡ Rà nhanh HSK 1–4</b><button type="button" class="icon-btn" id="closeHskTriage">✕</button></div>' +
         '<div class="drawer-body"><div class="entry-lvls" style="justify-content:center;">' + lvTabs + '</div>' +
@@ -12227,10 +12288,22 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
         });
       };
 
-      document.getElementById('closeHskTriage').onclick = function () { modal.classList.remove('open'); if (VM.state.view === 'entry') VM.render(); };
+      document.getElementById('closeHskTriage').onclick = function () { flushPending(); modal.classList.remove('open'); if (VM.state.view === 'entry') VM.render(); };
       modal.querySelectorAll('[data-hlv]').forEach(function (b) {
-        b.onclick = function () { curLv = Number(b.getAttribute('data-hlv')) || 1; renderModal(); };
+        b.onclick = function () { flushPending(); pinnedWord = null; curLv = Number(b.getAttribute('data-hlv')) || 1; renderModal(); };
       });
+      var bUndo = document.getElementById('btnHskUndo');
+      if (bUndo) bUndo.onclick = function () {
+        var last = history.pop();
+        if (!last) return;
+        if (!last.committed && last.timer) clearTimeout(last.timer);
+        if (last.action === 'known' && VM.unmarkHskKnown) VM.unmarkHskKnown(last.word);
+        if (last.action === 'need' && VM.removeLocalHskCard) VM.removeLocalHskCard(last.localId, last.word);
+        curLv = last.level;
+        pinnedWord = last.word;
+        if (VM.toast) VM.toast('Đã quay lại từ "' + last.word + '"');
+        renderModal();
+      };
       if (cur) {
         var bSpk = document.getElementById('btnHskSpeak');
         if (bSpk) bSpk.onclick = function () { VM.speak(sent || cur.w, 'zh'); };
@@ -12246,12 +12319,20 @@ return '<div class="diff-box"><div class="code-scroll"><div class="code-inner">'
           });
         };
         document.getElementById('btnHskKnown').onclick = function () {
-          VM.markHskKnown(cur.w);
+          var res = VM.markHskKnown(cur.w, { localOnly: true });
+          var item = { level: curLv, word: cur.w, action: 'known', localId: '', committed: false, commit: res.commit, timer: null };
+          item.timer = setTimeout(function () { item.committed = true; if (item.commit) item.commit(); }, 3500);
+          history.push(item);
+          pinnedWord = null;
           renderModal();
         };
         document.getElementById('btnHskNeed').onclick = function () {
           var payload = Object.assign({}, cur, ex || {});
-          VM.addHskTriageCard(payload, curLv, data.next);
+          var res = VM.addHskTriageCard(payload, curLv, data.next, { localOnly: true });
+          var item = { level: curLv, word: cur.w, action: 'need', localId: res.localId || '', committed: false, commit: res.commit, timer: null };
+          item.timer = setTimeout(function () { item.committed = true; if (item.commit) item.commit(); }, 3500);
+          history.push(item);
+          pinnedWord = null;
           renderModal();
         };
       }
