@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@56">
+<meta name="vocab-ver" content="@57">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -783,7 +783,7 @@
       <span class="prog-txt" id="progTxt">0/10</span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@56</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@57</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -825,7 +825,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@56)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@57)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -863,7 +863,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@56" };
+  var VM = { APP_VERSION: "@57" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5467,7 +5467,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         } catch (_) {}
       }
 
-      // Tier 3: Origin Azure Neural TTS (direct via 10-min token or RPC fallback)
+      // Tier 3: Origin Azure Neural TTS (only when Azure is configured; avoids 5-10s RPC delay)
+      const azureOn = (typeof d.azureConfigured === 'boolean')
+        ? d.azureConfigured
+        : (Boolean(d.getToken || d.rpc) || (typeof VM !== 'undefined' && VM.state && VM.state.settings && VM.state.settings.azure_configured === '1'));
+      if (!azureOn) {
+        return { url: null, tier: 'native', key: key };
+      }
+
       const tokenGetter = d.getToken || (typeof VM !== 'undefined' && VM.audioPipeline && VM.audioPipeline.getToken);
       if (tokenGetter) {
         try {
@@ -5479,19 +5486,22 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
               return { url: directUrl, tier: 'azure_direct', key: key };
             }
           }
-        } catch (_) {}
-      }
-
-      const rpc = d.rpc || (typeof VM !== 'undefined' && VM.rpc);
-      if (rpc) {
-        try {
-          const res = await rpc('apiTtsNeural', [clean, lang || 'zh']);
-          if (res && res.ok && res.audioBase64) {
-            const dataUrl = 'data:' + (res.mime || 'audio/mp3') + ';base64,' + res.audioBase64;
-            if (storage && storage.putTtsCache) await storage.putTtsCache(key, dataUrl);
-            return { url: dataUrl, tier: 'azure_rpc', key: key };
+          if (tok && !tok.ok) {
+            return { url: null, tier: 'native', key: key };
           }
         } catch (_) {}
+      } else {
+        const rpc = d.rpc || (typeof VM !== 'undefined' && VM.rpc);
+        if (rpc) {
+          try {
+            const res = await rpc('apiTtsNeural', [clean, lang || 'zh']);
+            if (res && res.ok && res.audioBase64) {
+              const dataUrl = 'data:' + (res.mime || 'audio/mp3') + ';base64,' + res.audioBase64;
+              if (storage && storage.putTtsCache) await storage.putTtsCache(key, dataUrl);
+              return { url: dataUrl, tier: 'azure_rpc', key: key };
+            }
+          } catch (_) {}
+        }
       }
 
       return { url: null, tier: 'native', key: key };
@@ -8108,15 +8118,33 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var st = VM.state;
     var card = st.queue.shift();
     if (!card || card._isDrill) return;
+    var siblings = VM.findSiblingSentenceCards ? VM.findSiblingSentenceCards(card) : [];
+    if (siblings.length) {
+      var sibSet = {};
+      siblings.forEach(function (s) {
+        sibSet[String(s.id)] = true;
+        s.status = 'FLAGGED';
+        s.flag_reason = 'rewrite_sentence';
+        VM.rpc('apiFlagCard', [s.id, 'rewrite_sentence']).catch(function () {});
+      });
+      st.queue = st.queue.filter(function (q) { return !q || !sibSet[String(q.id)]; });
+      if (Array.isArray(st.reserve)) {
+        st.reserve = st.reserve.filter(function (q) { return !q || !sibSet[String(q.id)]; });
+      }
+    }
     card.status = 'FLAGGED';
     card.flag_reason = 'rewrite_sentence';
     VM.rpc('apiFlagCard', [card.id, 'rewrite_sentence']).catch(function () {});
     if (st.reserve.length) {
       st.queue.push(st.reserve.shift());
-      VM.toast('🚩 Đã gửi AI viết lại câu khác & bù 1 thẻ mới!');
+      VM.toast(siblings.length
+        ? ('🚩 Đã gửi AI viết lại câu khác cho cả ' + (1 + siblings.length) + ' thẻ chung câu này!')
+        : '🚩 Đã gửi AI viết lại câu khác & bù 1 thẻ mới!');
     } else {
       st.totalCount = Math.max(1, st.doneCount + st.queue.length);
-      VM.toast('🚩 Đã gửi AI viết lại câu khác cho từ này!');
+      VM.toast(siblings.length
+        ? ('🚩 Đã gửi AI viết lại câu khác cho cả ' + (1 + siblings.length) + ' thẻ chung câu này!')
+        : '🚩 Đã gửi AI viết lại câu khác cho từ này!');
     }
     VM.saveLocal();
     if (!st.queue.length) { VM.clearSession(); VM.flushSyncQueue(); st.view = 'summary'; }
@@ -10784,7 +10812,22 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (repairTimer.unref) repairTimer.unref();
   };
 
-  VM.submitQuickFix = function (card, issues, note) {
+  VM.findSiblingSentenceCards = function (card) {
+    if (!card || !VM.state || !Array.isArray(VM.state.cards)) return [];
+    var sent = String(card.sentence || '').trim();
+    if (sent.length < 8) return [];
+    var lang = String(card.lang || '').toLowerCase();
+    var idStr = String(card.id || '');
+    return VM.state.cards.filter(function (c) {
+      if (!c || String(c.id || '') === idStr) return false;
+      var ct = c.card_type ? String(c.card_type).toLowerCase() : 'lang_cloze';
+      if (ct !== 'lang_cloze') return false;
+      if (String(c.status || '') === 'MASTERED') return false;
+      return String(c.lang || '').toLowerCase() === lang && String(c.sentence || '').trim() === sent;
+    });
+  };
+
+  VM.submitQuickFix = function (card, issues, note, opts) {
     if (!card) return Promise.resolve(null);
     var cleanIssues = Array.isArray(issues) ? issues.filter(Boolean) : [];
     var cleanNote = String(note || '').trim();
@@ -10793,23 +10836,39 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       return Promise.resolve(null);
     }
 
+    var siblings = (opts && opts.applySiblings) ? VM.findSiblingSentenceCards(card) : [];
+    if (siblings.length && VM.state && Array.isArray(VM.state.queue)) {
+      var sibSet = {};
+      siblings.forEach(function (s) { sibSet[String(s.id)] = true; });
+      VM.state.queue = VM.state.queue.filter(function (q) { return !q || !sibSet[String(q.id)]; });
+    }
+
     // Advance immediately so study flow is never blocked
     VM.advanceAfterQuickFix(card);
-    VM.toast('🔧 Đã gửi vá ngầm "' + card.word + '"...');
+    VM.toast(siblings.length
+      ? ('🔧 Đã gửi vá ngầm cả ' + (1 + siblings.length) + ' thẻ chung câu này...')
+      : ('🔧 Đã gửi vá ngầm "' + card.word + '"...'));
 
-    return VM.rpc('apiQuickFixCard', [card.id, { issues: cleanIssues, note: cleanNote }]).then(function (res) {
-      if (res && res.mode === 'immediate' && res.card) {
-        applyPatchedCardLocal(res.card);
-        VM.toast('✅ Đã vá xong "' + res.card.word + '" (v2)!');
+    function sendOne(targetCard) {
+      return VM.rpc('apiQuickFixCard', [targetCard.id, { issues: cleanIssues, note: cleanNote }]).then(function (res) {
+        if (res && res.mode === 'immediate' && res.card) {
+          applyPatchedCardLocal(res.card);
+          if (targetCard === card && !siblings.length) VM.toast('✅ Đã vá xong "' + res.card.word + '" (v2)!');
+          return res;
+        }
+        if (res && res.jobId) {
+          var q = VM.getRepairQueueLocal();
+          q.push({ jobId: res.jobId, cardId: targetCard.id, word: targetCard.word, at: Date.now() });
+          setRepairQueueLocal(q);
+          VM.startRepairPoller();
+        }
         return res;
-      }
-      if (res && res.jobId) {
-        var q = VM.getRepairQueueLocal();
-        q.push({ jobId: res.jobId, cardId: card.id, word: card.word, at: Date.now() });
-        setRepairQueueLocal(q);
-        VM.startRepairPoller();
-      }
-      return res;
+      });
+    }
+
+    var allTargets = [card].concat(siblings);
+    return Promise.all(allTargets.map(sendOne)).then(function (list) {
+      return list[0] || null;
     }).catch(function (e) {
       VM.toast('⚠️ Lỗi gửi vá ngầm: ' + (e && e.message || e));
       return null;
@@ -12732,18 +12791,27 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           return '<button class="lvl-pill ' + (curLevel === lv ? 'active' : '') + '" data-setlvl="' + lv + '">' + lv + '</button>';
         }).join('') + '</div>'
       : '';
+    var siblings = VM.findSiblingSentenceCards ? VM.findSiblingSentenceCards(card) : [];
     var cardFootHtml = '<div class="card-foot">' +
       formatSourceHtml(card) +
       '<span class="foot-actions">' +
         '<button class="foot-btn" id="btnMasterCard" title="Đã thuộc hẳn, không cần ôn lại">★ Thuộc hẳn</button>' +
         '<button class="foot-btn qfix-btn" id="btnQuickFix" title="Báo lỗi &amp; sửa ngầm không đứt mạch học">🔧 Sửa nhanh</button>' +
-        '<button class="foot-btn flag-btn" id="btnFlag" title="Giữ từ này, nhờ AI viết câu ví dụ khác">🚩 AI viết câu khác</button>' +
+        '<button class="foot-btn flag-btn" id="btnFlag" title="Giữ từ này, nhờ AI viết câu ví dụ khác">' +
+          (siblings.length ? ('🚩 AI viết câu khác (' + (1 + siblings.length) + ' thẻ chung câu)') : '🚩 AI viết câu khác') +
+        '</button>' +
       '</span>' +
     '</div>';
 
     var qfHtml = '';
     if (st.quickFixCard && String(st.quickFixCard.id) === String(card.id) && VM.QUICK_FIX_ISSUES) {
       var qfIssues = st.quickFixIssues || [];
+      var sibHintHtml = siblings.length
+        ? '<label style="display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12px;color:#fde68a;cursor:pointer;">' +
+            '<input type="checkbox" id="qfApplySiblings" checked style="margin-top:2px;">' +
+            '<span>Áp dụng luôn cho <b>' + siblings.length + ' thẻ khác</b> đang dùng chung câu này (' + VM.esc(siblings.map(function (s) { return s.word; }).join(', ')) + ')</span>' +
+          '</label>'
+        : '';
       qfHtml = '<div class="qf-modal" id="quickFixModal">' +
         '<div class="qf-box">' +
           '<div class="qf-head"><b>🔧 Sửa nhanh thẻ "' + VM.esc(card.word) + '"</b><button class="mini-btn" id="btnQfClose">✕</button></div>' +
@@ -12752,6 +12820,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             return '<button type="button" class="qf-chip' + (on ? ' active' : '') + '" data-qf="' + it.id + '">' + VM.esc(it.label) + '</button>';
           }).join('') + '</div>' +
           '<input class="recall-in" id="qfNote" placeholder="Ghi chú ngắn (tùy chọn)..." value="' + VM.esc(st.quickFixNote || '') + '">' +
+          sibHintHtml +
           '<div style="display:flex;gap:8px;margin-top:8px;">' +
             '<button type="button" class="btn-sec" id="btnQfCancel" style="flex:1;padding:9px;">Hủy</button>' +
             '<button type="button" class="btn-primary" id="btnQfSend" style="flex:2;padding:9px;font-size:13px;">🚀 Gửi vá ngầm &amp; Qua thẻ tiếp</button>' +
@@ -13063,7 +13132,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (bQfSend && VM.submitQuickFix) {
       bQfSend.onclick = function () {
         var noteEl = document.getElementById('qfNote');
-        VM.submitQuickFix(card, st.quickFixIssues || [], noteEl ? noteEl.value : '');
+        var sibCb = document.getElementById('qfApplySiblings');
+        VM.submitQuickFix(card, st.quickFixIssues || [], noteEl ? noteEl.value : '', { applySiblings: Boolean(sibCb && sibCb.checked) });
       };
     }
     var bFlag = document.getElementById('btnFlag');
