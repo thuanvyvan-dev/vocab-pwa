@@ -843,6 +843,58 @@
   .rd-bar { position: sticky; bottom: 0; z-index: 3; margin-top: 10px; padding: 10px 12px 14px; border-radius: 12px 12px 0 0; background: var(--card); border-top: 1px solid var(--border); min-height: 56px; font-size: 14px; }
   .rd-sum label { display: block; padding: 6px 0; border-bottom: 1px solid var(--border); }
 
+  /* Vinh Giang Coach (Luồng 2) */
+  .cs-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .cs-top-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cs-worker-badge { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: #0f172a; }
+  .cs-worker-badge.online { color: #4ade80; border-color: rgba(74,222,128,.4); }
+  .cs-worker-badge.offline { color: #f87171; border-color: rgba(248,113,113,.4); }
+  .cs-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .cs-tab { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; }
+  .cs-tab.active { background: #1e293b; color: #f8fafc; border-color: #60a5fa; }
+  .cs-setup-box { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); margin-bottom: 10px; }
+  .cs-setup-row { margin-bottom: 8px; }
+  .cs-setup-row:last-child { margin-bottom: 0; }
+  .cs-setup-lbl { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 5px; }
+  .cs-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cs-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2); color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .cs-chip.active { background: #1d4ed8; color: #fff; border-color: #60a5fa; }
+  .cs-chip.kaizen.active { background: #065f46; color: #6ee7b7; border-color: #34d399; }
+  .cs-topic-input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border); background: #09090b; color: var(--text); font-size: 13.5px; }
+  .cs-rec-timer-wrap { margin: 8px auto 0; max-width: 420px; padding: 8px 10px; border-radius: 10px; background: #09090b; border: 1px solid #3f3f46; }
+  .cs-rec-timer-wrap.hit-60 { border-color: #22c55e; background: rgba(34,197,94,.12); }
+  .cs-rec-timer-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+  .cs-rec-timer-wrap.hit-60 .cs-rec-timer-head { color: #4ade80; }
+  .cs-rec-bar-bg { position: relative; height: 8px; border-radius: 999px; background: #27272f; overflow: hidden; }
+  .cs-rec-bar-fill { height: 100%; width: 0%; background: #f59e0b; transition: width .2s linear; }
+  .cs-rec-timer-wrap.hit-60 .cs-rec-bar-fill { background: #22c55e; }
+  .cs-rec-mark60 { position: absolute; left: 66.7%; top: 0; bottom: 0; width: 2px; background: #4ade80; opacity: .9; }
+  .review-mode-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .review-mode-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: #cbd5e1; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .review-mode-btn.active { background: #0f172a; color: #93c5fd; border-color: #3b82f6; }
+  .cs-kaizen-spotlight { padding: 8px 10px; border-radius: 10px; background: rgba(16,185,129,.12); border: 1px solid rgba(52,211,153,.45); margin: 8px 0; font-size: 12.5px; color: #d1fae5; }
+  .deliv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+  @media (min-width: 700px) { .deliv-grid { grid-template-columns: repeat(4, 1fr); } }
+  .deliv-card { padding: 8px 9px; border-radius: 10px; background: #09090b; border: 1px solid #27272f; text-align: left; }
+  .deliv-card.good { border-color: rgba(74,222,128,.35); }
+  .deliv-card.warn { border-color: rgba(251,191,36,.45); }
+  .deliv-card.is-kaizen { box-shadow: 0 0 0 1.5px #34d399; background: rgba(6,95,70,.18); }
+  .deliv-k { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-bottom: 3px; }
+  .deliv-v { font-size: 15px; font-weight: 900; color: #f8fafc; margin-bottom: 3px; }
+  .deliv-note { font-size: 11px; color: #cbd5e1; line-height: 1.35; }
+  .blind-box { padding: 12px; border-radius: 10px; background: #09090b; border: 1px dashed #3b82f6; text-align: center; margin: 8px 0; }
+  .blind-wave-canvas { width: 100%; max-width: 520px; height: 68px; display: block; margin: 8px auto; background: #0f172a; border-radius: 8px; }
+  .clutter-diff { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0; }
+  @media (min-width: 700px) { .clutter-diff { grid-template-columns: 1fr 1fr; } }
+  .clutter-col { padding: 9px 10px; border-radius: 9px; background: #09090b; border: 1px solid #27272f; font-size: 13px; line-height: 1.5; }
+  .filler-hit { background: rgba(248,113,113,.25); color: #fca5a5; padding: 1px 4px; border-radius: 4px; font-weight: 700; }
+  .struct-steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .struct-step { padding: 4px 8px; border-radius: 7px; font-size: 11.5px; border: 1px solid #27272f; background: #09090b; }
+  .struct-step.hit { border-color: rgba(74,222,128,.45); color: #86efac; }
+  .struct-step.miss { border-color: rgba(248,113,113,.45); color: #fca5a5; }
+  .storybank-panel { margin: 10px 0; padding: 12px; border-radius: 12px; border: 1px solid #334155; background: #0b1120; }
+  .storybank-item { padding: 9px 10px; border-radius: 9px; border: 1px solid #27272f; background: #09090b; margin-top: 8px; }
+
 </style>
 </head>
 <body>
@@ -6352,6 +6404,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         };
       }
 
+      const rawWavBlob = encodeWav16k(trimmed);
       const wavBlob = encodeWav16k(normalizeAudioPeak(trimmed));
       const objectUrl = typeof URL !== 'undefined' ? URL.createObjectURL(wavBlob) : '';
 
@@ -6372,6 +6425,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return {
         ok: true,
         wavBlob: wavBlob,
+        rawWavBlob: rawWavBlob,
+        rawPcm16k: trimmed,
         objectUrl: objectUrl,
         durationSec: guard.durationSec,
         paResult: paResult,
@@ -7215,11 +7270,467 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   };
 })(VM);
 
+  /* === core/delivery-analyzer.js === */
+(function () {
+  'use strict';
+
+  var FILLERS_BY_LANG = {
+    en: ['you know', 'sort of', 'kind of', 'actually', 'basically', 'um', 'uh', 'erm', 'hmm', 'like'],
+    fr: ['du coup', 'en fait', 'voilà', 'euh', 'bah', 'ben', 'genre', 'quoi', 'hum'],
+    zh: ['就是说', '那个', '就是', '然后', '这个', '嗯', '啊']
+  };
+
+  var ARCHETYPES_WPM = {
+    educator: [125, 155],
+    friend: [135, 170],
+    coach: [130, 160],
+    motivator: [140, 180]
+  };
+
+  var ARCHETYPES_CPM = {
+    educator: [160, 200],
+    friend: [175, 220],
+    coach: [165, 205],
+    motivator: [180, 235]
+  };
+
+  function computeWaveformPeaks(pcm, bars) {
+    var count = Math.max(12, Math.min(160, Number(bars) || 72));
+    var out = [];
+    if (!pcm || !pcm.length) {
+      for (var k = 0; k < count; k++) out.push(0.05);
+      return out;
+    }
+    var step = Math.max(1, Math.floor(pcm.length / count));
+    var maxRms = 0.001;
+    var raw = [];
+    for (var i = 0; i < count; i++) {
+      var s = i * step;
+      var e = Math.min(pcm.length, s + step);
+      var sum = 0;
+      var n = 0;
+      for (var j = s; j < e; j++) {
+        var v = pcm[j];
+        sum += v * v;
+        n++;
+      }
+      var r = n ? Math.sqrt(sum / n) : 0;
+      raw.push(r);
+      if (r > maxRms) maxRms = r;
+    }
+    for (var m = 0; m < raw.length; m++) {
+      out.push(Math.max(0.04, Math.min(1, Number((raw[m] / maxRms).toFixed(3)))));
+    }
+    return out;
+  }
+
+  function countUnits(text, lang) {
+    var s = String(text || '');
+    if (lang === 'zh') {
+      var mZh = s.match(/[\u4e00-\u9fff]/g);
+      return mZh ? mZh.length : 0;
+    }
+    var mLat = s.match(/[A-Za-zÀ-ÖØ-öø-ÿ0-9']+/g);
+    return mLat ? mLat.length : 0;
+  }
+
+  function escapeRx(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function findFillers(transcript, lang) {
+    var txt = String(transcript || '').trim();
+    if (!txt) return { total: 0, found: [] };
+    var code = FILLERS_BY_LANG[lang] ? lang : 'en';
+    var pats = FILLERS_BY_LANG[code];
+    var found = [];
+    var total = 0;
+    if (code === 'zh') {
+      var work = txt;
+      for (var i = 0; i < pats.length; i++) {
+        var pat = pats[i];
+        var parts = work.split(pat);
+        var cnt = parts.length - 1;
+        if (cnt > 0) {
+          total += cnt;
+          found.push({ word: pat, count: cnt });
+          work = parts.join(' ');
+        }
+      }
+    } else {
+      var low = txt.toLowerCase();
+      for (var j = 0; j < pats.length; j++) {
+        var p = pats[j];
+        var rx = new RegExp('(?:^|[^a-zA-Z0-9_])(' + escapeRx(p) + ')(?=$|[^a-zA-Z0-9_])', 'gi');
+        var matches = low.match(rx);
+        if (matches && matches.length) {
+          total += matches.length;
+          found.push({ word: p, count: matches.length });
+          low = low.replace(rx, ' ');
+        }
+      }
+    }
+    return { total: total, found: found };
+  }
+
+  function estimatePitchSimple(pcm, sr, startSec, endSec) {
+    var i0 = Math.max(0, Math.floor(startSec * sr));
+    var i1 = Math.min(pcm.length, Math.floor(endSec * sr));
+    var frameLen = Math.round(sr * 0.03);
+    var hopLen = Math.round(sr * 0.015);
+    var tauMin = Math.max(2, Math.floor(sr / 420));
+    var tauMax = Math.min(Math.floor(frameLen / 2), Math.floor(sr / 75));
+    var f0s = [];
+    for (var pos = i0; pos + frameLen <= i1; pos += hopLen) {
+      var energy = 0;
+      for (var a = 0; a < frameLen; a++) {
+        var v = pcm[pos + a];
+        energy += v * v;
+      }
+      var rms = Math.sqrt(energy / frameLen);
+      if (rms < 0.015) continue;
+      var bestTau = 0;
+      var bestCorr = 0.6;
+      var wLen = frameLen - tauMax;
+      for (var tau = tauMin; tau <= tauMax; tau += 2) {
+        var num = 0;
+        var denA = 0;
+        var denB = 0;
+        for (var k = 0; k < wLen; k += 2) {
+          var s1 = pcm[pos + k];
+          var s2 = pcm[pos + k + tau];
+          num += s1 * s2;
+          denA += s1 * s1;
+          denB += s2 * s2;
+        }
+        var corr = (denA > 1e-8 && denB > 1e-8) ? (num / Math.sqrt(denA * denB)) : 0;
+        if (corr > bestCorr) {
+          bestCorr = corr;
+          bestTau = tau;
+        }
+      }
+      if (bestTau > 0) f0s.push({ t: (pos + frameLen * 0.5) / sr, hz: sr / bestTau });
+    }
+    return f0s;
+  }
+
+  function analyzeLocalJs(opts) {
+    var o = opts || {};
+    var pcm = o.pcm16k || new Float32Array(0);
+    var sr = Number(o.sr) || 16000;
+    var lang = String(o.lang || o.language || 'en').trim().toLowerCase().slice(0, 2);
+    if (lang !== 'en' && lang !== 'fr' && lang !== 'zh') lang = 'en';
+    var archetype = String(o.targetArchetype || o.target_archetype || 'coach').trim().toLowerCase();
+    if (!ARCHETYPES_WPM[archetype]) archetype = 'coach';
+    var transcript = String(o.transcript || '').trim();
+    var segments = Array.isArray(o.segments) ? o.segments : [];
+
+    var totalSec = pcm.length ? (pcm.length / sr) : 0;
+    var hop = Math.max(1, Math.round(sr * 0.02));
+    var nFrames = Math.floor(pcm.length / hop);
+    var rmsArr = [];
+    for (var i = 0; i < nFrames; i++) {
+      var s0 = i * hop;
+      var sq = 0;
+      for (var j = 0; j < hop; j++) {
+        var v = pcm[s0 + j];
+        sq += v * v;
+      }
+      rmsArr.push(Math.sqrt(sq / hop));
+    }
+    var sortedRms = rmsArr.slice().sort(function (a, b) { return a - b; });
+    var noiseFloor = sortedRms.length ? sortedRms[Math.floor(sortedRms.length * 0.15)] : 0;
+    var silThresh = Math.min(0.035, Math.max(0.01, noiseFloor * 2.2));
+
+    var firstAct = -1;
+    var lastAct = -1;
+    for (var fi = 0; fi < rmsArr.length; fi++) {
+      if (rmsArr[fi] >= silThresh) {
+        if (firstAct < 0) firstAct = fi;
+        lastAct = fi;
+      }
+    }
+    var hopSec = hop / sr;
+    var pauses = [];
+    var phrases = [];
+    if (firstAct >= 0) {
+      var curStart = firstAct;
+      var inSil = false;
+      var silStart = firstAct;
+      for (var idx = firstAct; idx <= lastAct; idx++) {
+        if (rmsArr[idx] < silThresh && !inSil) {
+          inSil = true;
+          silStart = idx;
+        } else if (rmsArr[idx] >= silThresh && inSil) {
+          inSil = false;
+          if ((idx - silStart) * hopSec >= 0.30) {
+            pauses.push([silStart * hopSec, idx * hopSec]);
+            if (silStart > curStart) phrases.push([curStart * hopSec, silStart * hopSec]);
+            curStart = idx;
+          }
+        }
+      }
+      if (lastAct >= curStart) phrases.push([curStart * hopSec, (lastAct + 1) * hopSec]);
+    } else if (totalSec > 0) {
+      phrases.push([0, totalSec]);
+    }
+
+    var longPauseSec = 0;
+    for (var pi = 0; pi < pauses.length; pi++) {
+      var pd = pauses[pi][1] - pauses[pi][0];
+      if (pd >= 0.35) longPauseSec += pd;
+    }
+    var activeSpeechSec = Math.max(0.5, totalSec - longPauseSec);
+
+    var fInfo = findFillers(transcript, lang);
+    var fillerCount = fInfo.total;
+    var hesPauses = Math.min(pauses.length, fillerCount);
+    var cleanPauses = Math.max(0, pauses.length - hesPauses);
+    var pfRatio = Number((cleanPauses / Math.max(1, fillerCount)).toFixed(2));
+    var pfStatus = (fillerCount <= 2 && (cleanPauses >= hesPauses || pauses.length === 0)) ? 'good' : 'warn';
+    var pfNote = fillerCount === 0 && cleanPauses > 0
+      ? ('Rất sạch: 0 từ đệm, ' + cleanPauses + ' nhịp nghỉ có chủ đích.')
+      : (fillerCount > 2
+        ? ('Cần thay ' + fillerCount + ' từ đệm bằng im lặng 0.5s.')
+        : (fillerCount + ' từ đệm, ' + cleanPauses + ' nhịp nghỉ sạch.'));
+
+    var units = countUnits(transcript, lang);
+    var rateUnit = lang === 'zh' ? 'CPM' : 'WPM';
+    var rateVal = units > 0 ? Math.round(units / (activeSpeechSec / 60)) : 0;
+    var bounds = (lang === 'zh' ? ARCHETYPES_CPM : ARCHETYPES_WPM)[archetype];
+    var inRange = rateVal > 0 ? (rateVal >= bounds[0] && rateVal <= bounds[1]) : true;
+    var rateStatus = inRange ? 'good' : 'warn';
+    var rateNote = rateVal === 0
+      ? 'Chưa có transcript để tính tốc độ.'
+      : (inRange
+        ? (rateVal + ' ' + rateUnit + ', khớp vai ' + archetype + ' (' + bounds[0] + '–' + bounds[1] + ').')
+        : (rateVal + ' ' + rateUnit + ' (' + (rateVal < bounds[0] ? 'hơi chậm' : 'hơi nhanh') + ' so với vai ' + archetype + ': ' + bounds[0] + '–' + bounds[1] + ').'));
+
+    var pitchTrack = totalSec > 0.1 ? estimatePitchSimple(pcm, sr, 0, Math.min(totalSec, 90)) : [];
+    var medianHz = 0;
+    var stdSemitones = 0;
+    if (pitchTrack.length >= 5) {
+      var hzs = pitchTrack.map(function (p) { return p.hz; }).sort(function (a, b) { return a - b; });
+      medianHz = hzs[Math.floor(hzs.length / 2)];
+      var varSum = 0;
+      for (var hi = 0; hi < hzs.length; hi++) {
+        var stVal = 12 * Math.log(hzs[hi] / medianHz) / Math.LN2;
+        varSum += stVal * stVal;
+      }
+      stdSemitones = Number(Math.sqrt(varSum / hzs.length).toFixed(2));
+    }
+    var monotone = pitchTrack.length >= 10 && stdSemitones < 1.8;
+
+    var upspeakCount = 0;
+    var authCount = 0;
+    var endingsChecked = 0;
+    var ends = [];
+    for (var si = 0; si < segments.length; si++) {
+      var sg = segments[si];
+      var sTxt = String((sg && sg.text) || '').trim();
+      if (sg && (Number(sg.end) - Number(sg.start)) >= 0.8 && !/[?？]$/.test(sTxt)) {
+        ends.push(Number(sg.end));
+      }
+    }
+    if (!ends.length && phrases.length) {
+      var isQ = /[?？]$/.test(transcript);
+      for (var phi = 0; phi < phrases.length; phi++) {
+        if ((phrases[phi][1] - phrases[phi][0]) >= 0.7 && !(phi === phrases.length - 1 && isQ)) {
+          ends.push(phrases[phi][1]);
+        }
+      }
+    }
+    if (medianHz > 0 && pitchTrack.length) {
+      for (var ei = 0; ei < ends.length; ei++) {
+        var te = ends[ei];
+        var winPts = pitchTrack.filter(function (p) { return p.t >= te - 0.30 && p.t <= te; });
+        if (winPts.length >= 3) {
+          endingsChecked++;
+          var firstHz = winPts[0].hz;
+          var lastHz = winPts[winPts.length - 1].hz;
+          var dt = Math.max(0.08, winPts[winPts.length - 1].t - winPts[0].t);
+          var slope = (12 * Math.log(lastHz / firstHz) / Math.LN2) / dt;
+          if (slope > 2.5) upspeakCount++;
+          else if (slope <= 0.5) authCount++;
+        }
+      }
+    }
+    var pitchStatus = (!monotone && upspeakCount === 0) ? 'good' : 'warn';
+    var pitchNote = monotone
+      ? ('Giọng hơi đều (' + stdSemitones + ' bán âm — nên mở rộng lên >= 2.0).')
+      : (upspeakCount > 0
+        ? ('Phát hiện ' + upspeakCount + ' câu bị hất giọng lên cuối câu (Upspeaking).')
+        : ('Dải giọng tốt (' + stdSemitones + ' bán âm), chốt hạ giọng ổn.'));
+
+    var checkPhrases = phrases.filter(function (p) { return (p[1] - p[0]) >= 1.0; });
+    if (!checkPhrases.length && totalSec >= 0.5 && firstAct >= 0) {
+      checkPhrases = [[firstAct * hopSec, (lastAct + 1) * hopSec]];
+    }
+    var decays = [];
+    var dropCount = 0;
+    for (var ci = 0; ci < checkPhrases.length; ci++) {
+      var a0 = Math.max(0, Math.floor(checkPhrases[ci][0] * sr));
+      var a1 = Math.min(pcm.length, Math.floor(checkPhrases[ci][1] * sr));
+      var nSeg = a1 - a0;
+      if (nSeg < 40) continue;
+      var qLen = Math.max(10, Math.floor(nSeg / 4));
+      var hSum = 0;
+      var tSum = 0;
+      for (var q1 = 0; q1 < qLen; q1++) {
+        var vh = pcm[a0 + q1];
+        var vt = pcm[a1 - qLen + q1];
+        hSum += vh * vh;
+        tSum += vt * vt;
+      }
+      var rH = Math.sqrt(hSum / qLen);
+      var rT = Math.sqrt(tSum / qLen);
+      var db = 20 * Math.log((rT + 1e-7) / (rH + 1e-7)) / Math.LN10;
+      decays.push(db);
+      if (db < -4.5) dropCount++;
+    }
+    var avgDecayDb = decays.length
+      ? Number((decays.reduce(function (a, b) { return a + b; }, 0) / decays.length).toFixed(2))
+      : 0;
+    var volStatus = (dropCount === 0 && avgDecayDb >= -4.5) ? 'good' : 'warn';
+    var volNote = dropCount > 0
+      ? ('Bị hụt hơi cuối ' + dropCount + ' câu (giảm trung bình ' + avgDecayDb + ' dB).')
+      : ('Giữ hơi ổn định đến cuối câu (' + (avgDecayDb >= 0 ? '+' : '') + avgDecayDb.toFixed(1) + ' dB).');
+
+    var sPf = Math.max(25, 100 - fillerCount * 12 - Math.max(0, hesPauses - cleanPauses) * 8);
+    var sRate = inRange ? 92 : Math.max(45, 92 - Math.round(Math.abs(rateVal - (bounds[0] + bounds[1]) / 2) * 0.6));
+    var sPitch = 92 - (monotone ? 18 : 0) - Math.min(30, upspeakCount * 15);
+    var sVol = Math.max(40, 95 - dropCount * 16 - (avgDecayDb < -4.5 ? 10 : 0));
+    var overall = Math.max(0, Math.min(100, Math.round(sPf * 0.28 + sRate * 0.24 + sPitch * 0.26 + sVol * 0.22)));
+
+    var tips = [];
+    if (pfStatus === 'warn') tips.push(pfNote);
+    if (pitchStatus === 'warn') tips.push(pitchNote);
+    if (volStatus === 'warn') tips.push(volNote);
+    if (rateStatus === 'warn' && tips.length < 3) tips.push(rateNote);
+    if (!tips.length) tips.push('Phong thái giọng chắc, nhịp thở và ngắt nghỉ đều đạt chuẩn.');
+
+    return {
+      ok: true,
+      engine: 'browser-js-dsp',
+      overall_delivery_score: overall,
+      target_archetype: archetype,
+      pause_filler: {
+        filler_count: fillerCount,
+        fillers_found: fInfo.found,
+        clean_pauses: cleanPauses,
+        hesitation_pauses: hesPauses,
+        pause_filler_ratio: pfRatio,
+        status: pfStatus,
+        note_vi: pfNote
+      },
+      rate: {
+        value: rateVal,
+        wpm: rateVal,
+        unit: rateUnit,
+        target_min: bounds[0],
+        target_max: bounds[1],
+        active_speech_sec: Number(activeSpeechSec.toFixed(2)),
+        total_sec: Number(totalSec.toFixed(2)),
+        pacing_variance_pct: 0,
+        flat_pacing: false,
+        status: rateStatus,
+        note_vi: rateNote
+      },
+      pitch: {
+        median_hz: Number(medianHz.toFixed(1)),
+        std_hz: 0,
+        std_semitones: stdSemitones,
+        monotone: monotone,
+        sentence_endings_checked: endingsChecked,
+        upspeaking_count: upspeakCount,
+        authority_count: authCount,
+        upspeaking_details: [],
+        status: pitchStatus,
+        note_vi: pitchNote
+      },
+      volume_decay: {
+        avg_decay_db: avgDecayDb,
+        breath_drop_count: dropCount,
+        phrases_checked: checkPhrases.length,
+        status: volStatus,
+        note_vi: volNote
+      },
+      tips_vi: tips.slice(0, 3)
+    };
+  }
+
+  var api = {
+    computeWaveformPeaks: computeWaveformPeaks,
+    analyzeLocalJs: analyzeLocalJs
+  };
+
+  if (typeof VM !== 'undefined') VM.deliveryAnalyzer = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();
+
   /* === ../ui/chunk-speak.js === */
 (function () {
   'use strict';
 
-  let activeStopPoll = null;
+  var activeStopPoll = null;
+  var LS_ARCHETYPE = 'VM_VG_ARCHETYPE';
+  var LS_KAIZEN = 'VM_VG_KAIZEN';
+  var LS_TAB = 'VM_VG_TAB';
+  var LS_FRAMEWORK = 'VM_VG_FRAMEWORK';
+  var LS_STORYBANK = 'VM_STORYBANK_V1';
+
+  var ARCHETYPES = [
+    { id: 'educator', label: '🎓 Educator', hint: 'Chậm rõ, ngắt nghỉ dạy học' },
+    { id: 'friend', label: '🤝 Friend', hint: 'Tự nhiên, nhịp linh hoạt' },
+    { id: 'coach', label: '🎯 Coach', hint: 'Chắc nịch, chốt hạ giọng' },
+    { id: 'motivator', label: '🔥 Motivator', hint: 'Năng lượng cao, mở dải giọng' }
+  ];
+
+  var KAIZEN_GOALS = [
+    { id: 'pause_filler', label: '🚫 Giảm từ đệm' },
+    { id: 'authority', label: '⬇️ Hạ giọng cuối câu' },
+    { id: 'volume_decay', label: '💨 Không hụt hơi' },
+    { id: 'rate', label: '⚡ Biến thiên tốc độ' },
+    { id: 'pitch', label: '🎵 Độ mở cao độ' }
+  ];
+
+  var STORY_TAGS = [
+    { id: 'cong_viec', label: '💼 Công việc' },
+    { id: 'kho_khan', label: '🧱 Khó khăn' },
+    { id: 'ky_thuat', label: '⚙️ Kỹ thuật' },
+    { id: 'doi_song', label: '🌿 Đời sống' }
+  ];
+
+  var LONG_TOPICS = [
+    { tag: 'cong_viec', text: 'Kể lại 1 lần bạn giải quyết một sự cố gấp ở công việc theo khung Hook → Struggle → Breakthrough → Application.' },
+    { tag: 'kho_khan', text: 'Chia sẻ một thất bại hoặc trở ngại lớn nhất gần đây và bài học bạn rút ra.' },
+    { tag: 'ky_thuat', text: 'Giải thích một quy trình hoặc công cụ bạn đang làm cho người mới hiểu trong 60–90 giây.' },
+    { tag: 'doi_song', text: 'Điều gì thay đổi thói quen sống hoặc học tập của bạn nhiều nhất trong năm nay?' }
+  ];
+
+  var sessionAudioMap = {};
+  var sessionAudioOrder = [];
+
+  function saveSessionAudio(id, url, peaks, durationSec) {
+    if (!id || !url) return;
+    sessionAudioMap[id] = { url: url, peaks: peaks || [], durationSec: durationSec || 0 };
+    sessionAudioOrder.push(id);
+    while (sessionAudioOrder.length > 15) {
+      var oldId = sessionAudioOrder.shift();
+      var old = sessionAudioMap[oldId];
+      if (old && old.url) {
+        try { URL.revokeObjectURL(old.url); } catch (_) {}
+      }
+      delete sessionAudioMap[oldId];
+    }
+  }
+
+  function lsGet(k, def) {
+    try { return localStorage.getItem(k) || def; } catch (_) { return def; }
+  }
+  function lsSet(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch (_) {}
+  }
 
   function resolveSpeakLang() {
     if (typeof VM !== 'undefined' && VM.state) {
@@ -7235,14 +7746,61 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     });
   }
 
+  function fmtSec(sec) {
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function tagLabel(id) {
+    var f = STORY_TAGS.find(function (t) { return t.id === id; });
+    return f ? f.label : '💼 Công việc';
+  }
+
+  function highlightFillers(transcript, delivery) {
+    var txt = String(transcript || '');
+    var found = delivery && delivery.pause_filler && Array.isArray(delivery.pause_filler.fillers_found)
+      ? delivery.pause_filler.fillers_found
+      : [];
+    if (!found.length || !txt) return esc(txt);
+    var html = esc(txt);
+    found.forEach(function (f) {
+      var w = String((f && f.word) || '').trim();
+      if (!w) return;
+      var safeW = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var rx = new RegExp('(' + safeW + ')', 'gi');
+      html = html.replace(rx, '<span class="filler-hit">$1</span>');
+    });
+    return html;
+  }
+
+  function drawWaveform(canvas, peaks, progressRatio) {
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width = canvas.clientWidth || 320;
+    var h = canvas.height = canvas.clientHeight || 68;
+    ctx.clearRect(0, 0, w, h);
+    var arr = Array.isArray(peaks) && peaks.length ? peaks : [0.2, 0.5, 0.35, 0.7, 0.4, 0.6, 0.3];
+    var barW = Math.max(2, (w / arr.length) - 1.5);
+    var prog = Math.max(0, Math.min(1, Number(progressRatio) || 0));
+    for (var i = 0; i < arr.length; i++) {
+      var bh = Math.max(4, arr[i] * (h - 12));
+      var x = i * (w / arr.length);
+      var y = (h - bh) / 2;
+      ctx.fillStyle = (i / arr.length <= prog) ? '#4ade80' : '#3b82f6';
+      ctx.fillRect(x, y, barW, bh);
+    }
+  }
+
   async function pickSynthesisChunks() {
-    const subj = resolveSpeakLang();
-    const cards = (VM.state && VM.state.cards) || [];
-    let weakNodes = [];
+    var subj = resolveSpeakLang();
+    var cards = (VM.state && VM.state.cards) || [];
+    var weakNodes = [];
     if (VM.storage && VM.storage.snapshot && VM.coreV1 && VM.coreV1.calculate) {
       try {
-        const snap = await VM.storage.snapshot();
-        const calc = VM.coreV1.calculate(snap, subj, Date.now());
+        var snap = await VM.storage.snapshot();
+        var calc = VM.coreV1.calculate(snap, subj, Date.now());
         if (calc && Array.isArray(calc.WEAK)) weakNodes = calc.WEAK;
       } catch (_) {}
     }
@@ -7264,8 +7822,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return VM.workerPost(path, body);
     }
     if (typeof fetch !== 'function') throw new Error('no_fetch');
-    const url = 'http' + ':' + '//127.0.0.1:17890' + path;
-    const resp = await fetch(url, body ? {
+    var url = 'http' + ':' + '//127.0.0.1:17890' + path;
+    var resp = await fetch(url, body ? {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -7275,84 +7833,258 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
   async function openChunkSpeak() {
     if (activeStopPoll) { try { activeStopPoll(); } catch (_) {} activeStopPoll = null; }
-    let chunks = await pickSynthesisChunks();
-    const subj = (typeof VM !== 'undefined' && VM.state && (VM.state.activeLang || (VM.state.lang && VM.state.lang !== 'all' ? VM.state.lang : ''))) ||
+    var chunks = await pickSynthesisChunks();
+    var subj = (typeof VM !== 'undefined' && VM.state && (VM.state.activeLang || (VM.state.lang && VM.state.lang !== 'all' ? VM.state.lang : ''))) ||
       (chunks[0] && chunks[0].subject) || 'fr';
-    const app = document.getElementById('mainView') || document.getElementById('app');
+    var app = document.getElementById('mainView') || document.getElementById('app');
     if (!app) return;
-    const ctrls = document.getElementById('controlsView');
+    var ctrls = document.getElementById('controlsView');
     if (ctrls) ctrls.style.display = 'none';
     if (typeof VM !== 'undefined' && VM.state) VM.state.view = 'chunk_speak';
 
-    const scenarioVi = chunks.length
-      ? 'Hãy tưởng tượng bạn đang trò chuyện với bạn bè / đồng nghiệp và tự nhiên lồng ghép ít nhất 2–3 chunk bên dưới thành 1–2 câu nói thật.'
-      : 'Chưa có chunk yếu — hãy nói tự do 1–2 câu về kế hoạch hôm nay của bạn.';
+    var activeTab = lsGet(LS_TAB, 'chunk');
+    var archetype = lsGet(LS_ARCHETYPE, 'coach');
+    var kaizenFocus = lsGet(LS_KAIZEN, 'pause_filler');
+    var framework = lsGet(LS_FRAMEWORK, 'story_hsba');
+    var customTopic = LONG_TOPICS[0].text;
+    var workerOnline = false;
 
-    let recActive = false;
-    let recStartAt = 0;
-    let lastAudioUrl = '';
-    let inboxItems = [];
-    let inboxCounts = { pending: 0, grading: 0, done: 0, error: 0, unread: 0 };
-    let pollTimer = null;
-    let lastStatus = '';
+    var recActive = false;
+    var recStartAt = 0;
+    var recTimerId = null;
+    var autoStopFired = false;
+    var lastAudioUrl = '';
+    var inboxItems = [];
+    var offlineItems = [];
+    var inboxCounts = { pending: 0, grading: 0, done: 0, error: 0, unread: 0 };
+    var pollTimer = null;
+    var lastStatus = '';
+    var reviewModes = {}; // itemId -> 'full' | 'blind' | 'raw'
+    var savePickerFor = '';
+    var storybankOpen = false;
+    var storybankTag = '';
+    var storybankItems = [];
+
+    function getLocalStorybank() {
+      try { return JSON.parse(lsGet(LS_STORYBANK, '[]')) || []; } catch (_) { return []; }
+    }
+    function setLocalStorybank(arr) {
+      lsSet(LS_STORYBANK, JSON.stringify((arr || []).slice(0, 100)));
+    }
+
+    async function loadStorybank() {
+      if (workerOnline) {
+        try {
+          var q = storybankTag ? ('?tag=' + encodeURIComponent(storybankTag)) : '';
+          var res = await workerJson('/storybank/list' + q);
+          if (res && res.ok && Array.isArray(res.items)) {
+            storybankItems = res.items;
+            return;
+          }
+        } catch (_) {}
+      }
+      var all = getLocalStorybank();
+      storybankItems = storybankTag ? all.filter(function (x) { return x && x.tag === storybankTag; }) : all;
+    }
+
+    async function pingWorker() {
+      try {
+        var res = await workerJson('/health');
+        workerOnline = Boolean(res && res.ok);
+      } catch (_) {
+        workerOnline = false;
+      }
+    }
 
     async function refreshInbox() {
-      try {
-        const res = await workerJson('/speak-queue/list');
-        if (res && res.ok) {
-          inboxItems = Array.isArray(res.items) ? res.items : [];
-          inboxCounts = res.counts || inboxCounts;
-          render(lastStatus);
+      await pingWorker();
+      if (workerOnline) {
+        try {
+          var res = await workerJson('/speak-queue/list');
+          if (res && res.ok) {
+            inboxItems = Array.isArray(res.items) ? res.items : [];
+            inboxCounts = res.counts || inboxCounts;
+          }
+        } catch (_) {}
+      }
+      if (storybankOpen) await loadStorybank();
+      if (!recActive) render(lastStatus);
+      else updateWorkerBadgeDom();
+    }
+
+    function updateWorkerBadgeDom() {
+      var b = document.getElementById('csWorkerBadge');
+      if (!b) return;
+      b.className = 'cs-worker-badge ' + (workerOnline ? 'online' : 'offline');
+      b.textContent = workerOnline ? '🟢 Worker Online' : '🔴 Offline';
+    }
+
+    function stopRecTimer() {
+      if (recTimerId) { clearInterval(recTimerId); recTimerId = null; }
+    }
+
+    function startRecTimer() {
+      stopRecTimer();
+      autoStopFired = false;
+      recTimerId = setInterval(function () {
+        if (!recActive) { stopRecTimer(); return; }
+        var sec = Math.max(0, (Date.now() - recStartAt) / 1000);
+        var wrap = document.getElementById('csRecTimerWrap');
+        var lbl = document.getElementById('csRecTimer');
+        var msg = document.getElementById('csRecHint');
+        var fill = document.getElementById('csRecBarFill');
+        if (lbl) lbl.textContent = fmtSec(sec) + ' / 01:30';
+        if (fill) fill.style.width = Math.min(100, (sec / 90) * 100).toFixed(1) + '%';
+        if (wrap) {
+          if (sec >= 60) wrap.classList.add('hit-60');
+          else wrap.classList.remove('hit-60');
         }
-      } catch (_) {}
+        if (msg) {
+          if (sec >= 60) msg.textContent = '🟢 Đạt mốc 60s! Chuẩn bị chốt hạ (tự dừng 90s)';
+          else msg.textContent = activeTab === 'long_form' ? 'Mục tiêu 60–90s • Nói tự nhiên' : 'Ngập ngừng thoải mái • Bấm Dừng khi xong';
+        }
+        if (sec >= 90 && !autoStopFired) {
+          autoStopFired = true;
+          handleMicToggle();
+        }
+      }, 250);
     }
 
     function stopPolling() {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      stopRecTimer();
       if (activeStopPoll === stopPolling) activeStopPoll = null;
     }
     activeStopPoll = stopPolling;
 
-    function renderInboxHtml() {
-      const activeCount = (inboxCounts.pending || 0) + (inboxCounts.grading || 0);
-      const unread = inboxCounts.unread || 0;
-      const badge = activeCount
-        ? ' <span class="cs-badge" style="background:#f59e0b;color:#111;">⏳ ' + activeCount + '</span>'
-        : (unread ? ' <span class="cs-badge" style="background:#22c55e;color:#111;">Mới ' + unread + '</span>' : '');
-      if (!inboxItems.length) {
-        return '<div class="cs-inbox" style="margin-top:16px;padding:12px;border:1px solid #27272f;border-radius:12px;">' +
-          '<div style="font-weight:700;margin-bottom:4px;">📬 Hộp thư Nói (Codex)' + badge + '</div>' +
-          '<div style="font-size:12px;color:var(--muted);">Nói xong bấm Dừng — bài sẽ đẩy vào đây chấm ngầm, bạn không cần chờ.</div>' +
+    function buildKaizenSpotlight(it) {
+      var d = it.delivery;
+      var c = it.coach || {};
+      var kz = it.kaizen_focus || kaizenFocus;
+      var tip = c.kaizen_tip_vi ? (' — ' + c.kaizen_tip_vi) : '';
+      if (!d) return c.kaizen_tip_vi ? ('<div class="cs-kaizen-spotlight">🎯 <b>Kaizen tuần:</b> ' + esc(c.kaizen_tip_vi) + '</div>') : '';
+      var map = {
+        pause_filler: '🚫 Giảm từ đệm: ' + (d.pause_filler ? d.pause_filler.note_vi : ''),
+        authority: '⬇️ Chốt hạ giọng cuối câu: ' + (d.pitch ? d.pitch.note_vi : ''),
+        volume_decay: '💨 Giữ hơi cuối câu: ' + (d.volume_decay ? d.volume_decay.note_vi : ''),
+        rate: '⚡ Tốc độ & nhịp: ' + (d.rate ? d.rate.note_vi : ''),
+        pitch: '🎵 Độ mở cao độ: ' + (d.pitch ? d.pitch.note_vi : '')
+      };
+      return '<div class="cs-kaizen-spotlight">🎯 <b>Kaizen tuần:</b> ' + esc((map[kz] || '') + tip) + '</div>';
+    }
+
+    function renderDeliveryGrid(d, kz) {
+      if (!d) return '';
+      var pf = d.pause_filler || {};
+      var rt = d.rate || {};
+      var pt = d.pitch || {};
+      var vd = d.volume_decay || {};
+      return '<div class="deliv-grid">' +
+        '<div class="deliv-card ' + esc(pf.status || '') + (kz === 'pause_filler' ? ' is-kaizen' : '') + '">' +
+          '<div class="deliv-k">⏸️ Ngắt nghỉ / Từ đệm</div>' +
+          '<div class="deliv-v">' + esc(pf.clean_pauses || 0) + ' nghỉ / ' + esc(pf.filler_count || 0) + ' đệm</div>' +
+          '<div class="deliv-note">' + esc(pf.note_vi || '') + '</div>' +
+        '</div>' +
+        '<div class="deliv-card ' + esc(rt.status || '') + (kz === 'rate' ? ' is-kaizen' : '') + '">' +
+          '<div class="deliv-k">⚡ Tốc độ (' + esc(rt.unit || 'WPM') + ')</div>' +
+          '<div class="deliv-v">' + esc(rt.value || 0) + ' ' + esc(rt.unit || 'WPM') + '</div>' +
+          '<div class="deliv-note">' + esc(rt.note_vi || '') + '</div>' +
+        '</div>' +
+        '<div class="deliv-card ' + esc(pt.status || '') + ((kz === 'pitch' || kz === 'authority') ? ' is-kaizen' : '') + '">' +
+          '<div class="deliv-k">🎵 Cao độ & Chốt câu</div>' +
+          '<div class="deliv-v">' + esc(pt.std_semitones || 0) + ' st • ' + (pt.upspeaking_count ? ('⚠️ ' + pt.upspeaking_count + ' hất lên') : '✅ Chắc') + '</div>' +
+          '<div class="deliv-note">' + esc(pt.note_vi || '') + '</div>' +
+        '</div>' +
+        '<div class="deliv-card ' + esc(vd.status || '') + (kz === 'volume_decay' ? ' is-kaizen' : '') + '">' +
+          '<div class="deliv-k">💨 Giữ hơi cuối câu</div>' +
+          '<div class="deliv-v">' + (Number(vd.avg_decay_db || 0) >= 0 ? '+' : '') + esc(vd.avg_decay_db || 0) + ' dB</div>' +
+          '<div class="deliv-note">' + esc(vd.note_vi || '') + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderStructureHtml(sc) {
+      if (!sc || !Array.isArray(sc.steps) || !sc.steps.length) return '';
+      var steps = sc.steps.map(function (st) {
+        return '<div class="struct-step ' + (st.hit ? 'hit' : 'miss') + '" title="' + esc(st.note_vi || '') + '">' +
+          (st.hit ? '✅ ' : '❌ ') + esc(st.name) + (st.note_vi ? (' — ' + esc(st.note_vi)) : '') +
+        '</div>';
+      }).join('');
+      return '<div class="cs-sec"><b>🧱 Cấu trúc (' + esc(sc.score || 0) + '/100):</b><div class="struct-steps">' + steps + '</div>' +
+        (sc.missing_vi ? '<div style="font-size:12px;color:#fde68a;">💡 ' + esc(sc.missing_vi) + '</div>' : '') + '</div>';
+    }
+
+    function renderClutterHtml(transcript, cc, delivery) {
+      var trimmed = (cc && cc.trimmed_text) ? cc.trimmed_text : '';
+      var pct = cc && cc.saved_pct ? cc.saved_pct : 0;
+      return '<div class="clutter-diff">' +
+        '<div class="clutter-col"><div class="coach-lbl">🗣️ Bản gốc (tô đỏ từ đệm)</div>' + highlightFillers(transcript, delivery) + '</div>' +
+        '<div class="clutter-col"><div class="coach-lbl">✂️ Clutter Cut' + (pct ? (' (-' + pct + '%)') : '') + '</div>' +
+          (trimmed ? esc(trimmed) : '<span style="color:var(--muted);">Chưa có bản rút gọn AI (cần Worker Online).</span>') +
+          (cc && cc.note_vi ? ('<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">' + esc(cc.note_vi) + '</div>') : '') +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderInboxItem(it) {
+      if (it.status === 'pending' || it.status === 'grading') {
+        return '<div class="cs-result" style="margin-top:8px;opacity:0.85;">' +
+          '<div>⏳ <b>Đang gửi Codex chấm...</b> <small>(' + esc((it.chunks || []).join(', ') || (it.mode === 'long_form' ? 'Nói dài 60–90s' : '')) + ')</small></div>' +
+          (it.transcript ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">"' + esc(it.transcript) + '"</div>' : '') +
         '</div>';
       }
-      const rows = inboxItems.slice(0, 12).map(function (it) {
-        if (it.status === 'pending' || it.status === 'grading') {
-          return '<div class="cs-result" style="margin-top:8px;opacity:0.85;">' +
-            '<div>⏳ <b>Đang gửi Codex chấm...</b> <small>(' + esc((it.chunks || []).join(', ')) + ')</small></div>' +
-            (it.transcript ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">"' + esc(it.transcript) + '"</div>' : '') +
-          '</div>';
-        }
-        if (it.status === 'error') {
-          return '<div class="cs-result" style="margin-top:8px;border-color:#7f1d1d;">' +
-            '<div style="color:#fca5a5;">⚠️ Lỗi chấm: ' + esc(it.error || 'unknown') + '</div>' +
-            '<button type="button" class="btn-ghost cs-ack-btn" data-sq-del="' + esc(it.id) + '" style="margin-top:6px;">🗑 Xóa</button>' +
-          '</div>';
-        }
-        const c = it.coach || {};
-        const fixKindLabel = {
+      if (it.status === 'error') {
+        return '<div class="cs-result" style="margin-top:8px;border-color:#7f1d1d;">' +
+          '<div style="color:#fca5a5;">⚠️ Lỗi chấm: ' + esc(it.error || 'unknown') + '</div>' +
+          '<button type="button" class="btn-ghost cs-ack-btn" data-sq-del="' + esc(it.id) + '" style="margin-top:6px;">🗑 Xóa</button>' +
+        '</div>';
+      }
+
+      var c = it.coach || {};
+      var d = it.delivery || null;
+      var rMode = reviewModes[it.id] || 'full';
+      var sessAud = sessionAudioMap[it.id] || null;
+      var mainScore = c.score !== undefined ? c.score : (d ? d.overall_delivery_score : 0);
+      var engBadge = it.stt_engine === 'groq-whisper'
+        ? ' <span class="cs-badge" style="background:#1e293b;color:#a78bfa;">☁️ Groq</span>'
+        : (it.stt_engine === 'local-whisper'
+          ? ' <span class="cs-badge" style="background:#1e293b;color:#38bdf8;">⚡ RX 6800</span>'
+          : '');
+      var delivBadge = d ? (' <span class="cs-badge" style="background:#064e3b;color:#6ee7b7;">🎙️ Delivery ' + esc(d.overall_delivery_score) + '</span>') : '';
+
+      var modeBar = '<div class="review-mode-bar">' +
+        '<button type="button" class="review-mode-btn ' + (rMode === 'full' ? 'active' : '') + '" data-rmode="full" data-rid="' + esc(it.id) + '">📊 Đầy đủ</button>' +
+        '<button type="button" class="review-mode-btn ' + (rMode === 'blind' ? 'active' : '') + '" data-rmode="blind" data-rid="' + esc(it.id) + '">👁️‍🗨️ Nghe mù</button>' +
+        '<button type="button" class="review-mode-btn ' + (rMode === 'raw' ? 'active' : '') + '" data-rmode="raw" data-rid="' + esc(it.id) + '">📄 Soi chữ thô</button>' +
+      '</div>';
+
+      var bodyHtml = '';
+      if (rMode === 'blind') {
+        bodyHtml = '<div class="blind-box">' +
+          '<div style="font-weight:800;color:#93c5fd;margin-bottom:4px;">👁️‍🗨️ Nghe mù (Self-Review — Tắt chữ để soi tốc độ & ngắt nghỉ)</div>' +
+          (sessAud
+            ? ('<canvas class="blind-wave-canvas" data-wave-id="' + esc(it.id) + '"></canvas>' +
+               '<audio controls src="' + esc(sessAud.url) + '" data-blind-audio="' + esc(it.id) + '" style="width:100%;max-width:420px;margin-top:4px;"></audio>')
+            : '<div style="font-size:12px;color:var(--muted);padding:10px;">Audio chỉ giữ tạm trong RAM phiên hiện tại (dùng Nghe mù ngay sau khi ghi âm).</div>') +
+        '</div>';
+      } else if (rMode === 'raw') {
+        bodyHtml = renderClutterHtml(c.user_transcript || it.transcript, c.clutter_cut, d) +
+          renderStructureHtml(c.structure_check);
+      } else {
+        var fixKindLabel = {
           borrowed: '🔄 Từ mượn / sai ngữ cảnh',
           stt_or_stumble: '🗣️ Vấp / máy nghe nhầm',
           grammar: '📐 Ngữ pháp',
           wording: '✂️ Diễn đạt tự nhiên'
         };
-        const heardLine = (c.user_transcript || it.transcript)
-          ? '<div class="coach-heard" style="margin:6px 0;"><div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">"' + esc(c.user_transcript || it.transcript) + '"</div>' +
+        var heardLine = (c.user_transcript || it.transcript)
+          ? '<div class="coach-heard" style="margin:6px 0;"><div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">' + highlightFillers(c.user_transcript || it.transcript, d) + '</div>' +
             (c.intended_vi ? '<div class="coach-intent">💬 Ý bạn muốn nói: ' + esc(c.intended_vi) + '</div>' : '') + '</div>'
           : '';
-        const fixesHtml = (Array.isArray(c.fixes) && c.fixes.length)
+        var fixesHtml = (Array.isArray(c.fixes) && c.fixes.length)
           ? '<div class="coach-fixes">' + c.fixes.map(function (fx) {
-              const kind = fx && fx.kind ? String(fx.kind) : 'wording';
-              const diff = (fx.said || fx.fix)
+              var kind = fx && fx.kind ? String(fx.kind) : 'wording';
+              var diff = (fx.said || fx.fix)
                 ? '<div class="coach-fix-diff">' + (fx.said ? '<span class="ans-wrong">' + esc(fx.said) + '</span>' : '') +
                   (fx.said && fx.fix ? ' → ' : '') +
                   (fx.fix ? '<span class="ans-right">' + esc(fx.fix) + '</span>' : '') + '</div>'
@@ -7365,34 +8097,99 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             }).join('') + '</div>'
           : ((c.errors_vi && c.errors_vi.length)
             ? '<ul style="margin:4px 0 4px 18px;">' + c.errors_vi.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>'
-            : '<div>Không có lỗi đáng kể.</div>');
-        const engBadge = it.stt_engine === 'groq-whisper'
-          ? ' <span class="cs-badge" style="background:#1e293b;color:#a78bfa;">☁️ Groq</span>'
-          : (it.stt_engine === 'local-whisper'
-            ? ' <span class="cs-badge" style="background:#1e293b;color:#38bdf8;">⚡ RX 6800</span>'
-            : (it.stt_engine === 'azure'
-              ? ' <span class="cs-badge" style="background:#1e293b;color:#60a5fa;">🔷 Azure</span>'
-              : ''));
-        return '<div class="cs-result" style="margin-top:8px;' + (it.acked ? 'opacity:0.7;' : 'border-color:#22c55e;') + '">' +
-          '<div class="cs-score">Điểm: <b>' + esc(c.score) + '/100</b> • ' + (c.target_used ? '✅ Đạt chunk' : '⚠️ Thiếu chunk') + engBadge + '</div>' +
-          heardLine +
-          '<div class="cs-sec"><b>1. Nhận xét:</b> ' + esc(c.naturalness_vi || '') + '</div>' +
-          '<div class="cs-sec"><b>2. Chỗ cần sửa:</b> ' + fixesHtml + '</div>' +
-          '<div class="cs-sec cs-native"><b>3. Câu gợi ý tự nhiên:</b> <span class="cs-native-txt">' + esc(c.native_upgrade || '') + '</span>' +
-            (c.native_reading ? '<div class="cs-pinyin">' + esc(c.native_reading) + '</div>' : '') +
-            (c.native_vi ? '<div class="coach-native-vi">→ ' + esc(c.native_vi) + '</div>' : '') +
-          '</div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
-            '<button type="button" class="btn-ghost cs-play-btn" data-sq-play="' + esc(it.id) + '">🔊 Nghe mẫu</button>' +
-            '<button type="button" class="btn-ghost cs-save-btn" data-sq-save="' + esc(it.id) + '">+ Lưu thành thẻ FSRS</button>' +
-            (!it.acked ? '<button type="button" class="btn-ghost cs-ack-btn" data-sq-ack="' + esc(it.id) + '">✓ Đã xem</button>' : '') +
-          '</div>' +
+            : '');
+
+        bodyHtml = buildKaizenSpotlight(it) +
+          renderDeliveryGrid(d, it.kaizen_focus || kaizenFocus) +
+          renderStructureHtml(c.structure_check) +
+          (c.clutter_cut && c.clutter_cut.trimmed_text ? renderClutterHtml(c.user_transcript || it.transcript, c.clutter_cut, d) : heardLine) +
+          (c.naturalness_vi ? '<div class="cs-sec"><b>1. Nhận xét:</b> ' + esc(c.naturalness_vi) + '</div>' : '') +
+          (fixesHtml ? '<div class="cs-sec"><b>2. Chỗ cần sửa:</b> ' + fixesHtml + '</div>' : '') +
+          (c.native_upgrade
+            ? '<div class="cs-sec cs-native"><b>3. Bản gợi ý tự nhiên:</b> <span class="cs-native-txt">' + esc(c.native_upgrade) + '</span>' +
+                (c.native_reading ? '<div class="cs-pinyin">' + esc(c.native_reading) + '</div>' : '') +
+                (c.native_vi ? '<div class="coach-native-vi">→ ' + esc(c.native_vi) + '</div>' : '') +
+              '</div>'
+            : '');
+      }
+
+      var savePicker = (savePickerFor === it.id)
+        ? '<div class="cs-chip-row" style="margin-top:8px;padding:8px;border-radius:8px;background:#09090b;border:1px solid #334155;">' +
+            '<span style="font-size:11.5px;color:#fde68a;width:100%;">Chọn tag lưu Storybank:</span>' +
+            STORY_TAGS.map(function (tg) {
+              return '<button type="button" class="cs-chip" data-sb-save-id="' + esc(it.id) + '" data-sb-tag="' + esc(tg.id) + '">' + esc(tg.label) + '</button>';
+            }).join('') +
+          '</div>'
+        : '';
+
+      return '<div class="cs-result" style="margin-top:8px;' + (it.acked ? 'opacity:0.78;' : 'border-color:#22c55e;') + '">' +
+        '<div class="cs-score">Điểm: <b>' + esc(mainScore) + '/100</b>' +
+          (it.mode !== 'long_form' && c.target_used !== undefined ? (' • ' + (c.target_used ? '✅ Đạt chunk' : '⚠️ Thiếu chunk')) : '') +
+          delivBadge + engBadge +
+        '</div>' +
+        modeBar +
+        bodyHtml +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+          (c.native_upgrade ? '<button type="button" class="btn-ghost cs-play-btn" data-sq-play="' + esc(it.id) + '">🔊 Nghe mẫu</button>' : '') +
+          '<button type="button" class="btn-ghost" data-sb-pick="' + esc(it.id) + '">⭐ Lưu Storybank</button>' +
+          (!it.offlineOnly && c.native_upgrade ? '<button type="button" class="btn-ghost cs-save-btn" data-sq-save="' + esc(it.id) + '">+ Lưu thẻ FSRS</button>' : '') +
+          (!it.acked && !it.offlineOnly ? '<button type="button" class="btn-ghost cs-ack-btn" data-sq-ack="' + esc(it.id) + '">✓ Đã xem</button>' : '') +
+        '</div>' +
+        savePicker +
+      '</div>';
+    }
+
+    function renderInboxHtml() {
+      var allItems = offlineItems.concat(inboxItems);
+      var activeCount = (inboxCounts.pending || 0) + (inboxCounts.grading || 0);
+      var unread = inboxCounts.unread || 0;
+      var badge = activeCount
+        ? ' <span class="cs-badge" style="background:#f59e0b;color:#111;">⏳ ' + activeCount + '</span>'
+        : (unread ? ' <span class="cs-badge" style="background:#22c55e;color:#111;">Mới ' + unread + '</span>' : '');
+      if (!allItems.length) {
+        return '<div class="cs-inbox" style="margin-top:14px;padding:12px;border:1px solid #27272f;border-radius:12px;">' +
+          '<div style="font-weight:700;margin-bottom:4px;">📬 Hộp thư Nói (Vinh Giang Coach)' + badge + '</div>' +
+          '<div style="font-size:12px;color:var(--muted);">Nói xong bấm Dừng — chấm ngay Delivery (0đ) và đẩy nội dung sang Codex chấm ngầm.</div>' +
         '</div>';
-      }).join('');
-      return '<div class="cs-inbox" style="margin-top:16px;padding:12px;border:1px solid #27272f;border-radius:12px;">' +
+      }
+      return '<div class="cs-inbox" style="margin-top:14px;padding:12px;border:1px solid #27272f;border-radius:12px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<b>📬 Hộp thư Nói (Codex)' + badge + '</b>' +
+          '<b>📬 Hộp thư Nói (Vinh Giang Coach)' + badge + '</b>' +
           '<button type="button" class="btn-ghost" id="csRefreshInbox" style="font-size:11px;padding:4px 8px;">↻ Làm mới</button>' +
+        '</div>' +
+        allItems.slice(0, 12).map(renderInboxItem).join('') +
+      '</div>';
+    }
+
+    function renderStorybankHtml() {
+      if (!storybankOpen) return '';
+      var rows = storybankItems.length
+        ? storybankItems.slice(0, 20).map(function (s) {
+            return '<div class="storybank-item">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                '<b>' + esc(s.title) + '</b>' +
+                '<span class="cs-badge">' + esc(tagLabel(s.tag)) + ' • ' + esc(s.score || 0) + '/100</span>' +
+              '</div>' +
+              (s.delivery_summary ? '<div style="font-size:11.5px;color:#6ee7b7;margin-top:3px;">' + esc(s.delivery_summary) + '</div>' : '') +
+              '<div style="font-size:12.5px;margin-top:5px;">' + esc(s.clutter_cut || s.native_upgrade || s.transcript) + '</div>' +
+              '<div style="display:flex;gap:6px;margin-top:6px;">' +
+                (s.native_upgrade ? '<button type="button" class="btn-ghost" data-sb-speak="' + esc(s.id) + '">🔊 Nghe mẫu</button>' : '') +
+                '<button type="button" class="btn-ghost" data-sb-del="' + esc(s.id) + '">🗑 Xóa</button>' +
+              '</div>' +
+            '</div>';
+          }).join('')
+        : '<div style="font-size:12px;color:var(--muted);margin-top:8px;">Chưa có bài nói nào được lưu vào Storybank.</div>';
+
+      return '<div class="storybank-panel">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<b>📚 Storybank (Kho câu chuyện & bài nói hay)</b>' +
+          '<button type="button" class="btn-ghost" id="csCloseSb">✕ Đóng</button>' +
+        '</div>' +
+        '<div class="cs-chip-row" style="margin-top:8px;">' +
+          '<button type="button" class="cs-chip ' + (!storybankTag ? 'active' : '') + '" data-sb-filter="">Tất cả</button>' +
+          STORY_TAGS.map(function (tg) {
+            return '<button type="button" class="cs-chip ' + (storybankTag === tg.id ? 'active' : '') + '" data-sb-filter="' + esc(tg.id) + '">' + esc(tg.label) + '</button>';
+          }).join('') +
         '</div>' +
         rows +
       '</div>';
@@ -7400,32 +8197,78 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     function render(statusMsg) {
       lastStatus = statusMsg || '';
-      const pills = chunks.map(function (c) {
+      var pills = chunks.map(function (c) {
         return '<div class="cs-pill"><b>' + esc(c.chunk) + '</b>' + (c.vi ? ' <span>(' + esc(c.vi) + ')</span>' : '') + '</div>';
       }).join('');
 
+      var scenarioHtml = activeTab === 'chunk'
+        ? ('<div class="cs-card">' +
+             '<div class="cs-label">Tình huống ghép chunk (' + esc(subj.toUpperCase()) + ')</div>' +
+             '<div class="cs-scenario">' + esc(chunks.length ? 'Lồng ghép tự nhiên ít nhất 2–3 chunk bên dưới thành câu nói thật.' : 'Chưa có chunk yếu — nói tự do 1–2 câu.') + '</div>' +
+             '<div class="cs-pills">' + pills + '</div>' +
+           '</div>')
+        : ('<div class="cs-card">' +
+             '<div class="cs-label">🎤 Bài nói dài 60–90s (' + esc(subj.toUpperCase()) + ')</div>' +
+             '<div class="cs-chip-row" style="margin-top:6px;">' +
+               LONG_TOPICS.map(function (tp, idx) {
+                 return '<button type="button" class="cs-chip" data-long-topic="' + idx + '">' + esc(tagLabel(tp.tag)) + '</button>';
+               }).join('') +
+             '</div>' +
+             '<input type="text" class="cs-topic-input" id="csLongTopicInput" value="' + esc(customTopic) + '" placeholder="Nhập đề bài hoặc chọn nhanh chủ đề ở trên...">' +
+             '<div class="cs-chip-row" style="margin-top:8px;">' +
+               '<button type="button" class="cs-chip ' + (framework === 'story_hsba' ? 'active' : '') + '" data-fw="story_hsba">🧱 Hook → Struggle → Breakthrough → App</button>' +
+               '<button type="button" class="cs-chip ' + (framework === 'halo_buffalo' ? 'active' : '') + '" data-fw="halo_buffalo">🎯 Halo → Buffalo</button>' +
+             '</div>' +
+           '</div>');
+
+      var timerHtml = recActive
+        ? ('<div class="cs-rec-timer-wrap" id="csRecTimerWrap">' +
+             '<div class="cs-rec-timer-head"><span id="csRecHint">' + (activeTab === 'long_form' ? 'Mục tiêu 60–90s • Nói tự nhiên' : 'Đang ghi âm...') + '</span><span id="csRecTimer">00:00 / 01:30</span></div>' +
+             '<div class="cs-rec-bar-bg"><div class="cs-rec-bar-fill" id="csRecBarFill"></div><div class="cs-rec-mark60" title="Mốc 60 giây"></div></div>' +
+           '</div>')
+        : '';
+
       app.innerHTML = [
         '<div class="study-wrap chunk-speak-wrap">',
-        '  <div class="cs-top">',
+        '  <div class="cs-top-bar">',
         '    <button type="button" class="btn-ghost" id="csBack">← Quay lại</button>',
-        '    <div class="cs-badge">Luồng 2 • Phản xạ Ghép Chunk</div>',
+        '    <div class="cs-top-right">',
+        '      <button type="button" class="btn-ghost" id="csToggleSb">📚 Storybank</button>',
+        '      <span class="cs-worker-badge ' + (workerOnline ? 'online' : 'offline') + '" id="csWorkerBadge">' + (workerOnline ? '🟢 Worker Online' : '🔴 Offline') + '</span>',
+        '    </div>',
         '  </div>',
-        '  <div class="cs-card">',
-        '    <div class="cs-label">Tình huống giao tiếp</div>',
-        '    <div class="cs-scenario">' + esc(scenarioVi) + '</div>',
-        '    <div class="cs-pills">' + pills + '</div>',
+        '  <div class="cs-tabs">',
+        '    <button type="button" class="cs-tab ' + (activeTab === 'chunk' ? 'active' : '') + '" data-tab="chunk">🧩 Phản xạ Ghép Chunk</button>',
+        '    <button type="button" class="cs-tab ' + (activeTab === 'long_form' ? 'active' : '') + '" data-tab="long_form">🎤 Nói dài 60–90s</button>',
         '  </div>',
+        '  <div class="cs-setup-box">',
+        '    <div class="cs-setup-row">',
+        '      <div class="cs-setup-lbl">Vai giọng (Target Archetype)</div>',
+        '      <div class="cs-chip-row">' + ARCHETYPES.map(function (a) {
+                 return '<button type="button" class="cs-chip ' + (archetype === a.id ? 'active' : '') + '" data-arch="' + a.id + '" title="' + esc(a.hint) + '">' + esc(a.label) + '</button>';
+               }).join('') + '</div>',
+        '    </div>',
+        '    <div class="cs-setup-row">',
+        '      <div class="cs-setup-lbl">Kaizen tuần này (Ghim 1 mục tiêu)</div>',
+        '      <div class="cs-chip-row">' + KAIZEN_GOALS.map(function (k) {
+                 return '<button type="button" class="cs-chip kaizen ' + (kaizenFocus === k.id ? 'active' : '') + '" data-kz="' + k.id + '">' + esc(k.label) + '</button>';
+               }).join('') + '</div>',
+        '    </div>',
+        '  </div>',
+        renderStorybankHtml(),
+        scenarioHtml,
         '  <div class="cs-controls">',
-        '    <button type="button" class="mic-btn mic-primary cs-mic" id="csMicToggle">' + (recActive ? '⏹ Dừng & Gửi ngầm (0ms chờ)' : '🎙️ Bấm để nói (tối đa 90s)') + '</button>',
+        '    <button type="button" class="mic-btn mic-primary cs-mic" id="csMicToggle">' + (recActive ? '⏹ Dừng & Chấm' : (activeTab === 'long_form' ? '🎙️ Bắt đầu nói (60–90s)' : '🎙️ Bấm để nói (tối đa 90s)')) + '</button>',
         (recActive ? '    <button type="button" class="btn-ghost cs-cancel" id="csMicCancel">↺ Hủy / Thu lại</button>' : ''),
         '  </div>',
+        timerHtml,
         (statusMsg ? '  <div class="cs-status" id="csStatus">' + esc(statusMsg) + '</div>' : '  <div class="cs-status" id="csStatus"></div>'),
-        (lastAudioUrl ? '  <div class="cs-playback"><button type="button" class="btn-ghost" id="csPlaySelf">▶ Nghe lại giọng mình vừa nói</button></div>' : ''),
+        (lastAudioUrl && !recActive ? '  <div class="cs-playback"><button type="button" class="btn-ghost" id="csPlaySelf">▶ Nghe lại giọng mình vừa nói</button></div>' : ''),
         renderInboxHtml(),
         '</div>'
       ].join('\n');
 
-      const backBtn = document.getElementById('csBack');
+      var backBtn = document.getElementById('csBack');
       if (backBtn) backBtn.onclick = function () {
         stopPolling();
         if (VM.audioPipeline && VM.audioPipeline.isRecording()) VM.audioPipeline.cancel();
@@ -7434,29 +8277,173 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         else if (VM.renderEntry) VM.renderEntry();
       };
 
-      const micBtn = document.getElementById('csMicToggle');
+      var sbToggle = document.getElementById('csToggleSb');
+      if (sbToggle) sbToggle.onclick = async function () {
+        storybankOpen = !storybankOpen;
+        if (storybankOpen) await loadStorybank();
+        render(lastStatus);
+      };
+      var sbClose = document.getElementById('csCloseSb');
+      if (sbClose) sbClose.onclick = function () { storybankOpen = false; render(lastStatus); };
+
+      app.querySelectorAll('[data-tab]').forEach(function (b) {
+        b.onclick = function () {
+          if (recActive) return;
+          activeTab = b.getAttribute('data-tab');
+          lsSet(LS_TAB, activeTab);
+          render('');
+        };
+      });
+      app.querySelectorAll('[data-arch]').forEach(function (b) {
+        b.onclick = function () {
+          archetype = b.getAttribute('data-arch');
+          lsSet(LS_ARCHETYPE, archetype);
+          render(lastStatus);
+        };
+      });
+      app.querySelectorAll('[data-kz]').forEach(function (b) {
+        b.onclick = function () {
+          kaizenFocus = b.getAttribute('data-kz');
+          lsSet(LS_KAIZEN, kaizenFocus);
+          render(lastStatus);
+        };
+      });
+      app.querySelectorAll('[data-fw]').forEach(function (b) {
+        b.onclick = function () {
+          framework = b.getAttribute('data-fw');
+          lsSet(LS_FRAMEWORK, framework);
+          render(lastStatus);
+        };
+      });
+      app.querySelectorAll('[data-long-topic]').forEach(function (b) {
+        b.onclick = function () {
+          var tp = LONG_TOPICS[Number(b.getAttribute('data-long-topic'))];
+          if (tp) { customTopic = tp.text; render(lastStatus); }
+        };
+      });
+      var topicIn = document.getElementById('csLongTopicInput');
+      if (topicIn) topicIn.oninput = function () { customTopic = topicIn.value; };
+
+      var micBtn = document.getElementById('csMicToggle');
       if (micBtn) micBtn.onclick = handleMicToggle;
 
-      const cancelBtn = document.getElementById('csMicCancel');
+      var cancelBtn = document.getElementById('csMicCancel');
       if (cancelBtn) cancelBtn.onclick = function () {
+        stopRecTimer();
         if (VM.audioPipeline) VM.audioPipeline.cancel();
         recActive = false;
         render('Đã hủy bản thu lỗi. Bấm Mic để thu lại.');
       };
 
-      const playSelfBtn = document.getElementById('csPlaySelf');
+      var playSelfBtn = document.getElementById('csPlaySelf');
       if (playSelfBtn && lastAudioUrl) playSelfBtn.onclick = function () {
-        const a = new Audio(lastAudioUrl);
-        a.play().catch(function () {});
+        new Audio(lastAudioUrl).play().catch(function () {});
       };
 
-      const refBtn = document.getElementById('csRefreshInbox');
+      var refBtn = document.getElementById('csRefreshInbox');
       if (refBtn) refBtn.onclick = refreshInbox;
+
+      app.querySelectorAll('[data-rmode]').forEach(function (btn) {
+        btn.onclick = function () {
+          reviewModes[btn.getAttribute('data-rid')] = btn.getAttribute('data-rmode');
+          render(lastStatus);
+        };
+      });
+
+      app.querySelectorAll('canvas[data-wave-id]').forEach(function (cv) {
+        var id = cv.getAttribute('data-wave-id');
+        var sa = sessionAudioMap[id];
+        if (sa) drawWaveform(cv, sa.peaks, 0);
+        var aud = app.querySelector('audio[data-blind-audio="' + id + '"]');
+        if (aud && sa) {
+          aud.ontimeupdate = function () {
+            var ratio = aud.duration ? (aud.currentTime / aud.duration) : 0;
+            drawWaveform(cv, sa.peaks, ratio);
+          };
+        }
+      });
+
+      app.querySelectorAll('[data-sb-pick]').forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.getAttribute('data-sb-pick');
+          savePickerFor = (savePickerFor === id) ? '' : id;
+          render(lastStatus);
+        };
+      });
+
+      app.querySelectorAll('[data-sb-save-id]').forEach(function (btn) {
+        btn.onclick = async function () {
+          var id = btn.getAttribute('data-sb-save-id');
+          var tg = btn.getAttribute('data-sb-tag') || 'cong_viec';
+          var all = offlineItems.concat(inboxItems);
+          var it = all.find(function (x) { return x && x.id === id; });
+          if (!it) return;
+          var c = it.coach || {};
+          var d = it.delivery || {};
+          var entry = {
+            id: 'sb_' + it.id,
+            lang: it.lang || subj,
+            tag: tg,
+            title: (it.prompt || (it.chunks || []).join(', ') || 'Bài nói').slice(0, 80),
+            prompt: it.prompt || '',
+            transcript: c.user_transcript || it.transcript || '',
+            clutter_cut: (c.clutter_cut && c.clutter_cut.trimmed_text) || '',
+            native_upgrade: c.native_upgrade || '',
+            archetype: it.target_archetype || archetype,
+            structure_kind: it.structure_framework || framework,
+            score: c.score !== undefined ? c.score : (d.overall_delivery_score || 0),
+            delivery_summary: d.rate ? (d.rate.value + ' ' + d.rate.unit + ' • ' + (d.pause_filler ? d.pause_filler.filler_count : 0) + ' đệm') : ''
+          };
+          var savedRemote = false;
+          if (workerOnline) {
+            try {
+              var r = await workerJson('/storybank/add', entry);
+              if (r && r.ok) savedRemote = true;
+            } catch (_) {}
+          }
+          if (!savedRemote) {
+            var cur = getLocalStorybank();
+            cur.unshift(Object.assign({ createdAt: new Date().toISOString() }, entry));
+            setLocalStorybank(cur);
+          }
+          savePickerFor = '';
+          storybankOpen = true;
+          await loadStorybank();
+          render('⭐ Đã lưu vào Storybank (' + tagLabel(tg) + ')!');
+        };
+      });
+
+      app.querySelectorAll('[data-sb-filter]').forEach(function (btn) {
+        btn.onclick = async function () {
+          storybankTag = btn.getAttribute('data-sb-filter') || '';
+          await loadStorybank();
+          render(lastStatus);
+        };
+      });
+      app.querySelectorAll('[data-sb-speak]').forEach(function (btn) {
+        btn.onclick = function () {
+          var s = storybankItems.find(function (x) { return x.id === btn.getAttribute('data-sb-speak'); });
+          if (!s || !s.native_upgrade) return;
+          if (VM.ttsAdapter) VM.ttsAdapter.speak(s.native_upgrade, s.lang || subj, 0.95);
+          else if (VM.speak) VM.speak(s.native_upgrade, s.lang || subj);
+        };
+      });
+      app.querySelectorAll('[data-sb-del]').forEach(function (btn) {
+        btn.onclick = async function () {
+          var sid = btn.getAttribute('data-sb-del');
+          if (workerOnline) {
+            try { await workerJson('/storybank/delete', { id: sid }); } catch (_) {}
+          }
+          setLocalStorybank(getLocalStorybank().filter(function (x) { return x && x.id !== sid; }));
+          await loadStorybank();
+          render(lastStatus);
+        };
+      });
 
       app.querySelectorAll('[data-sq-play]').forEach(function (btn) {
         btn.onclick = function () {
-          const it = inboxItems.find(function (x) { return x.id === btn.getAttribute('data-sq-play'); });
-          const txt = it && it.coach && it.coach.native_upgrade;
+          var it = offlineItems.concat(inboxItems).find(function (x) { return x.id === btn.getAttribute('data-sq-play'); });
+          var txt = it && it.coach && it.coach.native_upgrade;
           if (!txt) return;
           if (VM.ttsAdapter) VM.ttsAdapter.speak(txt, it.lang || subj, 0.95);
           else if (VM.speak) VM.speak(txt, it.lang || subj);
@@ -7465,26 +8452,22 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
       app.querySelectorAll('[data-sq-ack]').forEach(function (btn) {
         btn.onclick = async function () {
-          const id = btn.getAttribute('data-sq-ack');
-          try { await workerJson('/speak-queue/ack', { id: id }); } catch (_) {}
+          try { await workerJson('/speak-queue/ack', { id: btn.getAttribute('data-sq-ack') }); } catch (_) {}
           refreshInbox();
         };
       });
-
       app.querySelectorAll('[data-sq-del]').forEach(function (btn) {
         btn.onclick = async function () {
-          const id = btn.getAttribute('data-sq-del');
-          try { await workerJson('/speak-queue/ack', { id: id, remove: true }); } catch (_) {}
+          try { await workerJson('/speak-queue/ack', { id: btn.getAttribute('data-sq-del'), remove: true }); } catch (_) {}
           refreshInbox();
         };
       });
-
       app.querySelectorAll('[data-sq-save]').forEach(function (btn) {
         btn.onclick = async function () {
-          const it = inboxItems.find(function (x) { return x.id === btn.getAttribute('data-sq-save'); });
+          var it = inboxItems.find(function (x) { return x.id === btn.getAttribute('data-sq-save'); });
           if (!it || !it.coach || !it.coach.native_upgrade) return;
-          const native = String(it.coach.native_upgrade).trim();
-          const cardObj = {
+          var native = String(it.coach.native_upgrade).trim();
+          var cardObj = {
             word: (it.chunks && it.chunks[0]) || native.split(/\s+/).slice(0, 3).join(' '),
             lang: it.lang || subj,
             meaning_vi: it.coach.naturalness_vi || 'Mẫu câu phản xạ bản xứ',
@@ -7506,129 +8489,209 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }
 
     async function handleMicToggle() {
-      if (!VM.audioPipeline) return render('AudioPipeline chưa sẵn sàng.', '');
+      if (!VM.audioPipeline) return render('AudioPipeline chưa sẵn sàng.');
       if (!recActive) {
         try {
-          const started = await VM.audioPipeline.start({
+          var started = await VM.audioPipeline.start({
             mode: 'free',
             lang: subj,
             enableStream: false,
             onMaxDuration: function () {
-              if (recActive) handleMicToggle();
+              if (recActive && !autoStopFired) {
+                autoStopFired = true;
+                handleMicToggle();
+              }
             }
           });
-          if (!started || !started.ok) return render('Không mở được micro: ' + ((started && started.error) || 'kiểm tra quyền mic'), '');
+          if (!started || !started.ok) return render('Không mở được micro: ' + ((started && started.error) || 'kiểm tra quyền mic'));
           recActive = true;
           recStartAt = Date.now();
-          render('Đang thu âm... Ngập ngừng thoải mái, bấm Dừng khi nói xong.', '');
+          render('');
+          startRecTimer();
         } catch (err) {
-          render('Lỗi micro: ' + (err && err.message ? err.message : String(err)), '');
+          render('Lỗi micro: ' + (err && err.message ? err.message : String(err)));
         }
         return;
       }
 
+      stopRecTimer();
       recActive = false;
-      render('⚡ Đang gửi ngầm...');
-      const res = await VM.audioPipeline.stop();
+      render('⚡ Đang phân tích giọng & chép lời...');
+      var res = await VM.audioPipeline.stop();
       if (!res || !res.ok) {
         return render((res && res.message) || 'Chưa nghe rõ giọng, thử lại nhé');
       }
       lastAudioUrl = res.objectUrl || '';
-      const durationMs = Math.max(0, Date.now() - recStartAt);
+      var durationMs = Math.max(0, Date.now() - recStartAt);
+      var promptText = activeTab === 'long_form'
+        ? (customTopic || LONG_TOPICS[0].text)
+        : (chunks.length ? 'Lồng ghép 2–3 chunk vào câu nói thật.' : 'Nói tự do 1–2 câu.');
 
-      let transcript = (res.paResult && res.paResult.text) || '';
-      let sttEngine = transcript ? 'azure' : '';
-      let b64 = '';
-      if (!transcript && res.wavBlob && VM.audioPipeline.blobToBase64) {
+      var transcript = (res.paResult && res.paResult.text) || '';
+      var sttEngine = transcript ? 'azure' : '';
+      var wordTimestamps = [];
+      var segments = [];
+      var b64 = '';
+      var rawB64 = '';
+      if (res.wavBlob && VM.audioPipeline.blobToBase64) {
         try { b64 = await VM.audioPipeline.blobToBase64(res.wavBlob); } catch (_) {}
       }
+      if (res.rawWavBlob && VM.audioPipeline.blobToBase64) {
+        try { rawB64 = await VM.audioPipeline.blobToBase64(res.rawWavBlob); } catch (_) {}
+      }
+
       async function tryGroqStt() {
         if (transcript || !res.wavBlob) return;
         try {
-          const groqKey = localStorage.getItem('VM_GROQ_KEY') || '';
+          var groqKey = lsGet('VM_GROQ_KEY', '');
           if (groqKey && typeof fetch === 'function' && typeof FormData === 'function') {
-            const fd = new FormData();
+            var fd = new FormData();
             fd.append('file', res.wavBlob, 'audio.wav');
             fd.append('model', 'whisper-large-v3-turbo');
             fd.append('language', String(subj).slice(0, 2));
             fd.append('temperature', '0');
-            fd.append('response_format', 'json');
-            const gResp = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
+            fd.append('response_format', 'verbose_json');
+            fd.append('timestamp_granularities[]', 'word');
+            fd.append('timestamp_granularities[]', 'segment');
+            var gResp = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
               method: 'POST',
               headers: { Authorization: 'Bearer ' + groqKey },
               body: fd
             });
             if (gResp.ok) {
-              const gJson = await gResp.json();
+              var gJson = await gResp.json();
               if (gJson && gJson.text) {
                 transcript = String(gJson.text).trim();
                 sttEngine = 'groq-whisper';
+                if (Array.isArray(gJson.words)) wordTimestamps = gJson.words;
+                if (Array.isArray(gJson.segments)) segments = gJson.segments;
               }
             }
           }
         } catch (_) {}
       }
+
       async function tryLocalStt() {
-        if (transcript || !b64) return;
+        if (transcript || !b64 || !workerOnline) return;
         try {
-          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj });
+          var tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj });
           if (tr && tr.ok && (tr.transcript || tr.text)) {
             transcript = tr.transcript || tr.text;
             sttEngine = tr.engine || 'local-whisper';
+            if (Array.isArray(tr.wordTimestamps)) wordTimestamps = tr.wordTimestamps;
+            if (Array.isArray(tr.segments)) segments = tr.segments;
           }
         } catch (_) {}
       }
-      const sttPrio = (typeof VM !== 'undefined' && VM.getSttPriority) ? VM.getSttPriority() : 'groq';
+
+      var sttPrio = (typeof VM !== 'undefined' && VM.getSttPriority) ? VM.getSttPriority() : 'groq';
       if (sttPrio === 'local') { await tryLocalStt(); await tryGroqStt(); }
       else { await tryGroqStt(); await tryLocalStt(); }
 
+      var peaks = (VM.deliveryAnalyzer && res.rawPcm16k)
+        ? VM.deliveryAnalyzer.computeWaveformPeaks(res.rawPcm16k, 72)
+        : [];
+      var delivery = null;
+      if (workerOnline && rawB64) {
+        try {
+          var dOut = await workerJson('/analyze-delivery', {
+            audioBase64: rawB64,
+            transcript: transcript,
+            wordTimestamps: wordTimestamps,
+            segments: segments,
+            lang: subj,
+            target_archetype: archetype
+          });
+          if (dOut && dOut.ok) delivery = dOut;
+        } catch (_) {}
+      }
+      if (!delivery && VM.deliveryAnalyzer && res.rawPcm16k) {
+        delivery = VM.deliveryAnalyzer.analyzeLocalJs({
+          pcm16k: res.rawPcm16k,
+          sr: 16000,
+          transcript: transcript,
+          wordTimestamps: wordTimestamps,
+          segments: segments,
+          lang: subj,
+          targetArchetype: archetype
+        });
+      }
+
+      var itemId = 'sq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      saveSessionAudio(itemId, lastAudioUrl, peaks, res.durationSec);
+
       if (!transcript && !b64) {
-        return render('Đã ghi âm (' + res.durationSec.toFixed(1) + 's). Chưa có transcript/Worker — hãy nghe lại giọng mình bên dưới.');
+        return render('Đã ghi âm (' + res.durationSec.toFixed(1) + 's). Không nhận diện được lời nói.');
       }
 
       if (VM.storage && VM.storage.logChunkApplication && VM.chunkTools && VM.chunkTools.chunkApplyEvent) {
-        const ev = VM.chunkTools.chunkApplyEvent({
+        var ev = VM.chunkTools.chunkApplyEvent({
           subject: subj,
-          chunks: chunks.map(function (c) { return c.chunk; }),
+          chunks: activeTab === 'chunk' ? chunks.map(function (c) { return c.chunk; }) : [],
           transcript: transcript,
           native_rewrite: '',
           passed: true,
           duration_ms: durationMs,
-          note: 'Fire-and-forget queued to Codex'
+          note: activeTab === 'long_form' ? 'Long-form Vinh Giang Coach' : 'Chunk Speak + Delivery'
         });
         VM.storage.logChunkApplication(ev).catch(function () {});
       }
 
-      try {
-        await workerJson('/speak-queue/submit', {
-          transcript: transcript,
-          stt_engine: sttEngine,
-          audioBase64: transcript ? '' : b64,
-          lang: subj,
-          subject: subj,
-          chunks: chunks.map(function (c) { return c.chunk; }),
-          prompt: scenarioVi,
-          duration_ms: durationMs
-        });
-        if (chunks.length > 1) chunks = chunks.slice(1).concat([chunks[0]]);
-        render('🚀 Đã gửi Codex chấm ngầm! Nói câu tiếp theo ngay.');
-        refreshInbox();
-      } catch (_) {
-        render('⚠️ Không kết nối được Worker (127.0.0.1:17890) để gửi hàng chờ.');
+      if (workerOnline) {
+        try {
+          await workerJson('/speak-queue/submit', {
+            id: itemId,
+            transcript: transcript,
+            stt_engine: sttEngine,
+            audioBase64: transcript ? '' : b64,
+            lang: subj,
+            subject: subj,
+            mode: activeTab,
+            target_archetype: archetype,
+            kaizen_focus: kaizenFocus,
+            structure_framework: framework,
+            delivery: delivery,
+            chunks: activeTab === 'chunk' ? chunks.map(function (c) { return c.chunk; }) : [],
+            prompt: promptText,
+            duration_ms: durationMs
+          });
+          if (activeTab === 'chunk' && chunks.length > 1) chunks = chunks.slice(1).concat([chunks[0]]);
+          render('🚀 Đã chấm xong Delivery (0đ) & gửi Codex chấm cấu trúc ngầm!');
+          refreshInbox();
+          return;
+        } catch (_) {}
       }
+
+      offlineItems.unshift({
+        id: itemId,
+        offlineOnly: true,
+        status: 'done',
+        acked: false,
+        lang: subj,
+        mode: activeTab,
+        target_archetype: archetype,
+        kaizen_focus: kaizenFocus,
+        structure_framework: framework,
+        transcript: transcript,
+        stt_engine: sttEngine,
+        delivery: delivery,
+        prompt: promptText,
+        coach: {
+          score: delivery ? delivery.overall_delivery_score : 0,
+          user_transcript: transcript,
+          naturalness_vi: 'Đang Offline Worker: đã chấm xong 4 chỉ số âm học cục bộ (bật Worker để Codex chấm Clutter Cut & Structure).'
+        }
+      });
+      render('🔴 Worker Offline — đã chấm xong Vocal Delivery cục bộ!');
     }
 
     render('');
     refreshInbox();
-    pollTimer = setInterval(refreshInbox, 3000);
+    pollTimer = setInterval(refreshInbox, 4000);
   }
 
-  if (typeof VM !== 'undefined') {
-    VM.openChunkSpeak = openChunkSpeak;
-  }
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { openChunkSpeak: openChunkSpeak };
-  }
+  if (typeof VM !== 'undefined') VM.openChunkSpeak = openChunkSpeak;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { openChunkSpeak: openChunkSpeak };
 })();
 
   /* === core/card-audit.js === */
