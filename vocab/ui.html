@@ -7529,7 +7529,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (!transcript && res.wavBlob && VM.audioPipeline.blobToBase64) {
         try { b64 = await VM.audioPipeline.blobToBase64(res.wavBlob); } catch (_) {}
       }
-      const hintPrompt = chunks.map(function (c) { return c && c.chunk; }).filter(Boolean).join(', ').slice(0, 220);
       async function tryGroqStt() {
         if (transcript || !res.wavBlob) return;
         try {
@@ -7540,7 +7539,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             fd.append('model', 'whisper-large-v3-turbo');
             fd.append('language', String(subj).slice(0, 2));
             fd.append('temperature', '0');
-            if (hintPrompt) fd.append('prompt', hintPrompt);
             fd.append('response_format', 'json');
             const gResp = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
               method: 'POST',
@@ -7560,7 +7558,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       async function tryLocalStt() {
         if (transcript || !b64) return;
         try {
-          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj, prompt: hintPrompt });
+          const tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: subj });
           if (tr && tr.ok && (tr.transcript || tr.text)) {
             transcript = tr.transcript || tr.text;
             sttEngine = tr.engine || 'local-whisper';
@@ -10396,12 +10394,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
           var tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
           var ep = s.isFluency ? ('http' + ':' + '//127.0.0.1:17890/transcribe-audio') : ('http' + ':' + '//127.0.0.1:17890/assess-speech');
-          var hintPrompt = String(card.word || '').trim().slice(0, 120);
           return fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl ? ctrl.signal : undefined,
-            body: JSON.stringify({ referenceText: refText, lang: cardLang, audioBase64: b64, prompt: hintPrompt })
+            body: JSON.stringify({ referenceText: refText, lang: cardLang, audioBase64: b64 })
           }).then(function (resp) {
             if (tmr) clearTimeout(tmr);
             if (!resp.ok) throw new Error('local_' + resp.status);
@@ -10424,8 +10421,6 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         fd.append('model', 'whisper-large-v3-turbo');
         fd.append('language', cardLang);
         fd.append('temperature', '0');
-        var hintPrompt = String(card.word || '').trim().slice(0, 120);
-        if (hintPrompt) fd.append('prompt', hintPrompt);
         fd.append('response_format', 'json');
         return fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
           method: 'POST',
