@@ -312,6 +312,18 @@
     background: linear-gradient(135deg, var(--accent), #ea580c); color: #09090b;
     font-size: 16px; font-weight: 900; cursor: pointer;
   }
+  .rec-ctrl-row { display: flex; gap: 8px; }
+  .btn-rec-stop {
+    flex: 3; padding: 14px 12px; border-radius: 14px; border: 0;
+    background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff;
+    font-size: 16px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(239,68,68,.28);
+  }
+  .btn-rec-cancel {
+    flex: 1; padding: 14px 10px; border-radius: 14px; border: 1px solid #7f1d1d;
+    background: rgba(127,29,29,.25); color: #fca5a5;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+  }
   .grade-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .g-btn {
     position: relative; padding: 12px 4px; border-radius: 13px; border: 1px solid var(--border); background: var(--card);
@@ -10204,8 +10216,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         }
         st.recSec++;
         if (isFluency) st.fluencyLeft = Math.max(0, 90 - st.recSec);
+        var label = isFluency ? ('⏹ Dừng (' + st.recSec + 's / 90s)') : ('⏹ Dừng & Chấm (' + st.recSec + 's / 30s)');
         var b = document.getElementById('btnMic') || document.getElementById('btnShadow');
-        if (b) b.textContent = isFluency ? ('⏹ Dừng (' + st.recSec + 's / 90s)') : ('⏹ Dừng & Chấm (' + st.recSec + 's / 30s)');
+        if (b) b.textContent = label;
+        var bStop = document.getElementById('btnStopRecBig');
+        if (bStop) bStop.textContent = label;
         var rt = document.getElementById('recTimerTxt');
         if (rt) rt.textContent = st.recSec + 's';
         var ft = document.getElementById('fluencyTimer');
@@ -13936,6 +13951,20 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return '';
   };
 
+  function renderListeningControls(ctrls, card, isShadow, isFluency) {
+    var st = VM.state;
+    var sec = Number(st.recSec) || 0;
+    var label = isFluency ? ('⏹ Dừng (' + sec + 's / 90s)') : ('⏹ Dừng & Chấm (' + sec + 's / 30s)');
+    ctrls.innerHTML = '<div class="rec-ctrl-row">' +
+      '<button type="button" class="btn-rec-stop" id="btnStopRecBig">' + label + '</button>' +
+      '<button type="button" class="btn-rec-cancel" id="btnCancelRecBig">✕ Hủy</button>' +
+    '</div>';
+    var bs = document.getElementById('btnStopRecBig');
+    if (bs && VM.stopRecord) bs.onclick = function () { VM.stopRecord(card, isShadow); };
+    var bc = document.getElementById('btnCancelRecBig');
+    if (bc && VM.cancelRecord) bc.onclick = function () { VM.cancelRecord(); };
+  }
+
   VM.renderStudyCard = function (card) {
     var ctImpl = VM.resolveCardType ? VM.resolveCardType(card) : null;
     if (ctImpl && !ctImpl.useLegacyLangView && ctImpl.render) {
@@ -14055,11 +14084,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       });
       exImpl.bind(main, card);
 
-      ctrls.innerHTML = '<button class="btn-primary" id="btnFlip">👆 Kiểm tra / Lật đáp án</button>';
-      document.getElementById('btnFlip').onclick = function () {
-        var ri = document.getElementById('recallIn');
-        VM.checkInputAndFlip(card, ri ? ri.value : '', false);
-      };
+      if (st.listening) {
+        renderListeningControls(ctrls, card, false, activeExId === 'fluency_en');
+      } else {
+        ctrls.innerHTML = '<button class="btn-primary" id="btnFlip">👆 Kiểm tra / Lật đáp án</button>';
+        document.getElementById('btnFlip').onclick = function () {
+          var ri = document.getElementById('recallIn');
+          VM.checkInputAndFlip(card, ri ? ri.value : '', false);
+        };
+      }
     } else {
       var paHtml = '';
       if (st.paLoading) paHtml = '<div class="pa-card" style="font-size:12px;color:var(--accent2);">⏳ Đang chấm phát âm từng âm vị &amp; ngữ điệu...</div>';
@@ -14141,8 +14174,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '<button class="mini-btn" id="btnPlayWord" title="Nghe riêng từ, chậm">🔉 Từ</button>' +
             (card.lang === 'zh' && VM.zh && VM.zh.dict ? '<button class="mini-btn' + (VM.rubyOn() ? ' on' : '') + '" id="btnRuby" title="Bật/tắt pinyin trên chữ Hán">拼</button>' : '') +
             (st.audioBlobUrl ? '<button class="mini-btn" id="btnPlayMe">▶ Giọng bạn</button>' : '') +
-            (st.energy !== 'low' ? '<button class="mini-btn" id="btnShadow">' + (st.listening ? '⏹ Dừng (' + st.recSec + 's)' : (isFluencyRetry ? '🔁 Nói lại' : '🔁 Đọc lại')) + '</button>' : '') +
-            (st.listening ? '<button class="mini-btn" id="btnShadowCancel" style="border-color:#7f1d1d;color:#fca5a5;">✕ Hủy</button>' : '') +
+            (st.energy !== 'low' ? '<button class="mini-btn" id="btnShadow"' + (st.listening ? ' style="border-color:#ef4444;color:#fca5a5;"' : '') + '>' + (st.listening ? '⏹ Dừng (' + st.recSec + 's)' : (isFluencyRetry ? '🔁 Nói lại' : '🔁 Đọc lại')) + '</button>' : '') +
           '</span></div>' +
         levelPickerHtml +
         '<div class="hero-word-box">' +
@@ -14175,8 +14207,6 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (pm && st.audioBlobUrl) pm.onclick = function () { new Audio(st.audioBlobUrl).play(); };
       var bs = document.getElementById('btnShadow');
       if (bs) bs.onclick = function () { VM.toggleRecord(card, true, isFluencyRetry); };
-      var bsc = document.getElementById('btnShadowCancel');
-      if (bsc && VM.cancelRecord) bsc.onclick = function () { VM.cancelRecord(); };
       main.querySelectorAll('[data-pa-word]').forEach(function (el) {
         el.onclick = function () {
           var idx = parseInt(el.getAttribute('data-pa-word'), 10);
@@ -14230,24 +14260,28 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         };
       }
 
-      var ivs = VM.previewIntervals(card);
-      ctrls.innerHTML = '<div class="grade-row">' +
-        '<button class="g-btn forget" id="gForget"><kbd class="kbd-hint">1</kbd>Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
-        '<button class="g-btn hard" id="gHard"><kbd class="kbd-hint">2</kbd>Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
-        '<button class="g-btn know" id="gKnow"><kbd class="kbd-hint">3</kbd>Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
-        '<button class="g-btn easy" id="gEasy"><kbd class="kbd-hint">4</kbd>Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
-      '</div>';
-      var capReason = VM.gradeCapReason ? VM.gradeCapReason() : '';
-      var capNote = capReason ? '<div class="grade-cap">' + VM.esc(capReason) + '</div>' : '';
-      if (capNote) ctrls.insertAdjacentHTML('afterbegin', capNote);
-      ['gHard', 'gKnow', 'gEasy'].forEach(function (id) {
-        var m = { gHard: 'hard', gKnow: 'know', gEasy: 'easy' }[id];
-        if (!VM.gradeAllowed(m)) { var b = document.getElementById(id); b.disabled = true; b.classList.add('g-locked'); }
-      });
-      document.getElementById('gForget').onclick = function () { VM.gradeCard('forget'); };
-      document.getElementById('gHard').onclick = function () { VM.gradeCard('hard'); };
-      document.getElementById('gKnow').onclick = function () { VM.gradeCard('know'); };
-      document.getElementById('gEasy').onclick = function () { VM.gradeCard('easy'); };
+      if (st.listening) {
+        renderListeningControls(ctrls, card, true, isFluencyRetry);
+      } else {
+        var ivs = VM.previewIntervals(card);
+        ctrls.innerHTML = '<div class="grade-row">' +
+          '<button class="g-btn forget" id="gForget"><kbd class="kbd-hint">1</kbd>Quên<span>' + VM.esc(ivs.forgetLabel || '4 giờ') + '</span></button>' +
+          '<button class="g-btn hard" id="gHard"><kbd class="kbd-hint">2</kbd>Khó<span>' + VM.esc(ivs.hardLabel || (ivs.hardIv + ' ngày')) + '</span></button>' +
+          '<button class="g-btn know" id="gKnow"><kbd class="kbd-hint">3</kbd>Tốt<span>' + VM.esc(ivs.goodLabel || (ivs.goodIv + ' ngày')) + '</span></button>' +
+          '<button class="g-btn easy" id="gEasy"><kbd class="kbd-hint">4</kbd>Dễ<span>' + VM.esc(ivs.easyLabel || (ivs.easyIv + ' ngày')) + '</span></button>' +
+        '</div>';
+        var capReason = VM.gradeCapReason ? VM.gradeCapReason() : '';
+        var capNote = capReason ? '<div class="grade-cap">' + VM.esc(capReason) + '</div>' : '';
+        if (capNote) ctrls.insertAdjacentHTML('afterbegin', capNote);
+        ['gHard', 'gKnow', 'gEasy'].forEach(function (id) {
+          var m = { gHard: 'hard', gKnow: 'know', gEasy: 'easy' }[id];
+          if (!VM.gradeAllowed(m)) { var b = document.getElementById(id); b.disabled = true; b.classList.add('g-locked'); }
+        });
+        document.getElementById('gForget').onclick = function () { VM.gradeCard('forget'); };
+        document.getElementById('gHard').onclick = function () { VM.gradeCard('hard'); };
+        document.getElementById('gKnow').onclick = function () { VM.gradeCard('know'); };
+        document.getElementById('gEasy').onclick = function () { VM.gradeCard('easy'); };
+      }
     }
 
     var bLvl = document.getElementById('btnCardLevel');
