@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@59">
+<meta name="vocab-ver" content="@60">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -324,6 +324,8 @@
   }
   @keyframes comboPop { from { transform: scale(.8); opacity: .5; } to { transform: scale(1); opacity: 1; } }
   .g-btn:active, .quiz-opt:active, .mcq-opt:active { transform: scale(0.97); }
+  .foot-btn.trash-btn { border-color: rgba(239,68,68,.4); color: #fca5a5; }
+  .foot-btn.trash-btn:hover { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.75); }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
   .g-btn.hard { border-color: rgba(192,132,252,.5); background: rgba(192,132,252,.12); color: #e9d5ff; }
@@ -810,7 +812,7 @@
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@59</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@60</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -852,7 +854,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@59)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@60)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -890,7 +892,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@59" };
+  var VM = { APP_VERSION: "@60" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8272,6 +8274,33 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     VM.render();
   };
 
+  VM.trashCurrentCard = function () {
+    var st = VM.state;
+    var card = st.queue && st.queue[0];
+    if (!card || card._isDrill) return false;
+    st.queue.shift();
+    card.status = 'FLAGGED';
+    card.flag_reason = 'trash';
+    VM.rpc('apiMarkWord', [card.id, 'trash']).catch(function () {});
+    st.queue = st.queue.filter(function (q) { return q && String(q.id) !== String(card.id); });
+    if (Array.isArray(st.reserve)) {
+      st.reserve = st.reserve.filter(function (q) { return q && String(q.id) !== String(card.id); });
+    }
+    if (Array.isArray(st.reserve) && st.reserve.length) {
+      st.queue.push(st.reserve.shift());
+    } else {
+      st.totalCount = Math.max(1, st.doneCount + st.queue.length);
+    }
+    if (VM.playTone) VM.playTone(220, 0.06);
+    VM.toast('🗑 Đã xóa vĩnh viễn thẻ rác');
+    VM.saveLocal();
+    if (!st.queue.length) { VM.clearSession(); VM.flushSyncQueue(); st.view = 'summary'; }
+    else VM.saveSession();
+    VM.resetCardTransient();
+    VM.render();
+    return true;
+  };
+
   VM.undoLastGrade = function () {
     var st = VM.state;
     if (!Array.isArray(st.gradeHistory) || !st.gradeHistory.length) return false;
@@ -11849,6 +11878,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<button class="foot-btn qfix-btn" id="btnQuickFix">🔧 Sửa nhanh</button>' +
         '<button class="foot-btn flag-btn" id="btnFlag"' + (rewriting ? ' disabled' : '') + '>' +
           (rewriting ? 'Đang viết lại lời giải…' : 'AI viết lại lời giải') + '</button>' +
+        '<button class="foot-btn trash-btn" id="btnTrashCard" title="Xóa vĩnh viễn thẻ rác (phím Delete)">🗑 Xóa</button>' +
       '</span>' +
     '</div>';
 
@@ -12182,6 +12212,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
     var bFlag = document.getElementById('btnFlag');
     if (bFlag) bFlag.onclick = function () { return VM.rewriteStudyCard(card); };
+    var bTrash = document.getElementById('btnTrashCard');
+    if (bTrash && VM.trashCurrentCard) bTrash.onclick = VM.trashCurrentCard;
   }
 
   ['cs_trace', 'cs_debug', 'sys_tradeoff', 'feynman_concept', 'ops_case'].forEach(function (ctId) {
@@ -12967,6 +12999,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<button class="foot-btn flag-btn" id="btnFlag" title="Giữ từ này, nhờ AI viết câu ví dụ khác">' +
           (siblings.length ? ('🚩 AI viết câu khác (' + (1 + siblings.length) + ' thẻ chung câu)') : '🚩 AI viết câu khác') +
         '</button>' +
+        '<button class="foot-btn trash-btn" id="btnTrashCard" title="Xóa vĩnh viễn thẻ rác (phím Delete)">🗑 Xóa</button>' +
       '</span>' +
     '</div>';
 
@@ -13305,6 +13338,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
     var bFlag = document.getElementById('btnFlag');
     if (bFlag) bFlag.onclick = VM.flagCurrentCard;
+    var bTrash = document.getElementById('btnTrashCard');
+    if (bTrash && VM.trashCurrentCard) bTrash.onclick = VM.trashCurrentCard;
   };
 
   /* === ui/drawers.js === */
@@ -15861,6 +15896,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     if (e.key === 'ArrowRight') {
       if (VM.skipCardNext && VM.skipCardNext()) e.preventDefault();
+      return;
+    }
+
+    if (e.key === 'Delete') {
+      if (VM.trashCurrentCard && VM.trashCurrentCard()) e.preventDefault();
       return;
     }
 
