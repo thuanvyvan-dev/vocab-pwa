@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@62">
+<meta name="vocab-ver" content="@63">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -812,7 +812,7 @@
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@62</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@63</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -846,6 +846,7 @@
       <div class="field"><label>Azure Speech Key (tùy chọn — chấm từng âm tiết)</label><input id="setAzKey" type="password" placeholder="Dán key Azure Free F0..."></div>
       <div class="field"><label>Azure Region</label><input id="setAzReg" placeholder="southeastasia"></div>
       <div class="field"><label>Groq Whisper Key (miễn phí, không cần thẻ — fallback 4G)</label><input id="setGroqKey" type="password" placeholder="Dán gsk_... (chỉ lưu máy này)"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin:-4px 0 10px;"><button type="button" class="btn-sec" id="btnTestGroq" style="padding:6px 10px;font-size:12px;">🧪 Test Groq key</button><span id="groqTestOut" style="font-size:11.5px;color:var(--muted);"></span></div>
       <div class="field"><label>LLM Endpoint (tùy chọn — vá thẻ / Batch Audit tức thì)</label><input id="setLlmUrl" placeholder="Endpoint OpenAI-compatible (hoặc để trống dùng PC Worker)"></div>
       <div class="field"><label>LLM API Key</label><input id="setLlmKey" type="password" placeholder="Dán API Key..."></div>
       <div class="field"><label>LLM Model</label><input id="setLlmModel" placeholder="gpt-4o-mini"></div>
@@ -855,7 +856,7 @@
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@62)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@63)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -893,7 +894,7 @@
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@62" };
+  var VM = { APP_VERSION: "@63" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -10001,9 +10002,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       st.recSec = 0;
       st.fluencyLeft = 90;
       st.fluencyHit = false;
+      var hasGroq = false;
+      try { hasGroq = Boolean(localStorage.getItem('VM_GROQ_KEY')); } catch (_) {}
       st.heardText = useAzure
         ? (isFluency ? 'Đang nghe câu nói tự do — bấm Dừng khi nói xong' : 'Đang thu âm — bấm Dừng & Chấm khi nói xong')
-        : 'Đang thu âm Shadowing — bấm Dừng để đối chiếu A/B';
+        : (hasGroq ? '🎙️ Đang thu âm — bấm Dừng để chấm phát âm (Local / Groq)' : 'Đang thu âm Shadowing — bấm Dừng để đối chiếu A/B');
       var maxSec = isFluency ? 90 : 30;
       sessionObj.timer = setInterval(function () {
         st.recSec++;
@@ -10168,9 +10171,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           }
         }
         VM.render();
-      }).catch(function () {
+      }).catch(function (err) {
         st.paLoading = false;
-        st.heardText = '🎙️ Đã thu âm (' + Math.max(1, s.recSec) + 's) — bấm So sánh A/B để tự nghe lỗi';
+        var hasGroq = false;
+        try { hasGroq = Boolean(localStorage.getItem('VM_GROQ_KEY')); } catch (_) {}
+        var msg = (err && err.message && err.message !== 'no_groq_key') ? err.message : '';
+        st.heardText = (hasGroq && msg)
+          ? ('🎙️ Đã thu âm (' + Math.max(1, s.recSec) + 's) — chấm lỗi: ' + msg + ' · dùng So sánh A/B')
+          : ('🎙️ Đã thu âm (' + Math.max(1, s.recSec) + 's) — bấm So sánh A/B để tự nghe lỗi');
         VM.render();
       });
       return;
@@ -16515,6 +16523,39 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM.state.settings = Object.assign(VM.state.settings, ns);
     VM.saveLocal();
     VM.rpc('apiSaveSettings', [ns]).then(function () { VM.toast('💾 Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); });
+  };
+  var btnTestGroq = document.getElementById('btnTestGroq');
+  if (btnTestGroq) btnTestGroq.onclick = function () {
+    var outEl = document.getElementById('groqTestOut');
+    var inEl = document.getElementById('setGroqKey');
+    var gk = ((inEl && inEl.value) || '').trim();
+    if (!gk) { try { gk = localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) {} }
+    if (!gk) {
+      if (outEl) { outEl.style.color = '#fbbf24'; outEl.textContent = '⚠️ Chưa nhập Groq key (gsk_...)'; }
+      return;
+    }
+    if (outEl) { outEl.style.color = 'var(--muted)'; outEl.textContent = '⏳ Đang kiểm tra...'; }
+    var t0 = Date.now();
+    fetch('https' + ':' + '//api.groq.com/openai/v1/models', {
+      headers: { Authorization: 'Bearer ' + gk }
+    }).then(function (resp) {
+      var ms = Date.now() - t0;
+      if (!resp.ok) {
+        if (outEl) { outEl.style.color = '#f87171'; outEl.textContent = '❌ Groq lỗi HTTP ' + resp.status + (resp.status === 401 ? ' (sai key)' : ''); }
+        return null;
+      }
+      return resp.json().then(function (j) {
+        var hasWhisper = j && Array.isArray(j.data) && j.data.some(function (m) { return m && m.id === 'whisper-large-v3-turbo'; });
+        try { localStorage.setItem('VM_GROQ_KEY', gk); } catch (_) {}
+        if (inEl) { inEl.value = ''; inEl.placeholder = '✅ Đã lưu Groq key (trên máy này)'; }
+        if (outEl) {
+          outEl.style.color = '#4ade80';
+          outEl.textContent = '✅ Groq OK (' + ms + 'ms · ' + (hasWhisper ? 'whisper-large-v3-turbo sẵn sàng' : 'key hợp lệ') + ')';
+        }
+      });
+    }).catch(function (err) {
+      if (outEl) { outEl.style.color = '#f87171'; outEl.textContent = '❌ Lỗi mạng: ' + (err && err.message ? err.message : err); }
+    });
   };
   function triggerAppUpdate() {
     VM.saveSession();
