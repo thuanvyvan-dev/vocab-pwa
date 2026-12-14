@@ -284,6 +284,7 @@
   .pa-card { padding: 8px; border-radius: 10px; background: var(--card2); border: 1px solid var(--border); text-align: center; }
   .pa-overall { font-size: 24px; font-weight: 900; }
   .pa-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 6px 0; font-size: 11px; color: var(--muted); }
+  .pa-metrics.m4 { grid-template-columns: repeat(4, 1fr); }
   .pa-metrics b { display: block; font-size: 13px; color: var(--text); }
   .pa-words { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
   .pa-word { padding: 4px 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: 11.5px; }
@@ -367,6 +368,18 @@
   .cs-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .cs-pill { background: var(--card2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
   .cs-result { padding: 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--border); }
+  .retry-speak-row { display: flex; gap: 8px; margin: 10px 0 6px; }
+  .btn-retry-speak {
+    flex: 2; padding: 11px 14px; border-radius: 12px;
+    border: 1px solid rgba(56,189,248,.55); background: rgba(14,165,233,.16); color: #e0f2fe;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .btn-retry-speak:hover { background: rgba(14,165,233,.26); border-color: #38bdf8; }
+  .btn-play-me {
+    flex: 1; padding: 11px 10px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--card2); color: var(--text);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
   .g-btn.hard { border-color: rgba(192,132,252,.5); background: rgba(192,132,252,.12); color: #e9d5ff; }
@@ -14232,7 +14245,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           : '';
 
         paHtml = '<div class="pa-card"><div class="pa-overall" style="color:' + colorOf(pa.overall) + '">' + pa.overall + '/100' + engineBadge + extraBadge + '</div>' +
-          '<div class="pa-metrics"><div><b>' + pa.accuracy + '</b>Chính xác</div><div><b>' + pa.fluency + '</b>Lưu loát</div><div><b>' + pa.completeness + '</b>Hoàn thiện</div>' +
+          '<div class="pa-metrics' + (pa.prosody != null ? ' m4' : '') + '"><div><b>' + pa.accuracy + '</b>Chính xác</div><div><b>' + pa.fluency + '</b>Lưu loát</div><div><b>' + pa.completeness + '</b>Hoàn thiện</div>' +
           (pa.prosody != null ? '<div><b>' + pa.prosody + '</b>Ngữ điệu</div>' : '') + '</div>' +
           (pa.words ? '<div class="pa-words">' + pa.words.map(function (w, idx) {
             var ws = w.score != null ? w.score : (w.accuracy || 0);
@@ -14267,14 +14280,19 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         ? '<div class="sentence-trans">' + VM.esc(card.sentence_vi) + '</div>'
         : (st.autoTranslatingId === card.id ? '<div class="sentence-trans">⏳ Đang tự dịch câu...</div>' : '');
 
+      var retrySpeakHtml = (!st.listening && (st.energy !== 'low' || st.audioBlobUrl))
+        ? '<div class="retry-speak-row">' +
+            (st.energy !== 'low' ? '<button type="button" class="btn-retry-speak" id="btnShadow">' + (isFluencyRetry ? '🔁 Nói lại' : '🔁 Đọc lại') + '</button>' : '') +
+            (st.audioBlobUrl ? '<button type="button" class="btn-play-me" id="btnPlayMe">▶ Giọng bạn</button>' : '') +
+          '</div>'
+        : '';
+
       main.innerHTML = '<div class="stage"><div class="flashcard">' +
         '<div class="card-head"><span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + langBadge + ' ' + domBadge + catBadge + ' <button class="lvl-badge" id="btnCardLevel">' + VM.esc(curLevel) + ' ▾</button></span>' +
           '<span class="audio-row">' +
             '<button class="mini-btn" id="btnPlaySample">🔊 Nghe</button>' +
             '<button class="mini-btn" id="btnPlayWord" title="Nghe riêng từ, chậm">🔉 Từ</button>' +
             (card.lang === 'zh' && VM.zh && VM.zh.dict ? '<button class="mini-btn' + (VM.rubyOn() ? ' on' : '') + '" id="btnRuby" title="Bật/tắt pinyin trên chữ Hán">拼</button>' : '') +
-            (st.audioBlobUrl ? '<button class="mini-btn" id="btnPlayMe">▶ Giọng bạn</button>' : '') +
-            (st.energy !== 'low' ? '<button class="mini-btn" id="btnShadow"' + (st.listening ? ' style="border-color:#ef4444;color:#fca5a5;"' : '') + '>' + (st.listening ? '⏹ Dừng (' + st.recSec + 's)' : (isFluencyRetry ? '🔁 Nói lại' : '🔁 Đọc lại')) + '</button>' : '') +
           '</span></div>' +
         levelPickerHtml +
         '<div class="hero-word-box">' +
@@ -14288,6 +14306,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         (st.listening ? VM.renderVoiceLiveHtml() : VM.renderVoiceResultHtml(card)) +
         paHtml +
         coachHtml +
+        retrySpeakHtml +
         (hasExplain ? '<button class="explain-toggle" id="btnToggleExplain">' + explainBtnLabel + '</button>' : '') +
         explainPanelHtml +
         cardFootHtml +
