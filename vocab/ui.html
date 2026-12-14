@@ -341,6 +341,7 @@
   .g-btn:active, .quiz-opt:active, .mcq-opt:active { transform: scale(0.97); }
   .foot-btn.trash-btn { border-color: rgba(239,68,68,.4); color: #fca5a5; }
   .foot-btn.trash-btn:hover { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.75); }
+  .foot-btn.trash-btn.confirming { background: rgba(239,68,68,.28); border-color: #ef4444; color: #fff; font-weight: 800; }
   .g-btn span { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .g-btn.forget { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #fde68a; }
   .g-btn.hard { border-color: rgba(192,132,252,.5); background: rgba(192,132,252,.12); color: #e9d5ff; }
@@ -4580,6 +4581,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     scoreCapReason: '',
     scaffoldHints: 0,
     quickFixCard: null,
+    trashConfirmId: '',
     auditBatchSize: 15,
     auditProposals: [],
     auditBusy: false,
@@ -4883,6 +4885,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.scoreCapReason = '';
     st.scaffoldHints = 0;
     st.quickFixCard = null;
+    st.trashConfirmId = '';
     st.rubricTicks = {};
     st.aiRubricResult = null;
     st.aiRubricBusy = false;
@@ -13662,15 +13665,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         }).join('') + '</div>'
       : '';
     var siblings = VM.findSiblingSentenceCards ? VM.findSiblingSentenceCards(card) : [];
+    var isTrashConfirm = st.trashConfirmId === String(card.id);
     var cardFootHtml = '<div class="card-foot">' +
       formatSourceHtml(card) +
       '<span class="foot-actions">' +
         '<button class="foot-btn" id="btnMasterCard" title="Đã thuộc hẳn, không cần ôn lại">★ Thuộc hẳn</button>' +
-        '<button class="foot-btn qfix-btn" id="btnQuickFix" title="Báo lỗi &amp; sửa ngầm không đứt mạch học">🔧 Sửa nhanh</button>' +
-        '<button class="foot-btn flag-btn" id="btnFlag" title="Giữ từ này, nhờ AI viết câu ví dụ khác">' +
-          (siblings.length ? ('🚩 AI viết câu khác (' + (1 + siblings.length) + ' thẻ chung câu)') : '🚩 AI viết câu khác') +
-        '</button>' +
-        '<button class="foot-btn trash-btn" id="btnTrashCard" title="Xóa vĩnh viễn thẻ rác (phím Delete)">🗑 Xóa</button>' +
+        '<button class="foot-btn qfix-btn" id="btnQuickFix" title="Sửa lỗi hoặc nhờ AI viết lại câu khác">🔧 Sửa thẻ</button>' +
+        '<button class="foot-btn trash-btn' + (isTrashConfirm ? ' confirming' : '') + '" id="btnTrashCard" title="Xóa vĩnh viễn thẻ rác (phím Delete)">' + (isTrashConfirm ? '⚠️ Xác nhận xóa?' : '🗑 Xóa') + '</button>' +
       '</span>' +
     '</div>';
 
@@ -13685,7 +13686,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         : '';
       qfHtml = '<div class="qf-modal" id="quickFixModal">' +
         '<div class="qf-box">' +
-          '<div class="qf-head"><b>🔧 Sửa nhanh thẻ "' + VM.esc(card.word) + '"</b><button class="mini-btn" id="btnQfClose">✕</button></div>' +
+          '<div class="qf-head"><b>🔧 Sửa thẻ "' + VM.esc(card.word) + '"</b><button class="mini-btn" id="btnQfClose">✕</button></div>' +
+          '<div style="margin:6px 0 10px;padding-bottom:10px;border-bottom:1px solid #27272f;">' +
+            '<button type="button" class="foot-btn flag-btn" id="btnFlag" style="width:100%;padding:8px 10px;font-size:12.5px;">' +
+              (siblings.length ? ('🚩 Viết lại câu ví dụ khác (' + (1 + siblings.length) + ' thẻ chung câu)') : '🚩 Viết lại câu ví dụ khác') +
+            '</button>' +
+            '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Gắn cờ lên Sheet để Worker AI thay câu mới và chuyển sang thẻ tiếp</div>' +
+          '</div>' +
           '<div class="qf-chips">' + VM.QUICK_FIX_ISSUES.map(function (it) {
             var on = qfIssues.indexOf(it.id) >= 0;
             return '<button type="button" class="qf-chip' + (on ? ' active' : '') + '" data-qf="' + it.id + '">' + VM.esc(it.label) + '</button>';
@@ -13811,21 +13818,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         ? '▲ Ẩn giải thích & ngữ pháp'
         : (card.grammar && card.grammar.pattern ? '✨ ' + VM.esc(card.grammar.pattern) + ' ▾' : '💡 Xem phát âm & giải thích ▾');
 
-      var activeVar = (VM.chunkTools && VM.chunkTools.pickCardVariant)
-        ? VM.chunkTools.pickCardVariant(card, st.cardVariantIdx || 0)
-        : null;
-      var displayCard = activeVar && activeVar.isVariant
-        ? Object.assign({}, card, {
-            sentence: activeVar.sentence,
-            sentence_vi: activeVar.vi || card.sentence_vi,
-            pinyin: activeVar.pinyin || card.pinyin
-          })
-        : card;
+      var isFluencyRetry = (VM.resolveExerciseMode && VM.resolveExerciseMode(card) === 'fluency_en') ||
+        Boolean(st.coachResult || st.coachTranscript || st.coachErr);
 
       var activeTok = st.lookup ? st.lookup.word : '';
-      var zhCls = displayCard.lang === 'zh' ? ' lang-zh' : '';
-      var transLineHtml = displayCard.sentence_vi
-        ? '<div class="sentence-trans">' + VM.esc(displayCard.sentence_vi) + '</div>'
+      var zhCls = card.lang === 'zh' ? ' lang-zh' : '';
+      var transLineHtml = card.sentence_vi
+        ? '<div class="sentence-trans">' + VM.esc(card.sentence_vi) + '</div>'
         : (st.autoTranslatingId === card.id ? '<div class="sentence-trans">⏳ Đang tự dịch câu...</div>' : '');
 
       main.innerHTML = '<div class="stage"><div class="flashcard">' +
@@ -13833,23 +13832,21 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           '<span class="audio-row">' +
             '<button class="mini-btn" id="btnPlaySample">🔊 Nghe</button>' +
             (card.lang === 'zh' ? '<button class="mini-btn" id="btnPlayWord" title="Nghe riêng từ, chậm">🔉 Từ</button>' : '') +
-            '<button class="mini-btn" id="btnSwapSlot" title="Thay lõi trong khung chunk">' + (activeVar && activeVar.totalVariants ? ('🔀 Đổi lõi ' + activeVar.variantIdx + '/' + activeVar.totalVariants) : '🔀 Đổi lõi') + '</button>' +
-            (card.lang === 'zh' && VM.zh.dict ? '<button class="mini-btn' + (VM.rubyOn() ? ' on' : '') + '" id="btnRuby" title="Bật/tắt pinyin trên chữ Hán">拼</button>' : '') +
-            '<button class="mini-btn" id="btnCopySent" title="Copy câu mẫu">📋</button>' +
-            (st.audioBlobUrl ? '<button class="mini-btn" id="btnPlayMe">▶ Giọng bạn</button><button class="mini-btn" id="btnPlayAB">🔁 So sánh A/B</button>' : '') +
-            (st.energy !== 'low' ? '<button class="mini-btn" id="btnShadow">' + (st.listening ? '⏹ Dừng (' + st.recSec + 's)' : '🔁 Đọc lại') + '</button>' : '') +
+            (card.lang === 'zh' && VM.zh && VM.zh.dict ? '<button class="mini-btn' + (VM.rubyOn() ? ' on' : '') + '" id="btnRuby" title="Bật/tắt pinyin trên chữ Hán">拼</button>' : '') +
+            (st.audioBlobUrl ? '<button class="mini-btn" id="btnPlayMe">▶ Giọng bạn</button>' : '') +
+            (st.energy !== 'low' ? '<button class="mini-btn" id="btnShadow">' + (st.listening ? '⏹ Dừng (' + st.recSec + 's)' : (isFluencyRetry ? '🔁 Nói lại' : '🔁 Đọc lại')) + '</button>' : '') +
             (st.listening ? '<button class="mini-btn" id="btnShadowCancel" style="border-color:#7f1d1d;color:#fca5a5;">✕ Hủy</button>' : '') +
           '</span></div>' +
         levelPickerHtml +
         '<div class="hero-word-box">' +
-          '<div class="word-main' + zhCls + '">' + VM.tokenizeTappable(displayCard.word, displayCard.lang, activeTok) + '</div>' +
-          VM.renderReadingLine(displayCard) +
-          '<div class="meaning">' + VM.esc(displayCard.meaning_vi || '') + '</div>' +
+          '<div class="word-main' + zhCls + '">' + VM.tokenizeTappable(card.word, card.lang, activeTok) + '</div>' +
+          VM.renderReadingLine(card) +
+          '<div class="meaning">' + VM.esc(card.meaning_vi || '') + '</div>' +
         '</div>' +
-        '<div class="sentence-clean' + zhCls + '">' + VM.renderCleanSentence(displayCard) + '</div>' +
+        '<div class="sentence-clean' + zhCls + '">' + VM.renderCleanSentence(card) + '</div>' +
         transLineHtml +
         (!st.lookup ? '<div class="tap-hint">Chạm vào từng từ bất kỳ để tra nghĩa ngay</div>' : VM.renderLookupPopHtml()) +
-        (st.listening ? VM.renderVoiceLiveHtml() : VM.renderVoiceResultHtml(displayCard)) +
+        (st.listening ? VM.renderVoiceLiveHtml() : VM.renderVoiceResultHtml(card)) +
         paHtml +
         coachHtml +
         (hasExplain ? '<button class="explain-toggle" id="btnToggleExplain">' + explainBtnLabel + '</button>' : '') +
@@ -13858,50 +13855,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         qfHtml +
       '</div></div>';
 
-      document.getElementById('btnPlaySample').onclick = function () { VM.speak(displayCard.sentence, displayCard.lang); };
-      var bSwap = document.getElementById('btnSwapSlot');
-      if (bSwap) bSwap.onclick = function () {
-        var vars = (VM.chunkTools && VM.chunkTools.getCardVariants) ? VM.chunkTools.getCardVariants(card) : [];
-        if (vars.length) {
-          st.cardVariantIdx = ((st.cardVariantIdx || 0) + 1) % (vars.length + 1);
-          VM.render();
-          return;
-        }
-        bSwap.disabled = true; bSwap.textContent = '⏳ Đổi lõi...';
-        fetch('http' + ':' + '//127.0.0.1:17890/slot-variant', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chunk: card.word, sentence: card.sentence, lang: card.lang || 'zh' })
-        }).then(function (r) { return r.json(); }).then(function (j) {
-          if (!j || !j.ok || !j.variant) throw new Error('no_variant');
-          var ex = card.extra_json && typeof card.extra_json === 'object' ? card.extra_json : {};
-          if (typeof card.extra_json === 'string') { try { ex = JSON.parse(card.extra_json); } catch (_) { ex = {}; } }
-          ex.variants = Array.isArray(ex.variants) ? ex.variants : [];
-          ex.variants.push(j.variant);
-          card.extra_json = ex;
-          st.cardVariantIdx = ex.variants.length;
-          VM.render();
-        }).catch(function () {
-          bSwap.disabled = false; bSwap.textContent = '🔀 Đổi lõi';
-          VM.toast('Chưa bật Worker AI để sinh biến thể đổi lõi.');
-        });
-      };
+      document.getElementById('btnPlaySample').onclick = function () { VM.speak(card.sentence, card.lang); };
       var bpw = document.getElementById('btnPlayWord');
       if (bpw) bpw.onclick = function () { VM.speak(card.word, card.lang, 0.7); };
       var bru = document.getElementById('btnRuby');
       if (bru) bru.onclick = function () { VM.setRubyOn(!VM.rubyOn()); VM.render(); };
-      var bcpy = document.getElementById('btnCopySent');
-      if (bcpy) bcpy.onclick = function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(card.sentence || '').then(function () { VM.toast('📋 Đã copy câu'); });
-        }
-      };
       var pm = document.getElementById('btnPlayMe');
       if (pm && st.audioBlobUrl) pm.onclick = function () { new Audio(st.audioBlobUrl).play(); };
-      var pab = document.getElementById('btnPlayAB');
-      if (pab && VM.playABCompare) pab.onclick = function () { VM.playABCompare(card); };
       var bs = document.getElementById('btnShadow');
-      if (bs) bs.onclick = function () { VM.toggleRecord(card, true, false); };
+      if (bs) bs.onclick = function () { VM.toggleRecord(card, true, isFluencyRetry); };
       var bsc = document.getElementById('btnShadowCancel');
       if (bsc && VM.cancelRecord) bsc.onclick = function () { VM.cancelRecord(); };
       main.querySelectorAll('[data-pa-word]').forEach(function (el) {
@@ -14000,9 +13962,29 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       };
     }
     var bFlag = document.getElementById('btnFlag');
-    if (bFlag) bFlag.onclick = VM.flagCurrentCard;
+    if (bFlag) bFlag.onclick = function () {
+      if (VM.closeQuickFix) VM.closeQuickFix();
+      if (VM.flagCurrentCard) VM.flagCurrentCard();
+    };
     var bTrash = document.getElementById('btnTrashCard');
-    if (bTrash && VM.trashCurrentCard) bTrash.onclick = VM.trashCurrentCard;
+    if (bTrash && VM.trashCurrentCard) {
+      bTrash.onclick = function () {
+        var cid = String(card.id);
+        if (st.trashConfirmId !== cid) {
+          st.trashConfirmId = cid;
+          VM.render();
+          setTimeout(function () {
+            if (st.trashConfirmId === cid) {
+              st.trashConfirmId = '';
+              VM.render();
+            }
+          }, 4000);
+          return;
+        }
+        st.trashConfirmId = '';
+        VM.trashCurrentCard();
+      };
+    }
   };
 
   /* === ui/drawers.js === */
