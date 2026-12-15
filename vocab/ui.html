@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@74">
+<meta name="vocab-ver" content="@75">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1265,7 +1265,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@74</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@75</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1319,7 +1319,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@74)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@75)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1359,7 +1359,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@74" };
+  var VM = { APP_VERSION: "@75" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -6221,6 +6221,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
   var BASE_URL = 'http' + ':' + '//127.0.0.1:17890';
   var HEALTH_TTL_MS = 8000;
+  // AI trên máy tính thử lần lượt nhiều engine, một bài thường mất 30–60 giây.
+  var AI_ROUTE = /^\/(?:drill|sparring)\//;
+  var AI_TIMEOUT_MS = 150000;
 
   function createWorkerClient(deps) {
     var d = deps || {};
@@ -6293,7 +6296,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body || {})
-      }, (opts && opts.timeoutMs) || 25000);
+      }, (opts && opts.timeoutMs) || (AI_ROUTE.test(path) ? AI_TIMEOUT_MS : 25000));
       return parseJsonResp(resp);
     }
 
@@ -11033,7 +11036,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var DAY = 24 * 60 * 60 * 1000;
   var LS_SLOTS = 'vm_slot_cache_v1';
   var DEFAULT_TIER = { fr: 'SCAFFOLD_ONLY', zh: 'ACTIVE_UPGRADE', en: 'C1_ELICITATION' };
-  var S = { key: '', items: [], idx: 0, phase: 'load', err: '', url: '', timer: null };
+  var S = { key: '', items: [], idx: 0, phase: 'new', err: '', url: '', timer: null, more: '', fired: {} };
 
   function esc(s) { return VM.esc ? VM.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function snapshot() {
@@ -11068,10 +11071,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     await playUrl(url);
   }
 
-  function weakCards(lang) {
+  function weakCards(lang, n) {
     return (VM.state.cards || []).filter(function (c) { return c && c.lang === lang && c.status === 'LEARNING' && c.sentence; })
       .sort(function (a, b) { return (Number(a.due) || 0) - (Number(b.due) || 0) || (Number(a.stability) || 0) - (Number(b.stability) || 0); })
-      .slice(0, 4);
+      .slice(0, n || 4);
   }
   function dormantCards(lang) {
     return (VM.state.cards || []).filter(function (c) { return c && c.lang === lang && c.reps >= 2 && (c.stability || 0) >= 7; })
@@ -11099,15 +11102,22 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var variants = cards.length ? readSlots(key) : [];
     if (!variants) {
       variants = ok(await ctx.post('/drill/slot-variants', { lang: ctx.lang, cards: cards.map(function (c) { return { id: c.id, chunk: c.word, sentence: c.sentence }; }) })).variants || [];
-      if (!variants.length) throw new Error('AI chưa viết được câu mới từ các thẻ này. Bấm Thử lại.');
+      if (!variants.length) throw new Error('AI chưa viết được câu mới từ các thẻ này.');
       writeSlots(key, variants);
     }
     return variants.map(function (v) {
       var vi = v.variant.vi;
-      return { id: 'slot-' + v.id, text: v.variant.sentence, learnText: v.chunk,
-        html: '<h2 class="cs-topic">' + esc(vi || v.frame) + '</h2>' +
-          (vi ? '<p>Nói câu này, dùng <b>' + esc(v.chunk) + '</b></p><p class="cs-note">Câu gốc trên thẻ: ' + esc(v.frame) + '</p>'
-            : '<p>Nói lại câu này với <b>' + esc(v.variant.slot_word) + '</b></p>') };
+      return { id: 'slot-' + v.id, text: v.variant.sentence, learnText: v.chunk, fresh: true,
+        html: vi ? sayHtml(vi, v.chunk, 'Câu mới') : '<h2 class="cs-topic">' + esc(v.frame) + '</h2><p>Nói lại câu này với <b>' + esc(v.variant.slot_word) + '</b></p>' };
+    });
+  }
+  function sayHtml(vi, word, label) {
+    return '<h2 class="cs-topic">' + esc(vi) + '</h2><p>Nói câu này, dùng <b>' + esc(word) + '</b></p><p class="cs-note">' + label + '</p>';
+  }
+  // Câu có sẵn trên thẻ: luyện được ngay, không cần AI. Bỏ dòng tiêu đề web (có ngày tháng, dấu chấm đầu dòng).
+  function cardItems(lang) {
+    return weakCards(lang, 8).filter(function (c) { return c.sentence_vi && !/[•|#@]|\d{4}/.test(c.sentence); }).map(function (c) {
+      return { id: 'card-' + c.id, text: c.sentence, learnText: c.word, html: sayHtml(c.sentence_vi, c.word, 'Câu trên thẻ của bạn') };
     });
   }
   async function paraphraseItems(ctx) {
@@ -11119,25 +11129,45 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     });
   }
 
+  function failText(ctx, err) {
+    return ctx.workerOnline() ? (err && err.message === 'worker_timeout' ? 'AI trên máy tính trả lời quá lâu.' : (err && err.message) || String(err)) : 'Chưa kết nối được máy tính.';
+  }
   async function load(ctx) {
-    try {
-      S.kind = kindOf(ctx.lang);
-      var items = S.kind === 'paraphrase' ? await paraphraseItems(ctx) : [];
-      // Chưa có thẻ thuộc lâu hay bài nói cũ để diễn đạt lại: tạo câu mới từ thẻ đang học.
-      if (!items.length) { S.kind = 'slot'; items = await slotItems(ctx); }
-      S.items = items; S.idx = 0; S.err = items.length ? '' : 'Chưa có thẻ đang học nào để luyện câu. Học vài thẻ trước rồi quay lại.';
-      S.phase = items.length ? 'ready' : 'empty';
-    } catch (err) {
-      S.err = ctx.workerOnline() ? (err && err.message ? err.message : String(err)) : 'Chưa kết nối được máy tính nên chưa tạo được bài.';
-      S.phase = 'empty';
+    var key = S.key;
+    S.kind = kindOf(ctx.lang); S.idx = 0; S.err = ''; S.more = ''; S.fired = {};
+    if (S.kind === 'paraphrase') {
+      try { S.items = await paraphraseItems(ctx); } catch (_) { S.items = []; }
+      if (S.key !== key) return;
+      if (S.items.length) { S.phase = 'ready'; return S.redraw(); }
+      // Chưa có thẻ thuộc lâu hay bài nói cũ để diễn đạt lại: luyện câu từ thẻ đang học.
+      S.kind = 'slot';
     }
+    S.items = cardItems(ctx.lang);
+    if (S.items.length) { S.phase = 'ready'; S.redraw(); }
+    if (!weakCards(ctx.lang).length) {
+      S.err = 'Chưa có thẻ đang học nào để luyện câu. Học vài thẻ trước rồi quay lại.';
+      S.phase = 'empty'; return S.redraw();
+    }
+    return loadMore(ctx);
+  }
+  // AI viết thêm câu mới ở phía sau, xong thì nối vào cuối bộ.
+  async function loadMore(ctx) {
+    var key = S.key, fresh = [];
+    S.more = 'Đang viết thêm câu mới, cứ luyện trước…'; S.err = '';
+    if (S.phase === 'ready') S.redraw();
+    try { fresh = await slotItems(ctx); } catch (err) { if (S.key === key) S.err = failText(ctx, err); }
+    if (S.key !== key) return;
+    S.more = '';
+    S.items = S.items.concat(fresh);
+    if (S.phase === 'load') S.phase = S.items.length ? 'ready' : 'empty';
+    if (S.phase === 'ready' || S.phase === 'empty') S.redraw();
   }
 
   // Đọc được ngay từ thẻ trên máy trong lúc AI viết câu mới.
   function readFirst(lang) {
     var cards = weakCards(lang);
     if (!cards.length) return '';
-    return '<section class="cs-read"><h3>' + (S.phase === 'load' ? 'Đọc trước câu gốc' : 'Câu gốc') + '</h3>' + cards.map(function (c) {
+    return '<section class="cs-read"><h3>' + (S.phase !== 'empty' ? 'Đọc trước câu gốc' : 'Câu gốc') + '</h3>' + cards.map(function (c) {
       return '<div class="cs-read-item"><b>' + esc(c.word) + '</b> <span>' + esc(c.meaning_vi || '') + '</span><p>' + esc(c.sentence) + '</p>' +
         (c.sentence_vi ? '<small>' + esc(c.sentence_vi) + '</small>' : '') + '</div>';
     }).join('') + '</section>';
@@ -11148,14 +11178,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function mount(box, ctx) {
     if (!box) return;
     var key = ctx.lang + ':' + kindOf(ctx.lang);
-    if (S.key !== key) { S.key = key; S.kind = kindOf(ctx.lang); S.items = []; S.phase = 'load'; S.err = ''; }
+    if (S.key !== key) { S.key = key; S.kind = kindOf(ctx.lang); clearTimeout(S.timer); S.items = []; S.phase = 'new'; S.err = ''; }
+    S.redraw = draw;
     function draw() {
       var it = S.items[S.idx], body;
-      if (S.phase === 'load') body = '<p class="cs-wait">Đang tạo câu mới từ các thẻ này…</p>' + readFirst(ctx.lang);
+      if (S.phase === 'load' || S.phase === 'new') body = '<p class="cs-wait">Đang tạo câu mới từ các thẻ này…</p>' + readFirst(ctx.lang);
       else if (S.phase === 'empty') body = '<p class="cs-note">' + esc(S.err) + '</p><div class="cs-links"><button type="button" data-vd="reload">Thử lại</button></div>' + readFirst(ctx.lang);
       else {
-        body = '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Nói câu mới với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html;
+        body = '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Nói câu với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html;
         if (S.phase === 'ready') body += '<button type="button" class="btn-primary" data-vd="start">Bắt đầu nói</button>' + (S.kind === 'paraphrase' && ctx.handoff ? '<div class="cs-links cs-links-mid"><button type="button" data-vd="handoff">Sang đối thoại</button></div>' : '');
+        if (S.phase === 'ready' && S.kind === 'slot' && (S.more || S.err)) body += '<div class="cs-links cs-links-mid"><span>' + esc(S.more || 'Chưa có câu mới: ' + S.err) + '</span>' + (S.more ? '' : '<button type="button" data-vd="more">Thử lại</button>') + '</div>';
         if (S.phase === 'cue') body += '<div class="echo-bar"><i id="vdBar"></i></div><div class="cs-links cs-links-mid"><button type="button" data-vd="skip">Nói luôn</button></div>';
         if (S.phase === 'rec') body += '<button type="button" class="btn-primary is-rec" data-vd="stop">Nói xong</button>';
         if (S.phase === 'ab') body += '<p class="cs-wait">Nghe câu mẫu, rồi nghe giọng bạn…</p>';
@@ -11175,7 +11207,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     async function act(a) {
       var it = S.items[S.idx];
       if (a === 'handoff') return ctx.handoff();
-      if (a === 'reload') { S.phase = 'load'; draw(); await load(ctx); return draw(); }
+      if (a === 'reload') { S.phase = 'load'; draw(); return load(ctx); }
+      if (a === 'more') return loadMore(ctx);
       if (a === 'start') { S.phase = 'cue'; draw(); S.timer = setTimeout(beginRec, CUE_SEC * 1000); }
       else if (a === 'skip') beginRec();
       else if (a === 'stop') {
@@ -11187,9 +11220,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       else if (a === 'match') {
         if (VM.recordDailyEffort) VM.recordDailyEffort(2);
         if (VM.logBehavior) VM.logBehavior({ lang: ctx.lang, module: module(), action: 'card_grade', meta: { result: 'match' } });
-        if (VM.crossModal) VM.crossModal.fireDrill(it.id, ctx.lang, it.learnText);
+        // Câu trên thẻ và câu mới cùng một từ: chỉ cộng điểm ôn một lần mỗi bộ.
+        if (VM.crossModal && !S.fired[it.learnText]) VM.crossModal.fireDrill(it.id, ctx.lang, it.learnText);
+        S.fired[it.learnText] = true;
         S.idx = (S.idx + 1) % S.items.length; S.phase = 'ready';
-        if (S.idx === 0 && S.kind === 'slot') writeSlots(''); // hết bộ: lần sau lấy câu mới
+        if (S.idx === 0 && it.fresh) writeSlots(''); // hết bộ: lần sau lấy câu mới
         draw();
       } else if (a === 'slip') {
         if (VM.logBehavior) VM.logBehavior({ lang: ctx.lang, module: module(), action: 'card_grade', meta: { result: 'slip' } });
@@ -11197,7 +11232,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
     }
     draw();
-    if (S.phase === 'load') load(ctx).then(draw);
+    if (S.phase === 'new') { S.phase = 'load'; load(ctx); }
   }
 
   VM.voiceDrill = { mount: mount, tierOf: tierOf, kindOf: kindOf, startRec: startRec, stopRec: stopRec, abPlay: abPlay, playUrl: playUrl };
