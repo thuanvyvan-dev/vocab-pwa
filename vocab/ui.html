@@ -8698,13 +8698,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '<div style="font-size:12px;color:var(--muted);">Nói xong bấm Dừng — chấm ngay Delivery (0đ) và đẩy nội dung sang Codex chấm ngầm.</div>' +
         '</div>';
       }
-      return '<div class="cs-inbox" style="margin-top:14px;padding:12px;border:1px solid #27272f;border-radius:12px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+      var inboxOpen = activeTab !== 'sparring' ? ' open' : '';
+      return '<details class="cs-inbox"' + inboxOpen + ' style="margin-top:12px;padding:10px 12px;border:1px solid #27272f;border-radius:12px;">' +
+        '<summary style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;">' +
           '<b>📬 Hộp thư Nói (Vinh Giang Coach)' + badge + '</b>' +
           '<button type="button" class="btn-ghost" id="csRefreshInbox" style="font-size:11px;padding:4px 8px;">↻ Làm mới</button>' +
-        '</div>' +
-        allItems.slice(0, 12).map(renderInboxItem).join('') +
-      '</div>';
+        '</summary>' +
+        '<div style="margin-top:8px;">' + allItems.slice(0, 12).map(renderInboxItem).join('') + '</div>' +
+      '</details>';
     }
 
     function renderStorybankHtml() {
@@ -9362,6 +9363,27 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (activeTab === 'sparring') {
         if (!transcript) {
           return render('Không nghe rõ câu đáp trả — hãy bấm 🎙️ nói lại.');
+        }
+        var lastAiTurn = null;
+        for (var hi = spar.history.length - 1; hi >= 0; hi--) {
+          if (spar.history[hi] && spar.history[hi].role === 'ai') { lastAiTurn = spar.history[hi]; break; }
+        }
+        if (workerOnline) {
+          var sparItemId = 'sq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          saveSessionAudio(sparItemId, lastAudioUrl, [], res.durationSec);
+          workerJson('/speak-queue/submit', {
+            id: sparItemId,
+            transcript: transcript,
+            stt_engine: sttEngine,
+            audioBase64: '',
+            lang: subj,
+            subject: subj,
+            mode: 'sparring',
+            target_archetype: archetype,
+            kaizen_focus: kaizenFocus,
+            prompt: lastAiTurn ? ('Đối tác hỏi: ' + lastAiTurn.text) : getSparScenarioObj().scenario,
+            duration_ms: durationMs
+          }).then(function () { refreshInbox(); }).catch(function () {});
         }
         await runSparTurnClient(transcript);
         return;
