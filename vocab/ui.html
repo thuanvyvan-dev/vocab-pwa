@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#14171c">
-<meta name="vocab-ver" content="@71">
+<meta name="vocab-ver" content="@72">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1206,6 +1206,27 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 .home-band, .cs-read h3, .cs-inbox > summary, .cs-fold > summary { color: var(--text); }
 .btn-primary { box-shadow: none; }
 
+/* Mặt trước thẻ: hàng nhãn, từ cần nói, nút nghe, nguồn */
+.card-head { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.card-head .cat-badge, .card-head .lang-tag, .card-head .pill-tag, .card-head .lvl-badge { background: none; border: 0; border-radius: 0; padding: 4px 0; }
+.card-head .cat-badge.verb { color: var(--green); } .card-head .cat-badge.frame { color: var(--blue); } .card-head .cat-badge.slang { color: var(--rose); } .card-head .cat-badge.adj { color: var(--accent2); }
+.card-head > span:first-child { gap: 12px !important; }
+.card-head .lang-tag { font-size: 14px; font-weight: 700; color: var(--text); }
+.card-head .mode-badge { color: var(--blue); font-weight: 600; padding-right: 0; }
+.target-chip { background: none; border: 0; border-radius: 0; padding: 0; color: var(--green); font-size: 18px; font-weight: 700; }
+.target-chip small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 500; margin-bottom: 2px; }
+.py-play { display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0; font-size: 0; color: var(--blue); background: none; border: 2px solid var(--blue); }
+.py-play:hover { background: var(--card2); }
+.py-q { font-size: 14px; }
+.py-play-row { gap: 14px; }
+.py-play-row .mini-btn { padding: 9px 14px; font-size: 14px; }
+.ex-listen_pinyin .vi-prompt { font-size: 16px; font-weight: 400; color: var(--muted); }
+.mcq-opt { border: 1px solid var(--line); border-radius: 10px; }
+.card-foot { flex-wrap: nowrap; align-items: center; gap: 12px; }
+.card-foot .src-tag { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-foot .foot-actions { flex: none; }
+.ctx-dim, .w-ctx { opacity: 1; }
+
 </style>
 </head>
 <body>
@@ -1229,7 +1250,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@71</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@72</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1283,7 +1304,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@71)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@72)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1323,7 +1344,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@71" };
+  var VM = { APP_VERSION: "@72" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -16098,6 +16119,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return indexed;
   }
 
+  var PLAY_ICON = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>';
+
   VM.EXERCISES = {
     cloze_mcq: {
       id: 'cloze_mcq',
@@ -16357,13 +16380,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     // side shadow it (SpeechRecognition + recording, see audio.js) and grade with the normal SRS buttons.
     listen_pinyin: {
       id: 'listen_pinyin',
-      label: 'Nghe, gõ pinyin',
+      label: 'Nghe, chọn pinyin',
       render: function (card) {
         var st = VM.state;
         var nums = VM.readingNums(card.word, card.reading);
         if (!nums.length || !nums.every(Boolean)) {
           return '<div style="text-align:center;font-size:12px;color:var(--muted);">Chưa có pinyin cho từ này — nghe rồi lật đáp án</div>' +
-            '<div class="py-drill"><button class="py-play" id="btnPyPlay">Nghe</button></div>';
+            '<div class="py-drill"><button class="py-play" id="btnPyPlay" aria-label="Nghe từ này">' + PLAY_ICON + '</button></div>';
         }
         if (st.pyCardId !== card.id) {
           var opts = [nums].concat(VM.pyDistractors(nums, 3));
@@ -16376,8 +16399,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         }
         var tried = st.pyTried || {};
         return '<div class="py-drill">' +
-            '<div class="py-play-row"><button class="py-play" id="btnPyPlay" title="Nghe lại">Nghe</button><button class="mini-btn" id="btnPySlow">Nghe chậm</button></div>' +
-            '<div class="py-q">Nghe rồi chọn pinyin đúng — để ý thanh điệu</div>' +
+            '<div class="py-play-row"><button class="py-play" id="btnPyPlay" title="Nghe lại" aria-label="Nghe lại">' + PLAY_ICON + '</button><button class="mini-btn" id="btnPySlow">Nghe chậm</button></div>' +
+            '<div class="py-q">Nghe rồi chọn pinyin đúng, để ý thanh điệu</div>' +
             (st.pyShowHan
               ? '<div class="py-han lang-zh">' + VM.esc(card.word) + '</div>'
               : '<button class="mini-btn" id="btnPyHan">Hiện chữ Hán</button>') +
@@ -18100,7 +18123,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         : '';
 
       var showTargetChip = card.meaning_vi && card.sentence_vi && card.meaning_vi.trim() !== card.sentence_vi.trim();
-      main.innerHTML = '<div class="stage"><div class="flashcard">' +
+      main.innerHTML = '<div class="stage"><div class="flashcard ex-' + activeExId + '">' +
         '<div class="card-head">' +
           '<span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + langBadge + ' ' + domBadge + catBadge + ' <span class="pill-tag ' + (st.cushionActive ? 'cushion' : '') + '">' + stageLabel + '</span> <button class="lvl-badge" id="btnCardLevel">' + VM.esc(curLevel) + ' ▾</button></span>' +
           '<span style="display:flex;gap:5px;align-items:center;">' +
@@ -18110,7 +18133,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '</div>' +
         levelPickerHtml +
         modePickerHtml +
-        (showTargetChip && activeExId !== 'fluency_en' ? '<div style="text-align:center;"><span class="target-chip">Từ cần nói: ' + VM.esc(card.meaning_vi) + '</span></div>' : '') +
+        (showTargetChip && activeExId !== 'fluency_en' ? '<div style="text-align:center;"><span class="target-chip"><small>' + (activeExId === 'listen_pinyin' ? 'Từ đang nghe' : 'Từ cần nói') + '</small> ' + VM.esc(card.meaning_vi) + '</span></div>' : '') +
         '<div class="vi-prompt">' + VM.esc(card.sentence_vi || card.meaning_vi || card.sentence) + '</div>' +
         exImpl.render(card, stage) +
         cardFootHtml +
