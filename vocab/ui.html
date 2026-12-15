@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@75">
+<meta name="vocab-ver" content="@76">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1241,6 +1241,14 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 :root:not([data-theme="light"]) .g-btn.forget { color: var(--red); border-color: var(--red); }
 :root:not([data-theme="light"]) .g-btn.hard { color: var(--purple); border-color: var(--purple); }
 :root:not([data-theme="light"]) .g-btn.easy { color: var(--blue); border-color: var(--blue); }
+.home-second { display: block; width: 100%; margin-top: 10px; padding: 14px; font-size: 16px; }
+.vd-steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 18px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; text-align: center; color: var(--muted); }
+.vd-steps li { padding: 9px 4px; }
+.vd-steps li + li { border-left: 1px solid var(--line); }
+.vd-steps li.on { background: var(--band); color: var(--text); font-weight: 700; }
+.vd-info { color: var(--muted); }
+.vd-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 6px; }
+.vd-judge .btn-primary, .vd-judge .btn-sec { margin: 0; padding: 14px 8px; font-size: 16px; }
 
 </style>
 </head>
@@ -1265,7 +1273,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@75</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@76</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1319,7 +1327,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@75)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@76)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1359,7 +1367,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@75" };
+  var VM = { APP_VERSION: "@76" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -9499,9 +9507,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '    <button type="button" class="link-btn" id="csBack">← Quay lại</button>',
         '    <span class="quiet-note" id="csWorkerBadge">' + (workerOnline || !pinged ? '' : 'Chưa kết nối máy tính') + '</span>',
         '  </div>',
-        (VM.state.speakFocus ? '' : '<div class="domain-tabs">' + [['sparring', 'Đối thoại', 'Đối thoại vài lượt'], ['long_form', 'Nói dài', 'Nói một mạch 60–90 giây'], ['chunk', 'Ghép cụm', 'Phản xạ Ghép Chunk'], ['drill', 'Luyện câu', 'Nhắc và biến đổi câu mẫu']].map(function (t) {
+        '<div class="domain-tabs">' + [['sparring', 'Đối thoại', 'Đối thoại vài lượt'], ['long_form', 'Nói dài', 'Nói một mạch 60–90 giây'], ['chunk', 'Ghép cụm', 'Phản xạ Ghép Chunk'], ['drill', 'Luyện câu', 'Nhắc và biến đổi câu mẫu']].map(function (t) {
           return '<button type="button" class="domain-tab ' + (activeTab === t[0] ? 'active' : '') + '" data-tab="' + t[0] + '" title="' + t[2] + '">' + t[1] + '</button>';
-        }).join('') + '</div>'),
+        }).join('') + '</div>',
         scenarioHtml,
         activeTab === 'long_form' ? directorHud() : '',
         (activeTab !== 'sparring' && activeTab !== 'drill' ? (
@@ -11036,7 +11044,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var DAY = 24 * 60 * 60 * 1000;
   var LS_SLOTS = 'vm_slot_cache_v1';
   var DEFAULT_TIER = { fr: 'SCAFFOLD_ONLY', zh: 'ACTIVE_UPGRADE', en: 'C1_ELICITATION' };
-  var S = { key: '', items: [], idx: 0, phase: 'new', err: '', url: '', timer: null, more: '', fired: {} };
+  var S = { key: '', items: [], idx: 0, phase: 'new', err: '', url: '', timer: null, more: '', mic: '', peek: false, fired: {} };
 
   function esc(s) { return VM.esc ? VM.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function snapshot() {
@@ -11111,8 +11119,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         html: vi ? sayHtml(vi, v.chunk, 'Câu mới') : '<h2 class="cs-topic">' + esc(v.frame) + '</h2><p>Nói lại câu này với <b>' + esc(v.variant.slot_word) + '</b></p>' };
     });
   }
+  // Từ phải dùng kèm cách đọc và nghĩa, để không phải đoán.
   function sayHtml(vi, word, label) {
-    return '<h2 class="cs-topic">' + esc(vi) + '</h2><p>Nói câu này, dùng <b>' + esc(word) + '</b></p><p class="cs-note">' + label + '</p>';
+    var card = (VM.state.cards || []).find(function (c) { return c && c.word === word; }) || {};
+    var py = card.lang === 'zh' && VM.zhPinyin ? VM.zhPinyin(word) : '';
+    var info = [py, card.meaning_vi].filter(Boolean).join(', ');
+    return '<h2 class="cs-topic">' + esc(vi) + '</h2><p>Nói cả câu trên, có dùng <b>' + esc(word) + '</b>' + (info ? ' <span class="vd-info">(' + esc(info) + ')</span>' : '') + '</p><p class="cs-note">' + label + '</p>';
+  }
+  function stepsHtml() {
+    var at = { ready: 0, cue: 1, rec: 1, ab: 2, judge: 2 }[S.phase];
+    return '<ol class="vd-steps">' + ['Đọc nghĩa', 'Nói cả câu', 'So với mẫu'].map(function (t, i) {
+      return '<li' + (i === at ? ' class="on" aria-current="step"' : '') + '>' + (i + 1) + '. ' + t + '</li>';
+    }).join('') + '</ol>';
   }
   // Câu có sẵn trên thẻ: luyện được ngay, không cần AI. Bỏ dòng tiêu đề web (có ngày tháng, dấu chấm đầu dòng).
   function cardItems(lang) {
@@ -11134,7 +11152,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
   async function load(ctx) {
     var key = S.key;
-    S.kind = kindOf(ctx.lang); S.idx = 0; S.err = ''; S.more = ''; S.fired = {};
+    S.kind = kindOf(ctx.lang); S.idx = 0; S.err = ''; S.more = ''; S.mic = ''; S.peek = false; S.fired = {};
     if (S.kind === 'paraphrase') {
       try { S.items = await paraphraseItems(ctx); } catch (_) { S.items = []; }
       if (S.key !== key) return;
@@ -11185,14 +11203,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (S.phase === 'load' || S.phase === 'new') body = '<p class="cs-wait">Đang tạo câu mới từ các thẻ này…</p>' + readFirst(ctx.lang);
       else if (S.phase === 'empty') body = '<p class="cs-note">' + esc(S.err) + '</p><div class="cs-links"><button type="button" data-vd="reload">Thử lại</button></div>' + readFirst(ctx.lang);
       else {
-        body = '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Nói câu với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html;
-        if (S.phase === 'ready') body += '<button type="button" class="btn-primary" data-vd="start">Bắt đầu nói</button>' + (S.kind === 'paraphrase' && ctx.handoff ? '<div class="cs-links cs-links-mid"><button type="button" data-vd="handoff">Sang đối thoại</button></div>' : '');
+        body = stepsHtml() + '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Luyện câu với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>Câu ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html;
+        var other = S.items.length > 1 ? '<button type="button" data-vd="next">Đổi câu khác</button>' : '';
+        if (S.phase === 'ready' && S.peek) body += '<p>Câu mẫu: <b>' + esc(it.text) + '</b></p>';
+        if (S.phase === 'ready' && S.mic) body += '<p class="cs-note">Không ghi âm được: ' + esc(S.mic) + '</p>';
+        if (S.phase === 'ready') body += '<button type="button" class="btn-primary" data-vd="start">Bắt đầu nói</button><div class="cs-links cs-links-mid">' + (S.peek ? '' : '<button type="button" data-vd="peek">Xem câu mẫu trước</button>') + other + '</div>' + (S.kind === 'paraphrase' && ctx.handoff ? '<div class="cs-links cs-links-mid"><button type="button" data-vd="handoff">Sang đối thoại</button></div>' : '');
         if (S.phase === 'ready' && S.kind === 'slot' && (S.more || S.err)) body += '<div class="cs-links cs-links-mid"><span>' + esc(S.more || 'Chưa có câu mới: ' + S.err) + '</span>' + (S.more ? '' : '<button type="button" data-vd="more">Thử lại</button>') + '</div>';
-        if (S.phase === 'cue') body += '<div class="echo-bar"><i id="vdBar"></i></div><div class="cs-links cs-links-mid"><button type="button" data-vd="skip">Nói luôn</button></div>';
-        if (S.phase === 'rec') body += '<button type="button" class="btn-primary is-rec" data-vd="stop">Nói xong</button>';
+        if (S.phase === 'cue') body += '<p class="cs-wait">Nghĩ câu trong ' + CUE_SEC + ' giây, rồi app tự ghi âm</p><div class="echo-bar"><i id="vdBar"></i></div><div class="cs-links cs-links-mid"><button type="button" data-vd="skip">Nói luôn</button></div>';
+        if (S.phase === 'rec') body += '<p class="cs-wait">Đang ghi âm, nói cả câu đi</p><button type="button" class="btn-primary is-rec" data-vd="stop">Nói xong</button>';
         if (S.phase === 'ab') body += '<p class="cs-wait">Nghe câu mẫu, rồi nghe giọng bạn…</p>';
         if (S.phase === 'judge') body += '<p>Câu mẫu: <b>' + esc(it.text) + '</b></p>' +
-          '<button type="button" class="btn-primary" data-vd="match">Giống rồi</button><div class="cs-links cs-links-mid"><button type="button" data-vd="slip">Nói lại</button><button type="button" data-vd="replay">Nghe lại cả hai</button></div>';
+          '<p>Bạn vừa nói có giống câu mẫu không?</p>' +
+          '<div class="vd-judge"><button type="button" class="btn-sec" data-vd="slip">Chưa giống, nói lại</button><button type="button" class="btn-primary" data-vd="match">Giống, sang câu sau</button></div>' +
+          '<div class="cs-links cs-links-mid"><button type="button" data-vd="replay">Nghe lại cả hai</button>' + other + '</div>';
       }
       box.innerHTML = body;
       box.querySelectorAll('[data-vd]').forEach(function (b) { b.onclick = function () { act(b.getAttribute('data-vd')); }; });
@@ -11202,14 +11225,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     async function beginRec() {
       clearTimeout(S.timer);
       S.phase = 'rec'; draw();
-      try { await startRec(ctx.lang); } catch (err) { S.phase = 'ready'; S.err = String(err && err.message || err); draw(); }
+      try { await startRec(ctx.lang); } catch (err) { S.phase = 'ready'; S.mic = String(err && err.message || err); draw(); }
     }
     async function act(a) {
       var it = S.items[S.idx];
       if (a === 'handoff') return ctx.handoff();
       if (a === 'reload') { S.phase = 'load'; draw(); return load(ctx); }
       if (a === 'more') return loadMore(ctx);
-      if (a === 'start') { S.phase = 'cue'; draw(); S.timer = setTimeout(beginRec, CUE_SEC * 1000); }
+      if (a === 'peek') { S.peek = true; return draw(); }
+      if (a === 'next') { S.idx = (S.idx + 1) % S.items.length; S.peek = false; S.phase = 'ready'; return draw(); }
+      if (a === 'start') { S.mic = '';  S.phase = 'cue'; draw(); S.timer = setTimeout(beginRec, CUE_SEC * 1000); }
       else if (a === 'skip') beginRec();
       else if (a === 'stop') {
         S.phase = 'ab'; draw();
@@ -11223,7 +11248,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         // Câu trên thẻ và câu mới cùng một từ: chỉ cộng điểm ôn một lần mỗi bộ.
         if (VM.crossModal && !S.fired[it.learnText]) VM.crossModal.fireDrill(it.id, ctx.lang, it.learnText);
         S.fired[it.learnText] = true;
-        S.idx = (S.idx + 1) % S.items.length; S.phase = 'ready';
+        S.idx = (S.idx + 1) % S.items.length; S.peek = false; S.phase = 'ready';
         if (S.idx === 0 && it.fresh) writeSlots(''); // hết bộ: lần sau lấy câu mới
         draw();
       } else if (a === 'slip') {
@@ -12858,17 +12883,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return (p && p.tier) || (lang === 'fr' ? 'SCAFFOLD_ONLY' : lang === 'zh' ? 'ACTIVE_UPGRADE' : 'C1_ELICITATION');
   }
 
-  // Launch the routed activity.
-  function start(lang) {
-    var r = route(lang, tierOf(lang), null);
-    if (r.tab) { try { localStorage.setItem('VM_VG_TAB', r.tab); } catch (_) {} }
-    // Vào từ nút Học ngay thì chỉ hiện đúng bài đó, không hiện các tab khác.
-    if (VM.state) VM.state.speakFocus = true;
-    if (r.module === 'cloze') { if (VM.startSession) VM.startSession('mid'); }
-    else if (VM.openChunkSpeak) VM.openChunkSpeak();
-    return r;
-  }
-
   var shown = {};
   function openOnboarding(lang0, opts) {
     opts = opts || {};
@@ -12899,7 +12913,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           applyOnboarding(lang, b.getAttribute('data-lv'));
           host.remove();
           VM.state.lang = lang; VM.state.activeLang = lang;
-          if (opts.noLaunch) { if (VM.render) VM.render(); } else start(lang);
+          if (VM.render) VM.render(); // về màn chọn việc, không tự mở bài
         };
       });
     }
@@ -12915,7 +12929,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   VM.progressive = { profileFor: profileFor, localProfile: localProfile, needsOnboarding: needsOnboarding,
     learnedCount: learnedCount, sparringLocked: sparringLocked, route: route, activation: activation,
     setProHud: setProHud, applyOnboarding: applyOnboarding, resetOnboarding: resetOnboarding,
-    tierOf: tierOf, start: start, maybeOnboard: maybeOnboard, openOnboarding: openOnboarding };
+    tierOf: tierOf, maybeOnboard: maybeOnboard, openOnboarding: openOnboarding };
 })();
 
   /* === core/speech-score.js === */
@@ -17218,7 +17232,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   /* === ui/entry-view.js === */
   var TAB_LABEL = { languages: 'Ngoại ngữ', cs_ai: 'CS & AI', ops_mgmt: 'Vận hành', mix: 'Trộn' };
   var LANG_NAME = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
-  var ROUTE_HINT = { sparring: 'Đối thoại vài lượt với AI', paraphrase_drill: 'Nói lại câu theo cách tự nhiên hơn', slot_drill: 'Thay từ trong mẫu câu có sẵn', cloze: 'Ôn thẻ từ vựng' };
+  var LANG_KIND = { fr: 'k-speak', zh: 'k-path', en: 'k-listen' };
 
   VM.renderEntry = function () {
     var st = VM.state;
@@ -17370,27 +17384,57 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
     var sk = VM.getStreakStatus ? VM.getStreakStatus() : { streak: VM.calcStreak(), todayCount: 0, minDaily: 5, todayDone: false };
     var now = Date.now();
-    var dueCount = st.cards.filter(function (c) {
-      if (String(c.status || 'LEARNING') !== 'LEARNING' || (Number(c.due) || 0) > now) return false;
-      if (dom !== 'mix' && VM.cardDomain && VM.cardDomain(c) !== dom) return false;
-      return !isLangDom || st.lang === 'all' || c.lang === st.lang;
-    }).length;
+    function dueIn(lang) {
+      return st.cards.filter(function (c) {
+        if (String(c.status || 'LEARNING') !== 'LEARNING' || (Number(c.due) || 0) > now) return false;
+        if (dom !== 'mix' && VM.cardDomain && VM.cardDomain(c) !== dom) return false;
+        return !isLangDom || lang === 'all' || c.lang === lang;
+      }).length;
+    }
+    var dueCount = dueIn(st.lang);
     var sprint = parseInt(st.settings.sprint_size, 10) || 10;
 
-    var smart = isLangDom && ['fr', 'zh', 'en'].indexOf(st.lang) >= 0 && VM.progressive;
-    var primary;
+    // Ngoại ngữ: Học ngay → chọn tiếng → chọn một việc. App không tự chọn chế độ thay người học.
+    var oneLang = isLangDom && !!LANG_NAME[st.lang];
+    var pickLang = isLangDom && !oneLang;
+    var btnsHtml = '';
     if (savedMeta && Number(savedMeta.doneCount) > 0) {
-      primary = { id: 'btnResumeSess', text: 'Học tiếp', hint: 'Phiên đang dở, ' + (Number(savedMeta.doneCount) || 0) + '/' + (Number(savedMeta.totalCount) || savedMeta.queue.length) + ' thẻ' };
-    } else if (smart) {
-      primary = { id: 'btnSmartSession', text: 'Học ngay', hint: ROUTE_HINT[VM.progressive.route(st.lang, VM.progressive.tierOf(st.lang), null).module] || '' };
-    } else {
-      primary = { id: 'btnMainReview', text: 'Học ngay', hint: 'Ôn ' + sprint + ' thẻ' };
+      btnsHtml = '<button type="button" class="btn-primary" id="btnResumeSess">Học tiếp phiên ôn thẻ (' + (Number(savedMeta.doneCount) || 0) + '/' + (Number(savedMeta.totalCount) || savedMeta.queue.length) + ')</button>';
+      if (pickLang && !st.pickLang) btnsHtml += '<button type="button" class="btn-sec home-second" id="btnPickLang">Học việc khác</button>';
+    } else if (pickLang) {
+      if (!st.pickLang) btnsHtml = '<button type="button" class="btn-primary" id="btnPickLang">Học ngay</button>';
+    } else if (!oneLang) {
+      btnsHtml = '<button type="button" class="btn-primary" id="btnMainReview">Học ngay</button><p class="home-hint">Ôn ' + sprint + ' thẻ</p>';
     }
-    var ROW_KIND = { btnChunkSpeak: 'k-speak', btnListenLab: 'k-listen', btnConjExamHome: 'k-conj', openPath: 'k-path' };
+    var ROW_KIND = { btnListenLab: 'k-listen', btnConjExamHome: 'k-conj', openPath: 'k-path' };
     function row(id, title, sub) {
       return '<button type="button" class="home-row ' + (ROW_KIND[id] || '') + '" id="' + id + '"><span><b>' + title + '</b><small>' + sub + '</small></span></button>';
     }
-    var act = smart ? VM.progressive.activation(st.lang, st.cards) : null;
+    function speakRow(tab, title, sub) {
+      return '<button type="button" class="home-row k-speak" data-speak="' + tab + '"><span><b>' + title + '</b><small>' + sub + '</small></span></button>';
+    }
+    var langRows = ['zh', 'fr', 'en'].map(function (l) {
+      return '<button type="button" class="home-row ' + LANG_KIND[l] + '" data-pick="' + l + '"><span><b>' + LANG_NAME[l] + '</b><small>' + dueIn(l) + ' thẻ đến hạn</small></span></button>';
+    }).join('');
+    var reviewRow = '<div class="home-row k-review"><span><b>Ôn thẻ</b><small>' + (oneLang ? 'Nhớ lại từ đã lưu, app chấm và hẹn ngày ôn' : 'Chọn số thẻ') + '</small></span>' +
+      '<span class="home-sizes">' + lvlHtml + mixScopeHtml +
+        '<button type="button" data-e="low" title="5 phút, trắc nghiệm, không cần nói">Nhẹ 5</button>' +
+        '<button type="button" data-e="mid" title="15 phút">Vừa ' + sprint + '</button>' +
+        '<button type="button" data-e="high" title="30 phút, câu khó hơn">Kỹ 15</button>' +
+      '</span></div>';
+    var listHtml = pickLang
+      ? (st.pickLang ? '<div class="home-band"><span>Bước 1: học tiếng nào?</span></div>' + langRows +
+          '<button type="button" class="home-row k-review" data-e="mid"><span><b>Ôn lẫn cả ba tiếng</b><small>' + sprint + ' thẻ đến hạn trước</small></span></button>' : '')
+      : '<div class="home-band"><span>Việc hôm nay</span><span>Chọn một việc</span></div>' + reviewRow +
+        (oneLang
+          ? speakRow('drill', 'Luyện câu', 'Xem nghĩa tiếng Việt, nói cả câu, rồi so với câu mẫu') +
+            speakRow('sparring', 'Đối thoại', 'Nói qua lại vài lượt với AI') +
+            speakRow('long_form', 'Nói dài', 'Nói một mạch 60–90 giây theo chủ đề, AI chấm') +
+            speakRow('chunk', 'Ghép cụm', 'Ghép vài cụm đã học thành một câu nói, AI chấm') +
+            row('btnListenLab', 'Luyện nghe', 'Nghe từng đoạn ngắn rồi nhại lại') : '') +
+        (oneLang && st.lang === 'fr' ? row('btnConjExamHome', 'Chia động từ', 'Đủ 6 ngôi, ôn thi 24/12') : '') +
+        (VM.pathLabel && (dom === 'cs_ai' || (oneLang && st.lang === 'fr')) ? row('openPath', 'Lộ trình', VM.esc(VM.pathLabel())) : '');
+    var act = oneLang && VM.progressive ? VM.progressive.activation(st.lang, st.cards) : null;
 
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
@@ -17399,20 +17443,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<h1>' + VM.esc(isLangDom ? (LANG_NAME[st.lang] || 'Ngoại ngữ') : track.label) + '</h1>' +
         '<p>' + dueCount + ' thẻ đến hạn, hôm nay đã học ' + sk.todayCount + '/' + sk.minDaily + (sk.streak ? ', chuỗi ' + sk.streak + ' ngày' : '') + '</p>' +
       '</div>' +
-      '<button type="button" class="btn-primary" id="' + primary.id + '">' + primary.text + '</button>' +
-      (primary.hint ? '<p class="home-hint">' + VM.esc(primary.hint) + '</p>' : '') +
-      '<div class="home-list">' +
-        '<div class="home-band"><span>Việc hôm nay</span><span>Chọn một việc</span></div>' +
-        '<div class="home-row k-review"><span><b>Ôn thẻ</b><small>5, ' + sprint + ' hoặc 15 thẻ</small></span>' +
-          '<span class="home-sizes">' + lvlHtml + mixScopeHtml +
-            '<button type="button" data-e="low" title="5 phút, trắc nghiệm, không cần nói">Nhẹ</button>' +
-            '<button type="button" data-e="mid" title="15 phút">Vừa</button>' +
-            '<button type="button" data-e="high" title="30 phút, câu khó hơn">Kỹ</button>' +
-          '</span></div>' +
-        (isLangDom ? row('btnChunkSpeak', 'Luyện nói', 'Đối thoại, nói dài, ghép cụm') : '') +
-        (isLangDom ? row('btnListenLab', 'Luyện nghe', 'Nghe từng đoạn ngắn rồi nhại lại') : '') +
-        (isLangDom && (st.lang === 'fr' || st.lang === 'all') ? row('btnConjExamHome', 'Chia động từ', 'Đủ 6 ngôi, ôn thi 24/12') : '') +
-        (VM.pathLabel && (dom === 'cs_ai' || (isLangDom && (st.lang === 'fr' || st.lang === 'all'))) ? row('openPath', 'Lộ trình', VM.esc(VM.pathLabel())) : '') +
+      btnsHtml +
+      '<div class="home-list">' + listHtml +
         '<details id="adminToolsMenu">' +
           '<summary class="home-row"><span><b>Tiến độ và kho thẻ</b></span></summary>' +
           '<div class="home-tools">' +
@@ -17428,11 +17460,23 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (st.exerciseMode === 'listen_pinyin' || st.exerciseMode === 'type_speak') st.exerciseMode = 'auto';
       VM.startSession('mid');
     };
-    var bSmart = document.getElementById('btnSmartSession');
-    if (bSmart) bSmart.onclick = function () { VM.progressive.start(st.lang); };
+    var bpl = document.getElementById('btnPickLang');
+    if (bpl) bpl.onclick = function () { st.pickLang = true; VM.render(); };
+    main.querySelectorAll('[data-pick]').forEach(function (b) {
+      b.onclick = function () {
+        st.pickLang = false;
+        st.lang = b.getAttribute('data-pick');
+        VM._userNavigatedToEntry = true;
+        VM.render();
+      };
+    });
+    main.querySelectorAll('[data-speak]').forEach(function (b) {
+      b.onclick = function () {
+        try { localStorage.setItem('VM_VG_TAB', b.getAttribute('data-speak')); } catch (_) {}
+        if (VM.openChunkSpeak) VM.openChunkSpeak();
+      };
+    });
     if (isLangDom && VM.progressive) VM.progressive.maybeOnboard(st.lang);
-    var bcs = document.getElementById('btnChunkSpeak');
-    if (bcs) bcs.onclick = function () { st.speakFocus = false; if (VM.openChunkSpeak) VM.openChunkSpeak(); };
     var bll = document.getElementById('btnListenLab');
     if (bll) bll.onclick = function () { if (VM.openListenLab) VM.openListenLab(); };
     var bce = document.getElementById('btnConjExamHome');
@@ -17449,6 +17493,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         VM._userNavigatedToEntry = true;
         st.domain = b.getAttribute('data-dom') || 'languages';
         st.lang = 'all';
+        st.pickLang = false;
         st.levelFilter = 'all';
         if (VM.syncDomainPillsUi) VM.syncDomainPillsUi();
         VM.render();
