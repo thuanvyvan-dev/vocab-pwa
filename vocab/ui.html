@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@67">
+<meta name="vocab-ver" content="@68">
 <title>VOCAB-MINER</title>
 <style>
   :root {
     --bg: #131312; --card: #1b1b19; --card2: #232321; --border: #32312e;
     --text: #eceae4; --muted: #9d9a92; --accent: #e3a548; --accent2: #e9bd78;
-    --green: #7fb685; --blue: #9db4c0; --purple: #b3a5c9; --rose: #dba1a1;
+    --green: #7fb685; --blue: #7fa6d0; --purple: #b3a5c9; --rose: #dba1a1;
     --red: #d98880;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1089,6 +1089,28 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
 .rubric-item.on { background: none; color: var(--text); }
 .rubric-item.on .rubric-chk { color: var(--accent2); }
 
+/* Mỗi loại việc một màu: vàng = làm ngay, xanh dương = đọc và xem lại, xanh lá = đúng/tốt, đỏ = ghi âm và lỗi */
+.cs-read h3, .cs-result h4, .cs-sum h4 { color: var(--blue); font-weight: 600; }
+.cs-read { border-left: 2px solid var(--blue); padding-left: 14px; }
+.cs-read-item { border-top-color: var(--border); }
+.cs-fold, .cs-inbox { border-top: 0; margin-top: 18px; background: var(--card); border-radius: 10px; padding: 0 14px; }
+.cs-fold > summary, .cs-inbox > summary { color: var(--text); font-weight: 600; font-size: 15px; }
+.cs-inbox { border-left: 2px solid var(--blue); border-radius: 0 10px 10px 0; }
+.cs-inbox > summary small { color: var(--blue); font-weight: 500; }
+.cs-result > summary { padding: 12px 0; }
+.cs-result > summary b.sc-ok { color: var(--green); }
+.cs-result > summary b.sc-mid { color: var(--accent2); }
+.cs-result > summary b.sc-low { color: var(--red); }
+.cs-result > summary i { color: #1b1408; background: var(--accent); border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 600; }
+.quiet-select { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--text); }
+.cs-fold label .quiet-select { color: var(--text); }
+.cs-links button { color: var(--blue); }
+.cs-links button[data-sq-del], #btnSparReset { color: var(--muted); }
+.cs-result .cs-native-txt { color: var(--green); }
+.cs-fold > summary:focus-visible, .cs-inbox > summary:focus-visible, .cs-result > summary:focus-visible { outline: 1px solid var(--border); outline-offset: 0; }
+.cs-note { color: var(--muted); }
+.cs-topic { color: var(--text); }
+
 </style>
 </head>
 <body>
@@ -1112,7 +1134,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@67</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@68</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1165,7 +1187,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@67)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@68)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1205,7 +1227,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@67" };
+  var VM = { APP_VERSION: "@68" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -9170,7 +9192,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var heard = c.user_transcript || it.transcript || (it.chunks || []).join(', ') || 'Bài nói';
 
       return '<details class="cs-result" data-item="' + esc(it.id) + '"' + (itemOpen[it.id] ? ' open' : '') + '>' +
-        '<summary><b>' + esc(mainScore) + '</b><span>' + esc(heard.length > 64 ? heard.slice(0, 64) + '…' : heard) + '</span>' +
+        '<summary><b class="sc-' + (isNaN(Number(mainScore)) ? 'na' : Number(mainScore) >= 80 ? 'ok' : Number(mainScore) >= 60 ? 'mid' : 'low') + '">' + esc(mainScore) + '</b><span>' + esc(heard.length > 64 ? heard.slice(0, 64) + '…' : heard) + '</span>' +
           (!it.acked ? '<i>mới</i>' : '') + '</summary>' +
         mainHtml +
         (it.mode !== 'long_form' && c.target_used === false ? '<p class="cs-note">Chưa dùng được cụm yêu cầu.</p>' : '') +
