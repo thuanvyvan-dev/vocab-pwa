@@ -97,7 +97,7 @@
     if (!f) {
       f = document.createElement('iframe');
       f.id = 'app';
-      f.setAttribute('allow', 'microphone; clipboard-write; clipboard-read');
+      f.setAttribute('allow', 'microphone; autoplay; clipboard-write; clipboard-read');
       document.body.appendChild(f);
     }
     f.srcdoc = html;

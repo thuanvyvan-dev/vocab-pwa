@@ -8237,6 +8237,34 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     { id: 'custom', label: '✏️ Tự nhập bối cảnh', scenario: '', role: 'Người đối thoại bản xứ bám sát bối cảnh người học đặt ra.' }
   ];
 
+  var activeSparAudio = null;
+  var activeSparUrl = '';
+
+  function stopSparAudio() {
+    if (activeSparAudio) {
+      try { activeSparAudio.pause(); activeSparAudio.currentTime = 0; } catch (_) {}
+      activeSparAudio = null;
+    }
+    if (activeSparUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      try { URL.revokeObjectURL(activeSparUrl); } catch (_) {}
+      activeSparUrl = '';
+    }
+  }
+
+  function b64ToAudioSrc(b64, mime) {
+    var m = mime || 'audio/mpeg';
+    try {
+      if (typeof atob === 'function' && typeof Blob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var blobUrl = URL.createObjectURL(new Blob([bytes], { type: m }));
+        return { src: blobUrl, isBlob: true };
+      }
+    } catch (_) {}
+    return { src: 'data:' + m + ';base64,' + b64, isBlob: false };
+  }
+
   async function speakNeuralWithFallback(text, lang, rate, deps) {
     var d = deps || {};
     var clean = String(text || '').trim();
@@ -8263,14 +8291,38 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (resp && resp.ok) {
           var data = await resp.json();
           if (data && data.ok && data.audioBase64 && AudioCtor) {
-            var dataUrl = 'data:' + (data.mime || 'audio/mpeg') + ';base64,' + data.audioBase64;
-            var audio = new AudioCtor(dataUrl);
+            stopSparAudio();
+            var media = b64ToAudioSrc(data.audioBase64, data.mime || 'audio/mpeg');
+            if (media.isBlob) activeSparUrl = media.src;
+            var audio = new AudioCtor(media.src);
+            activeSparAudio = audio;
             var played = await new Promise(function (resolve) {
-              audio.onended = function () { resolve(true); };
-              audio.onerror = function () { resolve(false); };
+              var settled = false;
+              function done(ok) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(guard);
+                resolve(ok);
+              }
+              var guard = setTimeout(function () { done(false); }, 4000);
+              audio.onplaying = function () { done(true); };
+              audio.onended = function () {
+                if (activeSparAudio === audio) stopSparAudio();
+                done(true);
+              };
+              audio.onerror = function () {
+                if (activeSparAudio === audio) stopSparAudio();
+                done(false);
+              };
               var p = audio.play();
-              if (p && typeof p.catch === 'function') p.catch(function () { resolve(false); });
-              else if (!p) resolve(true);
+              if (p && typeof p.then === 'function') {
+                p.then(function () { done(true); }).catch(function () {
+                  if (activeSparAudio === audio) stopSparAudio();
+                  done(false);
+                });
+              } else if (!p) {
+                done(true);
+              }
             });
             if (played) return { ok: true, engine: 'edge-tts', voice: data.voice || '' };
           }
@@ -8278,6 +8330,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       } catch (_) {}
     }
 
+    stopSparAudio();
     if (vmSpeak) {
       try {
         vmSpeak(clean, lang || 'fr', Number(rate) || 1);
@@ -9189,6 +9242,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           hint: turnData.follow_up_hint_vi || '',
           revealed: false
         });
+        spar.busy = false;
         render('');
         var ttsRes = await speakNeuralWithFallback(turnData.ai_reply, subj, 1.0, { workerOnline: workerOnline });
         spar.ttsEngine = ttsRes && ttsRes.engine ? ttsRes.engine : '';
