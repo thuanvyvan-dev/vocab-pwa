@@ -8154,13 +8154,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return f ? f.label : '💼 Công việc';
   }
 
+  var FALLBACK_FILLER_RX = /(\b(?:um+|uh+|er+|ah+|like|you know|i mean|no,\s*no|euh+|ben|bah|genre|du coup|en fait)\b|那个|就是|然后)/gi;
+
   function highlightFillers(transcript, delivery) {
     var txt = String(transcript || '');
+    if (!txt) return '';
     var found = delivery && delivery.pause_filler && Array.isArray(delivery.pause_filler.fillers_found)
       ? delivery.pause_filler.fillers_found
       : [];
-    if (!found.length || !txt) return esc(txt);
     var html = esc(txt);
+    if (!found.length) {
+      return html.replace(FALLBACK_FILLER_RX, '<span class="filler-hit">$1</span>');
+    }
     found.forEach(function (f) {
       var w = String((f && f.word) || '').trim();
       if (!w) return;
@@ -8402,6 +8407,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       'Học ngoại ngữ thực dụng cho công việc so với học để thi lấy bằng',
       'Kinh nghiệm giải quyết một sự cố bất ngờ dưới áp lực thời gian'
     ];
+    var LS_SPAR = 'vm_cs_spar_v1';
+    function pickRandomTopic(prev) {
+      var pool = SPARRING_TOPICS.filter(function (t) { return t !== prev; });
+      return pool[Math.floor(Math.random() * pool.length)] || SPARRING_TOPICS[0];
+    }
     var spar = {
       scenarioId: 'exam',
       customScenario: '',
@@ -8412,9 +8422,41 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       history: [],
       summary: null,
       ttsEngine: '',
-      topicSeed: '',
+      topicSeed: pickRandomTopic(''),
       lastTopic: ''
     };
+    try {
+      var savedSpar = JSON.parse(lsGet(LS_SPAR, '') || 'null');
+      if (savedSpar && savedSpar.lang === subj) {
+        spar.scenarioId = savedSpar.scenarioId || 'exam';
+        spar.customScenario = savedSpar.customScenario || '';
+        spar.maxTurns = savedSpar.maxTurns || 4;
+        spar.turnIndex = Number(savedSpar.turnIndex) || 0;
+        spar.started = Boolean(savedSpar.started && Array.isArray(savedSpar.history) && savedSpar.history.length);
+        spar.history = Array.isArray(savedSpar.history) ? savedSpar.history : [];
+        spar.summary = savedSpar.summary || null;
+        spar.ttsEngine = savedSpar.ttsEngine || '';
+        spar.topicSeed = savedSpar.topicSeed || pickRandomTopic(savedSpar.lastTopic || '');
+        spar.lastTopic = savedSpar.lastTopic || spar.topicSeed;
+      }
+    } catch (_) {}
+    function saveSparState() {
+      try {
+        lsSet(LS_SPAR, JSON.stringify({
+          lang: subj,
+          scenarioId: spar.scenarioId,
+          customScenario: spar.customScenario,
+          maxTurns: spar.maxTurns,
+          turnIndex: spar.turnIndex,
+          started: spar.started,
+          history: spar.history,
+          summary: spar.summary,
+          ttsEngine: spar.ttsEngine,
+          topicSeed: spar.topicSeed,
+          lastTopic: spar.lastTopic
+        }));
+      } catch (_) {}
+    }
 
     var recActive = false;
     var recStartAt = 0;
@@ -8577,8 +8619,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           (st.hit ? '✅ ' : '❌ ') + esc(st.name) + (st.note_vi ? (' — ' + esc(st.note_vi)) : '') +
         '</div>';
       }).join('');
-      return '<div class="cs-sec"><b>🧱 Cấu trúc (' + esc(sc.score || 0) + '/100):</b><div class="struct-steps">' + steps + '</div>' +
-        (sc.missing_vi ? '<div style="font-size:12px;color:#fde68a;">💡 ' + esc(sc.missing_vi) + '</div>' : '') + '</div>';
+      return '<div class="cs-sec"><b>🧱 Cấu trúc (' + esc(sc.score || 0) + '/100):</b><div class="struct-steps" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">' + steps + '</div>' +
+        (sc.missing_vi ? '<div style="font-size:12px;color:#fde68a;margin-top:4px;">💡 ' + esc(sc.missing_vi) + '</div>' : '') + '</div>';
     }
 
     function renderClutterHtml(transcript, cc, delivery) {
@@ -8588,7 +8630,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '<div class="clutter-col"><div class="coach-lbl">🗣️ Bản gốc (tô đỏ từ đệm)</div>' + highlightFillers(transcript, delivery) + '</div>' +
         '<div class="clutter-col"><div class="coach-lbl">✂️ Clutter Cut' + (pct ? (' (-' + pct + '%)') : '') + '</div>' +
           (trimmed ? esc(trimmed) : '<span style="color:var(--muted);">Chưa có bản rút gọn AI (cần Worker Online).</span>') +
-          (cc && cc.note_vi ? ('<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">' + esc(cc.note_vi) + '</div>') : '') +
+          '<div style="font-size:11px;color:var(--muted);margin-top:4px;">' + esc((cc && cc.note_vi) ? (cc.note_vi + ' (Chỉ cắt từ đệm, giữ nguyên ngữ pháp gốc)') : 'Chỉ cắt từ đệm/ý lặp, giữ nguyên ngữ pháp gốc để so sánh.') + '</div>' +
         '</div>' +
       '</div>';
     }
@@ -8642,12 +8684,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           borrowed: '🔄 Từ mượn / sai ngữ cảnh',
           stt_or_stumble: '🗣️ Vấp / máy nghe nhầm',
           grammar: '📐 Ngữ pháp',
-          wording: '✂️ Diễn đạt tự nhiên'
+          wording: '💬 Tự nhiên hơn'
         };
         var heardLine = (c.user_transcript || it.transcript)
           ? '<div class="coach-heard" style="margin:6px 0;"><div class="coach-lbl">👂 Máy nghe được từ bạn:</div><div class="coach-heard-txt">' + highlightFillers(c.user_transcript || it.transcript, d) + '</div>' +
             (c.intended_vi ? '<div class="coach-intent">💬 Ý bạn muốn nói: ' + esc(c.intended_vi) + '</div>' : '') + '</div>'
           : '';
+        var distinctKinds = {};
+        if (Array.isArray(c.fixes)) c.fixes.forEach(function (fx) { distinctKinds[(fx && fx.kind) || 'wording'] = 1; });
+        var showFixKind = Object.keys(distinctKinds).length > 1;
         var fixesHtml = (Array.isArray(c.fixes) && c.fixes.length)
           ? '<div class="coach-fixes">' + c.fixes.map(function (fx) {
               var kind = fx && fx.kind ? String(fx.kind) : 'wording';
@@ -8657,7 +8702,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
                   (fx.fix ? '<span class="ans-right">' + esc(fx.fix) + '</span>' : '') + '</div>'
                 : '';
               return '<div class="coach-fix-item kind-' + esc(kind) + '">' +
-                '<div class="coach-fix-kind">' + esc(fixKindLabel[kind] || fixKindLabel.wording) + '</div>' +
+                (showFixKind ? '<div class="coach-fix-kind">' + esc(fixKindLabel[kind] || fixKindLabel.wording) + '</div>' : '') +
                 diff +
                 (fx.reason_vi ? '<div class="coach-fix-why">' + esc(fx.reason_vi) + '</div>' : '') +
               '</div>';
@@ -8665,19 +8710,23 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           : ((c.errors_vi && c.errors_vi.length)
             ? '<ul style="margin:4px 0 4px 18px;">' + c.errors_vi.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>'
             : '');
+        var rawNote = String(c.naturalness_vi || '');
+        var noAudioRe = /\s*Không có dữ liệu âm thanh[^.]*\.?/i;
+        var hasNoAudioNote = noAudioRe.test(rawNote);
+        var cleanNote = rawNote.replace(noAudioRe, '').trim();
 
         bodyHtml = buildKaizenSpotlight(it) +
-          renderDeliveryGrid(d, it.kaizen_focus || kaizenFocus) +
-          renderStructureHtml(c.structure_check) +
-          (c.clutter_cut && c.clutter_cut.trimmed_text ? renderClutterHtml(c.user_transcript || it.transcript, c.clutter_cut, d) : heardLine) +
-          (c.naturalness_vi ? '<div class="cs-sec"><b>1. Nhận xét:</b> ' + esc(c.naturalness_vi) + '</div>' : '') +
-          (fixesHtml ? '<div class="cs-sec"><b>2. Chỗ cần sửa:</b> ' + fixesHtml + '</div>' : '') +
           (c.native_upgrade
-            ? '<div class="cs-sec cs-native"><b>3. Bản gợi ý tự nhiên:</b> <span class="cs-native-txt">' + esc(c.native_upgrade) + '</span>' +
+            ? '<div class="cs-sec cs-native"><b>✨ Bản gợi ý tự nhiên (nói nhại theo):</b> <span class="cs-native-txt">' + esc(c.native_upgrade) + '</span>' +
                 (c.native_reading ? '<div class="cs-pinyin">' + esc(c.native_reading) + '</div>' : '') +
                 (c.native_vi ? '<div class="coach-native-vi">→ ' + esc(c.native_vi) + '</div>' : '') +
               '</div>'
-            : '');
+            : '') +
+          (cleanNote ? '<div class="cs-sec"><b>1. Nhận xét:</b> ' + esc(cleanNote) + (hasNoAudioNote ? ' <span class="cs-badge" style="background:#1e293b;color:#94a3b8;">🔇 Chưa chấm nhịp âm thanh</span>' : '') + '</div>' : '') +
+          (fixesHtml ? '<div class="cs-sec"><b>2. Chỗ cần sửa:</b> ' + fixesHtml + '</div>' : '') +
+          renderDeliveryGrid(d, it.kaizen_focus || kaizenFocus) +
+          renderStructureHtml(c.structure_check) +
+          (c.clutter_cut && c.clutter_cut.trimmed_text ? renderClutterHtml(c.user_transcript || it.transcript, c.clutter_cut, d) : heardLine);
       }
 
       var savePicker = (savePickerFor === it.id)
@@ -8701,6 +8750,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '<button type="button" class="btn-ghost" data-sb-pick="' + esc(it.id) + '">⭐ Lưu Storybank</button>' +
           (!it.offlineOnly && c.native_upgrade ? '<button type="button" class="btn-ghost cs-save-btn" data-sq-save="' + esc(it.id) + '">+ Lưu thẻ FSRS</button>' : '') +
           (!it.acked && !it.offlineOnly ? '<button type="button" class="btn-ghost cs-ack-btn" data-sq-ack="' + esc(it.id) + '">✓ Đã xem</button>' : '') +
+          '<button type="button" class="btn-ghost" data-sq-del="' + esc(it.id) + '" style="margin-left:auto;color:#fca5a5;">🗑 Xóa</button>' +
         '</div>' +
         savePicker +
       '</div>';
@@ -8843,7 +8893,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
                '</div>' +
                (spar.scenarioId === 'custom'
                  ? '<input type="text" class="cs-topic-input" id="csSparCustom" value="' + esc(spar.customScenario) + '" placeholder="Nhập bối cảnh đối thoại..."> '
-                 : '') +
+                 : ('<div style="display:flex;gap:6px;align-items:center;margin-top:8px;">' +
+                      '<input type="text" class="cs-topic-input" id="csSparTopic" value="' + esc(spar.topicSeed) + '" placeholder="Chủ đề phiên đối thoại (có thể sửa trực tiếp)..." style="flex:1;margin:0;">' +
+                      '<button type="button" class="btn-ghost" id="btnSparShuffle" style="white-space:nowrap;">🎲 Đổi đề</button>' +
+                    '</div>')) +
                '<div class="cs-chip-row" style="margin-top:6px;">' +
                  [3, 4, 5].map(function (n) {
                    return '<button type="button" class="cs-chip ' + (spar.maxTurns === n ? 'active' : '') + '" data-spar-turns="' + n + '">' + n + ' lượt</button>';
@@ -8868,6 +8921,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
            '</div>')
         : '';
 
+      var prevScrollY = typeof window !== 'undefined' ? (window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0) : 0;
       app.innerHTML = [
         '<div class="study-wrap chunk-speak-wrap">',
         '  <div class="cs-top-bar">',
@@ -8935,23 +8989,35 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       });
       var sparTurnBtns = app.querySelectorAll('[data-spar-turns]');
       sparTurnBtns.forEach(function (b) {
-        b.onclick = function () { spar.maxTurns = Number(b.getAttribute('data-spar-turns')) || 4; render(''); };
+        b.onclick = function () { spar.maxTurns = Number(b.getAttribute('data-spar-turns')) || 4; saveSparState(); render(''); };
       });
       var sparCust = document.getElementById('csSparCustom');
-      if (sparCust) sparCust.oninput = function () { spar.customScenario = sparCust.value; };
+      if (sparCust) sparCust.oninput = function () { spar.customScenario = sparCust.value; saveSparState(); };
+      var sparTopicIn = document.getElementById('csSparTopic');
+      if (sparTopicIn) sparTopicIn.oninput = function () { spar.topicSeed = sparTopicIn.value; saveSparState(); };
+      var bSparShuffle = document.getElementById('btnSparShuffle');
+      if (bSparShuffle) bSparShuffle.onclick = function () {
+        spar.topicSeed = pickRandomTopic(spar.topicSeed || spar.lastTopic);
+        spar.lastTopic = spar.topicSeed;
+        saveSparState();
+        render('');
+      };
       var bSparStart = document.getElementById('btnSparStart');
       if (bSparStart) bSparStart.onclick = function () { runSparTurnClient(''); };
       var bSparFin = document.getElementById('btnSparFinish');
       if (bSparFin) bSparFin.onclick = finishSparringSession;
       var bSparReset = document.getElementById('btnSparReset');
       if (bSparReset) bSparReset.onclick = function () {
-        spar.started = false; spar.turnIndex = 0; spar.history = []; spar.summary = null; spar.busy = false; spar.topicSeed = '';
+        spar.started = false; spar.turnIndex = 0; spar.history = []; spar.summary = null; spar.busy = false;
+        spar.topicSeed = pickRandomTopic(spar.lastTopic || spar.topicSeed);
+        spar.lastTopic = spar.topicSeed;
+        saveSparState();
         render('');
       };
       app.querySelectorAll('[data-spar-eye]').forEach(function (b) {
         b.onclick = function () {
           var i = Number(b.getAttribute('data-spar-eye'));
-          if (spar.history[i]) { spar.history[i].revealed = !spar.history[i].revealed; render(''); }
+          if (spar.history[i]) { spar.history[i].revealed = !spar.history[i].revealed; saveSparState(); render(''); }
         };
       });
       app.querySelectorAll('[data-spar-play]').forEach(function (b) {
@@ -9145,7 +9211,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       });
       app.querySelectorAll('[data-sq-del]').forEach(function (btn) {
         btn.onclick = async function () {
-          try { await workerJson('/speak-queue/ack', { id: btn.getAttribute('data-sq-del'), remove: true }); } catch (_) {}
+          var delId = btn.getAttribute('data-sq-del');
+          offlineItems = offlineItems.filter(function (x) { return x && x.id !== delId; });
+          inboxItems = inboxItems.filter(function (x) { return x && x.id !== delId; });
+          render(lastStatus);
+          try { await workerJson('/speak-queue/ack', { id: delId, remove: true }); } catch (_) {}
           refreshInbox();
         };
       });
@@ -9173,6 +9243,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           btn.disabled = true;
         };
       });
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function' && prevScrollY > 0) {
+        window.scrollTo(0, prevScrollY);
+      }
     }
 
     function getSparScenarioObj() {
@@ -9239,6 +9312,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           scenario_vi: scObj.scenario,
           history: spar.history.map(function (h) { return { role: h.role, text: h.text }; })
         });
+        saveSparState();
         render('✅ Hoàn thành phiên đối thoại!');
         if (typeof VM !== 'undefined' && VM.recordDailyEffort) VM.recordDailyEffort(5);
         if (typeof VM !== 'undefined' && VM.neuro && VM.neuro.triggerGapEffect) {
@@ -9259,6 +9333,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         spar.turnIndex += 1;
         spar.history.push({ role: 'user', text: userTranscript, turn: spar.turnIndex });
       }
+      saveSparState();
       render(userTranscript ? '⏳ Đối tác đang nghe & suy nghĩ...' : '⏳ Đối tác đang mở lời...');
       try {
         var scObj = getSparScenarioObj();
@@ -9281,9 +9356,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           revealed: false
         });
         spar.busy = false;
+        saveSparState();
         render('');
         var ttsRes = await speakNeuralWithFallback(turnData.ai_reply, subj, 1.0, { workerOnline: workerOnline });
         spar.ttsEngine = ttsRes && ttsRes.engine ? ttsRes.engine : '';
+        saveSparState();
         render('');
         if (turnData.should_end || spar.turnIndex >= spar.maxTurns) {
           spar.busy = false;
