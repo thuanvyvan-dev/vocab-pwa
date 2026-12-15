@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@76">
+<meta name="vocab-ver" content="@77">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1273,7 +1273,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@76</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@77</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1327,7 +1327,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@76)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@77)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1367,7 +1367,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@76" };
+  var VM = { APP_VERSION: "@77" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8792,23 +8792,71 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return JSON.parse(s >= 0 && e > s ? txt.slice(s, e + 1) : txt);
   }
 
+  var GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
   async function callGroqSparringLlm(prompt, groqKey) {
-    var resp = await fetch('https' + ':' + '//api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + groqKey,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        temperature: 0.6,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
-    if (!resp.ok) throw new Error('groq_llm_' + resp.status);
-    var data = await resp.json();
-    var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    return extractJsonSafe(content);
+    var lastErr;
+    for (var i = 0; i < GROQ_MODELS.length; i++) {
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var tid = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
+      try {
+        var resp = await fetch('https' + ':' + '//api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + groqKey,
+            'Content-Type': 'application/json'
+          },
+          signal: ctrl ? ctrl.signal : undefined,
+          body: JSON.stringify({
+            model: GROQ_MODELS[i],
+            temperature: 0.6,
+            reasoning_effort: 'low',
+            response_format: { type: 'json_object' },
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+        if (!resp.ok) {
+          lastErr = new Error(resp.status === 401 ? 'sai key' : resp.status === 429 ? 'hết lượt' : 'lỗi ' + resp.status);
+          if (resp.status === 401) break;
+          continue;
+        }
+        var data = await resp.json();
+        return extractJsonSafe(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+      } catch (err) { lastErr = err; } finally { clearTimeout(tid); }
+    }
+    throw lastErr;
+  }
+
+  // Lớp cuối khi không còn AI nào: câu hỏi chung hợp với mọi chủ đề, để buổi nói vẫn đi tiếp. [câu, nghĩa, pinyin]
+  var OFFLINE_TURNS = {
+    en: [
+      ["Let's talk about the topic on your screen. What is your own experience with it?", 'Nói về chủ đề trên màn hình nhé. Bạn từng trải qua chuyện này thế nào?'],
+      ['Can you give me a specific example?', 'Bạn cho tôi một ví dụ cụ thể được không?'],
+      ['Some people would disagree with you. What would you say to them?', 'Có người sẽ không đồng ý với bạn. Bạn sẽ nói gì với họ?'],
+      ['What would you do differently next time?', 'Lần sau bạn sẽ làm khác đi thế nào?'],
+      ['If a friend asked for your advice on this, what would you say?', 'Nếu một người bạn hỏi ý kiến về chuyện này, bạn sẽ khuyên gì?'],
+      ["Thanks, I enjoyed this talk. Let's stop here for today.", 'Cảm ơn, nói chuyện vui lắm. Hôm nay dừng ở đây nhé.']
+    ],
+    fr: [
+      ["Parlons du sujet affiché à l'écran. Quelle est votre propre expérience ?", 'Nói về chủ đề trên màn hình nhé. Bạn từng trải qua chuyện này thế nào?'],
+      ['Pouvez-vous me donner un exemple précis ?', 'Bạn cho tôi một ví dụ cụ thể được không?'],
+      ["Certaines personnes ne sont pas d'accord avec vous. Que leur répondez-vous ?", 'Có người không đồng ý với bạn. Bạn trả lời họ thế nào?'],
+      ['Que feriez-vous différemment la prochaine fois ?', 'Lần sau bạn sẽ làm khác đi thế nào?'],
+      ['Si un ami vous demandait conseil, que lui diriez-vous ?', 'Nếu một người bạn xin lời khuyên, bạn sẽ nói gì?'],
+      ["Merci pour cette conversation. On s'arrête là pour aujourd'hui.", 'Cảm ơn bạn đã trò chuyện. Hôm nay dừng ở đây nhé.']
+    ],
+    zh: [
+      ['我们来聊聊屏幕上的话题吧。你自己有什么经历？', 'Nói về chủ đề trên màn hình nhé. Bạn từng trải qua chuyện này thế nào?', 'Wǒmen lái liáoliao píngmù shàng de huàtí ba. Nǐ zìjǐ yǒu shénme jīnglì?'],
+      ['你能举一个具体的例子吗？', 'Bạn cho một ví dụ cụ thể được không?', 'Nǐ néng jǔ yí ge jùtǐ de lìzi ma?'],
+      ['有些人可能不同意你的看法。你会怎么回答他们？', 'Có người có thể không đồng ý với bạn. Bạn sẽ trả lời họ thế nào?', 'Yǒuxiē rén kěnéng bù tóngyì nǐ de kànfǎ. Nǐ huì zěnme huídá tāmen?'],
+      ['下一次你会怎么做？', 'Lần sau bạn sẽ làm thế nào?', 'Xià yí cì nǐ huì zěnme zuò?'],
+      ['如果朋友问你的意见，你会怎么说？', 'Nếu bạn bè hỏi ý kiến, bạn sẽ nói thế nào?', 'Rúguǒ péngyou wèn nǐ de yìjiàn, nǐ huì zěnme shuō?'],
+      ['谢谢你，今天聊得很开心。我们就到这里吧。', 'Cảm ơn bạn, hôm nay nói chuyện rất vui. Mình dừng ở đây nhé.', 'Xièxie nǐ, jīntiān liáo de hěn kāixīn. Wǒmen jiù dào zhèlǐ ba.']
+    ]
+  };
+  function offlineTurn(lang, turnIndex, maxTurns) {
+    var rows = OFFLINE_TURNS[lang] || OFFLINE_TURNS.en;
+    var row = turnIndex >= maxTurns ? rows[rows.length - 1] : rows[Math.min(turnIndex, rows.length - 2)];
+    return { ai_reply: row[0], ai_reply_vi: row[1], ai_reading: row[2] || '', follow_up_hint_vi: '', should_end: turnIndex >= maxTurns, offline: true };
   }
 
   async function openChunkSpeak() {
@@ -9454,6 +9502,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
               '<button type="button" data-spar-slow="' + idx + '">Chậm hơn</button>' +
               '<button type="button" data-spar-eye="' + idx + '">' + (h.revealed ? 'Ẩn chữ' : 'Hiện chữ') + '</button>' +
             '</div>' +
+            (h.offline && idx === lastAi && !spar.summary ? '<p class="cs-note">Câu hỏi có sẵn vì chưa gọi được AI' + (groqErr ? ' (Groq: ' + esc(groqErr) + ')' : '') + '. Cứ nói tiếp, lượt sau app tự gọi lại AI.</p>' : '') +
             (h.hint && idx === lastAi && !spar.summary ? '<p class="cs-note">Gợi ý: ' + esc(h.hint) + '</p>' : '') +
           '</div>';
         }).join('');
@@ -9936,6 +9985,21 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       };
     }
 
+    // Worker khởi động lại mất vài giây. Đang nối mà rớt thì chờ nó lên rồi gửi lại một lần.
+    async function sparringWorker(path, payload) {
+      try { return await workerJson(path, payload); } catch (err) {
+        if (!workerOnline || !err || err.message !== 'worker_offline') throw err;
+        for (var i = 0; i < 10; i++) {
+          await new Promise(function (r) { setTimeout(r, 1500); });
+          var up = await workerJson('/health').catch(function () { return null; });
+          if (up && up.ok) return workerJson(path, payload);
+        }
+        workerOnline = false;
+        throw err;
+      }
+    }
+    var groqErr = '';
+
     async function callSparringTurnAi(payload) {
       var gk = '';
       try { gk = localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) {}
@@ -9946,10 +10010,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             '{"ai_reply":"...","ai_reply_vi":"...","ai_reading":"","follow_up_hint_vi":"...","negotiation_type":"clarify","should_end":false}',
             JSON.stringify(payload)
           ].join('\n');
-          return await callGroqSparringLlm(p, gk);
-        } catch (_) {}
+          var out = await callGroqSparringLlm(p, gk);
+          groqErr = '';
+          if (out) return out;
+        } catch (err) { groqErr = err && err.name === 'AbortError' ? 'quá lâu' : String(err && err.message || err); }
       }
-      var res = await workerJson('/sparring/turn', payload);
+      var res = await sparringWorker('/sparring/turn', payload);
       if (!res || !res.ok || !res.turn) throw new Error((res && res.error) || 'sparring_turn_failed');
       return res.turn;
     }
@@ -9964,10 +10030,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             '{"overall_score":0,"fluency_vi":"...","strengths_vi":"...","fixes":[{"said":"...","fix":"...","reason_vi":"...","kind":"wording"}],"natural_upgrades":[{"context_vi":"...","native":"...","native_vi":"..."}],"next_focus_vi":"..."}',
             JSON.stringify(payload)
           ].join('\n');
-          return await callGroqSparringLlm(p, gk);
-        } catch (_) {}
+          var out = await callGroqSparringLlm(p, gk);
+          groqErr = '';
+          if (out) return out;
+        } catch (err) { groqErr = err && err.name === 'AbortError' ? 'quá lâu' : String(err && err.message || err); }
       }
-      var res = await workerJson('/sparring/summary', payload);
+      var res = await sparringWorker('/sparring/summary', payload);
       if (!res || !res.ok || !res.summary) throw new Error((res && res.error) || 'sparring_summary_failed');
       return res.summary;
     }
@@ -9999,7 +10067,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       } catch (err) {
         spar.busy = false;
         spar.waiting = '';
-        render('Chưa tổng kết được. ' + (err && err.message ? err.message : err));
+        render('Chưa chấm được vì AI đang tắt. Bài nói vẫn được giữ, khi AI chạy lại thì bấm Tổng kết luôn.');
       } finally {
         spar.busy = false;
         spar.waiting = '';
@@ -10071,7 +10139,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       render('');
       try {
         var ready = !userTranscript && opening && opening.key === JSON.stringify(req.body) ? opening.turn : null;
-        var turnData = await (ready || callSparringTurnAi(req.body));
+        var turnData;
+        try { turnData = await (ready || callSparringTurnAi(req.body)); if (!turnData || !turnData.ai_reply) throw new Error('empty_turn'); }
+        catch (_) { turnData = offlineTurn(subj, spar.turnIndex, spar.maxTurns); }
         if (!userTranscript) { opening = null; lsSet(LS_OPENING, 'null'); }
         spar.history.push({
           role: 'ai',
@@ -10081,6 +10151,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           vi: turnData.ai_reply_vi || '',
           reading: turnData.ai_reading || '',
           hint: turnData.follow_up_hint_vi || '',
+          offline: Boolean(turnData.offline),
           revealed: lsGet(LS_SPAR_TEXT, '1') !== '0'
         });
         spar.busy = false;
