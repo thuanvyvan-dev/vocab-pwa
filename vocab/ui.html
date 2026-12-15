@@ -8853,6 +8853,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             : ('<div class="spar-chat">' + chatHtml + '</div>' +
                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
                  (!spar.summary ? '<button type="button" class="mic-btn mic-primary cs-mic" id="csMicToggle" style="flex:1;">' + (recActive ? '⏹ Gửi câu đáp trả' : (spar.busy ? '⏳ Đang phản hồi...' : '🎙️ Bấm đáp trả')) + '</button>' : '') +
+                 (recActive ? '<button type="button" class="btn-ghost cs-cancel" id="csMicCancel">↺ Hủy / Thu lại</button>' : '') +
                  (!spar.summary && spar.turnIndex >= 2 ? '<button type="button" class="btn-sec" id="btnSparFinish"' + (spar.busy ? ' disabled' : '') + '>🏁 Tổng kết ngay</button>' : '') +
                  '<button type="button" class="btn-ghost" id="btnSparReset">↻ Phiên mới</button>' +
                '</div>' +
