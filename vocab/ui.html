@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@78">
+<meta name="vocab-ver" content="@79">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1273,7 +1273,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@78</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@79</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1327,7 +1327,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@78)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@79)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1367,7 +1367,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@78" };
+  var VM = { APP_VERSION: "@79" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -17735,6 +17735,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var history = [];
     var pinnedWord = null;
     var revealedWord = '';
+    var meaningState = {}; // word -> 'loading' | 'failed'
     var modal = document.getElementById('hskTriageModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -17752,6 +17753,20 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           it.committed = true;
           if (typeof it.commit === 'function') it.commit();
         }
+      });
+    }
+
+    // Từ HSK 1–3 chưa có nghĩa sẵn: khi hiện đáp án thì tự xin nghĩa + câu ví dụ từ Worker AI.
+    function fetchMeaning(word) {
+      if (!VM.fetchHskSentence) return;
+      meaningState[word] = 'loading';
+      VM.fetchHskSentence(word, curLv).then(function (it) {
+        if (it) extraByW[word] = it;
+        delete meaningState[word];
+        if (modal.classList.contains('open')) renderModal();
+      }).catch(function () {
+        meaningState[word] = 'failed';
+        if (modal.classList.contains('open')) renderModal();
       });
     }
 
@@ -17788,6 +17803,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '<div style="text-align:center;margin-bottom:8px;">' +
               (shown ? pyHtml : '<button type="button" class="mini-btn" id="btnHskReveal">Hiện pinyin + nghĩa (3)</button>') +
               ' <button type="button" class="mini-btn" id="btnHskSpeak">Nghe</button></div>' +
+            (shown && !meaning ? '<div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:8px;">' + (meaningState[cur.w] === 'loading' ? 'Đang tra nghĩa…' : 'Chưa có nghĩa cho từ này (HSK 1–3 chưa có sẵn). Bấm "Xin câu ví dụ" khi Worker AI bật.') + '</div>' : '') +
             (shown && meaning ? '<div style="text-align:center;font-size:15px;color:var(--green);font-weight:700;margin-bottom:8px;">' + VM.esc(meaning) + '</div>' : '') +
             (sent ? '<div style="background:var(--bg);padding:10px;border-radius:10px;font-size:14px;margin-bottom:10px;"><div class="lang-zh">' + VM.esc(sent) + '</div>' + (sentVi ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">' + VM.esc(sentVi) + '</div>' : '') + '</div>'
               : '<div style="text-align:center;margin-bottom:10px;"><button type="button" class="mini-btn" id="btnHskGenSent">Xin câu ví dụ (Worker AI)</button></div>') +
@@ -17839,6 +17855,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       }
       if (cur) {
         var bReveal = document.getElementById('btnHskReveal');
+        var needAi = !meaning && !sent && !meaningState[cur.w];
+        if (shown && needAi) fetchMeaning(cur.w);
         if (bReveal) bReveal.onclick = function () { revealedWord = cur.w; renderModal(); };
         var bSpk = document.getElementById('btnHskSpeak');
         if (bSpk) bSpk.onclick = function () { VM.speak(sent || cur.w, 'zh'); };
@@ -17889,7 +17907,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var k = modal._hskKeys || {};
       var fn = e.key === '1' ? k.known : e.key === '2' ? k.need
         : (e.key === '3' || e.key === ' ') ? k.reveal : e.key === 'Backspace' ? k.undo : null;
-      if (typeof fn === 'function') { e.preventDefault(); fn(); }
+      if (typeof fn === 'function') {
+        e.preventDefault();
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // tránh viền focus dính lại sau khi vẽ lại
+        fn();
+      }
     };
     document.addEventListener('keydown', modal._hskKeyHandler);
 
