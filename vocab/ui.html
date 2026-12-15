@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@64">
+<meta name="vocab-ver" content="@65">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -972,7 +972,7 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@64</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@65</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -1020,7 +1020,7 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@64)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@65)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -1058,7 +1058,7 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@64" };
+  var VM = { APP_VERSION: "@65" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -4680,7 +4680,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     promptBoxOpen: false,
     roadmapOpen: false,
     settings: {
-      pro_hud: true,
+      pro_hud: false,
       sprint_size: '10', sound_enabled: '1', notify_hours: '8,20', ntfy_topic: '',
       fr_level: 'A1', zh_level: 'HSK4', en_level: 'B2',
       fr_stt_locale: 'fr-FR', llm_api_url: '', llm_configured: '0',
@@ -9185,11 +9185,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '  <div class="cs-top-bar">',
         '    <button type="button" class="btn-ghost" id="csBack">← Quay lại</button>',
         '    <div class="cs-top-right">',
-        '      <button type="button" class="btn-ghost" id="csToggleSb">📚 Storybank</button>',
+        '      <button type="button" class="btn-ghost vm-pro-only" id="csToggleSb">📚 Storybank</button>',
         '      <span class="cs-worker-badge ' + (workerOnline ? 'online' : 'offline') + '" id="csWorkerBadge">' + (workerOnline ? '🟢 Worker Online' : '🔴 Offline') + '</span>',
         '    </div>',
         '  </div>',
-        '  <div class="cs-tabs">',
+        '  <div class="cs-tabs vm-pro-only">',
         '    <button type="button" class="cs-tab ' + (activeTab === 'chunk' ? 'active' : '') + '" data-tab="chunk">🧩 Phản xạ Ghép Chunk</button>',
         '    <button type="button" class="cs-tab ' + (activeTab === 'long_form' ? 'active' : '') + '" data-tab="long_form">🎤 Nói dài 60–90s</button>',
         '    <button type="button" class="cs-tab ' + (activeTab === 'sparring' ? 'active' : '') + '" data-tab="sparring">💬 Đối thoại (3–5 lượt)</button>',
@@ -12421,7 +12421,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
   function setProHud(on) {
     var v = !!on;
-    save({ pro_hud: v });
+    save({ pro_hud: v, pro_hud_v3: '1' });
     if (typeof document !== 'undefined' && document.body) document.body.dataset.proHud = String(v);
     if (VM.render) VM.render();
     return v;
@@ -20596,7 +20596,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   VM.render = function () {
     var st = VM.state;
     var pro = st.settings.pro_hud;
-    st.settings.pro_hud = !(pro === false || pro === 0 || pro === 'false' || pro === '0');
+    // Simple mode is the default; existing installs are migrated once, then the learner's own choice sticks.
+    if (!st.settings.pro_hud_v3) {
+      st.settings.pro_hud_v3 = '1';
+      pro = false;
+      if (VM.saveLocal) VM.saveLocal();
+      if (VM.rpc) VM.rpc('apiSaveSettings', [{ pro_hud: false, pro_hud_v3: '1' }]).catch(function () {});
+    }
+    st.settings.pro_hud = pro === true || pro === 1 || pro === 'true' || pro === '1';
     if (document.body) document.body.dataset.proHud = String(st.settings.pro_hud);
     if (fsrsSessionLang && (st.view !== 'study' || fsrsSessionLang !== st.lang)) {
       if (VM.endBehaviorSession) VM.endBehaviorSession('fsrs', st.view !== 'summary');
