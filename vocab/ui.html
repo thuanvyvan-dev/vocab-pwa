@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@79">
+<meta name="vocab-ver" content="@80">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1273,7 +1273,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@79</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@80</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1327,7 +1327,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@79)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@80)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1367,7 +1367,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@79" };
+  var VM = { APP_VERSION: "@80" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -15640,26 +15640,80 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (VM.state.cards.length !== before) VM.saveLocal();
     return VM.state.cards.length !== before;
   };
-  VM.fetchHskSentence = function (word, levelNum) {
+  // Groq trước (khoảng 1–2 giây), lỗi hay hết lượt thì mới nhờ Worker AI (15–40 giây vì phải mở CLI).
+  var HSK_GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+  function groqHskSentence(word, levelNum) {
+    var key = '';
+    try { key = localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) {}
+    if (!key) return Promise.reject(new Error('no_groq_key'));
+    var prompt = 'Tạo 1 câu ví dụ tiếng Trung ngắn gọn, giao tiếp tự nhiên ở trình độ HSK' + (Number(levelNum) || 1) +
+      ' có chứa đúng từ "' + word + '".\n' +
+      'Trả JSON thuần đúng 3 khóa, không markdown: {"meaning_vi":"nghĩa ngắn của từ","sentence":"câu tiếng Trung chứa từ mục tiêu","sentence_vi":"dịch câu sang tiếng Việt"}';
+    function tryModel(i) {
+      if (i >= HSK_GROQ_MODELS.length) return Promise.reject(new Error('groq_failed'));
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var tid = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+      return fetch('https' + ':' + '//api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify({
+          model: HSK_GROQ_MODELS[i], temperature: 0.5, reasoning_effort: 'low',
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: prompt }]
+        })
+      }).then(function (r) {
+        if (r.status === 401) throw new Error('groq_bad_key');
+        if (!r.ok) throw new Error('groq_' + r.status);
+        return r.json();
+      }).then(function (j) {
+        var x = JSON.parse(j.choices[0].message.content);
+        var out = {
+          meaning_vi: String(x.meaning_vi || '').trim().slice(0, 200),
+          sentence: String(x.sentence || '').trim().slice(0, 200),
+          sentence_vi: String(x.sentence_vi || '').trim().slice(0, 300)
+        };
+        if (!out.meaning_vi || !out.sentence || !out.sentence_vi || out.sentence.indexOf(word) < 0) throw new Error('groq_bad_json');
+        return out;
+      }).then(function (v) { clearTimeout(tid); return v; }, function (err) {
+        clearTimeout(tid);
+        if (err && err.message === 'groq_bad_key') throw err;
+        return tryModel(i + 1);
+      });
+    }
+    return tryModel(0);
+  }
+  function workerHskSentence(body) {
     var url = 'http' + ':' + '//127.0.0.1:17890/hsk-sentence';
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ word: word, level: Number(levelNum) || 1 })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.ok || !j.item) throw new Error((j && j.error) || 'Worker unavailable');
-      return j.item;
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); });
+  }
+  VM.fetchHskSentence = function (word, levelNum) {
+    return groqHskSentence(word, levelNum).catch(function () {
+      return workerHskSentence({ word: word, level: Number(levelNum) || 1 }).then(function (j) {
+        if (!j || !j.ok || !j.item) throw new Error((j && j.error) || 'Worker unavailable');
+        return j.item;
+      });
     });
   };
   VM.fetchHskSentenceBatch = function (words, levelNum) {
-    var url = 'http' + ':' + '//127.0.0.1:17890/hsk-sentence';
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ words: words, level: Number(levelNum) || 1 })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.ok || !Array.isArray(j.items)) throw new Error((j && j.error) || 'Worker unavailable');
-      return j.items;
+    var list = (words || []).slice(0, 10);
+    var items = [];
+    var chain = Promise.resolve();
+    list.forEach(function (w) {
+      chain = chain.then(function () {
+        return groqHskSentence(w, levelNum).then(function (it) { items.push(Object.assign({ word: w }, it)); }, function () { items.push({ word: w, error: 'groq' }); });
+      });
+    });
+    return chain.then(function () {
+      if (items.some(function (it) { return it.sentence; })) return items;
+      return workerHskSentence({ words: list, level: Number(levelNum) || 1 }).then(function (j) {
+        if (!j || !j.ok || !Array.isArray(j.items)) throw new Error((j && j.error) || 'Worker unavailable');
+        return j.items;
+      });
     });
   };
   VM.rehydrateStarterCards = function (cards) {
