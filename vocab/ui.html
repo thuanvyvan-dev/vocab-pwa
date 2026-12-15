@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@77">
+<meta name="vocab-ver" content="@78">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1273,7 +1273,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@77</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@78</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1327,7 +1327,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@77)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@78)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1367,7 +1367,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@77" };
+  var VM = { APP_VERSION: "@78" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -17734,6 +17734,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var extraByW = {};
     var history = [];
     var pinnedWord = null;
+    var revealedWord = '';
     var modal = document.getElementById('hskTriageModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -17765,6 +17766,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var meaning = (ex && ex.meaning_vi) || (cur && cur.vi) || '';
       var sent = (ex && ex.sentence) || (cur && cur.s) || '';
       var sentVi = (ex && ex.sentence_vi) || (cur && cur.sv) || '';
+      var shown = Boolean(cur && revealedWord === cur.w);
       var pyHtml = cur && cur.py && VM.pyColorHtml ? VM.pyColorHtml(String(cur.py).split(/\s+/)) : VM.esc(cur ? cur.py : '');
 
       var lvTabs = [1, 2, 3, 4].map(function (lv) {
@@ -17773,7 +17775,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
       var prevItem = history.length ? history[history.length - 1] : null;
       var undoBtnHtml = prevItem
-        ? '<div style="margin-top:8px;"><button type="button" class="btn-sec" id="btnHskUndo" style="width:100%;padding:9px;font-size:13px;">↩ Quay lại (' + VM.esc(prevItem.word) + ')</button></div>'
+        ? '<div style="margin-top:8px;"><button type="button" class="btn-sec" id="btnHskUndo" style="width:100%;padding:9px;font-size:13px;">↩ Quay lại · Backspace (' + VM.esc(prevItem.word) + ')</button></div>'
         : '';
 
       var bodyHtml = cur
@@ -17783,13 +17785,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
               '<span>Còn ' + data.remaining + ' từ</span>' +
             '</div>' +
             '<div class="word-main lang-zh" style="text-align:center;margin:14px 0 4px;">' + VM.esc(cur.w) + '</div>' +
-            '<div style="text-align:center;margin-bottom:8px;">' + pyHtml + ' <button type="button" class="mini-btn" id="btnHskSpeak">Nghe</button></div>' +
-            (meaning ? '<div style="text-align:center;font-size:15px;color:var(--green);font-weight:700;margin-bottom:8px;">' + VM.esc(meaning) + '</div>' : '') +
+            '<div style="text-align:center;margin-bottom:8px;">' +
+              (shown ? pyHtml : '<button type="button" class="mini-btn" id="btnHskReveal">Hiện pinyin + nghĩa (3)</button>') +
+              ' <button type="button" class="mini-btn" id="btnHskSpeak">Nghe</button></div>' +
+            (shown && meaning ? '<div style="text-align:center;font-size:15px;color:var(--green);font-weight:700;margin-bottom:8px;">' + VM.esc(meaning) + '</div>' : '') +
             (sent ? '<div style="background:var(--bg);padding:10px;border-radius:10px;font-size:14px;margin-bottom:10px;"><div class="lang-zh">' + VM.esc(sent) + '</div>' + (sentVi ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">' + VM.esc(sentVi) + '</div>' : '') + '</div>'
               : '<div style="text-align:center;margin-bottom:10px;"><button type="button" class="mini-btn" id="btnHskGenSent">Xin câu ví dụ (Worker AI)</button></div>') +
             '<div style="display:flex;gap:8px;margin-top:10px;">' +
-              '<button type="button" class="btn-sec" id="btnHskKnown" style="flex:1;padding:12px;font-size:14px;border-color:#22c55e;color:var(--green);">✓ Biết rồi</button>' +
-              '<button type="button" class="btn-primary" id="btnHskNeed" style="flex:1;padding:12px;font-size:14px;">+ Cần ôn (FSRS v2)</button>' +
+              '<button type="button" class="btn-sec" id="btnHskKnown" style="flex:1;padding:12px;font-size:14px;border-color:#22c55e;color:var(--green);"><b>1</b> ✓ Biết rồi</button>' +
+              '<button type="button" class="btn-primary" id="btnHskNeed" style="flex:1;padding:12px;font-size:14px;"><b>2</b> + Cần ôn (FSRS v2)</button>' +
             '</div>' +
             undoBtnHtml +
           '</div>'
@@ -17820,7 +17824,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         b.onclick = function () { flushPending(); pinnedWord = null; curLv = Number(b.getAttribute('data-hlv')) || 1; renderModal(); };
       });
       var bUndo = document.getElementById('btnHskUndo');
-      if (bUndo) bUndo.onclick = function () {
+      if (bUndo) bUndo.onclick = doUndo;
+      function doUndo() {
         var last = history.pop();
         if (!last) return;
         if (!last.committed && last.timer) clearTimeout(last.timer);
@@ -17829,9 +17834,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         curLv = last.level;
         pinnedWord = last.word;
         if (VM.toast) VM.toast('Đã quay lại từ "' + last.word + '"');
+        revealedWord = '';
         renderModal();
-      };
+      }
       if (cur) {
+        var bReveal = document.getElementById('btnHskReveal');
+        if (bReveal) bReveal.onclick = function () { revealedWord = cur.w; renderModal(); };
         var bSpk = document.getElementById('btnHskSpeak');
         if (bSpk) bSpk.onclick = function () { VM.speak(sent || cur.w, 'zh'); };
         var bGen = document.getElementById('btnHskGenSent');
@@ -17845,25 +17853,45 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             VM.toast('Chưa bật Worker AI cục bộ.');
           });
         };
-        document.getElementById('btnHskKnown').onclick = function () {
+        var doKnown = function () {
           var res = VM.markHskKnown(cur.w, { localOnly: true });
           var item = { level: curLv, word: cur.w, action: 'known', localId: '', committed: false, commit: res.commit, timer: null };
           item.timer = setTimeout(function () { item.committed = true; if (item.commit) item.commit(); }, 3500);
           history.push(item);
           pinnedWord = null;
+          revealedWord = '';
           renderModal();
         };
-        document.getElementById('btnHskNeed').onclick = function () {
+        var doNeed = function () {
           var payload = Object.assign({}, cur, ex || {});
           var res = VM.addHskTriageCard(payload, curLv, data.next, { localOnly: true });
           var item = { level: curLv, word: cur.w, action: 'need', localId: res.localId || '', committed: false, commit: res.commit, timer: null };
           item.timer = setTimeout(function () { item.committed = true; if (item.commit) item.commit(); }, 3500);
           history.push(item);
           pinnedWord = null;
+          revealedWord = '';
           renderModal();
         };
+        document.getElementById('btnHskKnown').onclick = doKnown;
+        document.getElementById('btnHskNeed').onclick = doNeed;
+        modal._hskKeys = { known: doKnown, need: doNeed, reveal: bReveal ? bReveal.onclick : null, undo: bUndo ? doUndo : null };
+      } else {
+        modal._hskKeys = { undo: bUndo ? doUndo : null };
       }
     }
+
+    // Phím tắt: 1 biết rồi, 2 cần ôn, 3 hoặc Space hiện đáp án, Backspace quay lại.
+    if (modal._hskKeyHandler) document.removeEventListener('keydown', modal._hskKeyHandler);
+    modal._hskKeyHandler = function (e) {
+      if (!modal.classList.contains('open')) return;
+      var tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = modal._hskKeys || {};
+      var fn = e.key === '1' ? k.known : e.key === '2' ? k.need
+        : (e.key === '3' || e.key === ' ') ? k.reveal : e.key === 'Backspace' ? k.undo : null;
+      if (typeof fn === 'function') { e.preventDefault(); fn(); }
+    };
+    document.addEventListener('keydown', modal._hskKeyHandler);
 
     var p1 = VM.loadZhDict ? VM.loadZhDict() : Promise.resolve(null);
     var p2 = VM.loadHskList ? VM.loadHskList() : Promise.resolve(null);
