@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="vocab-ver" content="@65">
+<meta name="vocab-ver" content="@66">
 <title>VOCAB-MINER</title>
 <style>
   :root {
@@ -972,7 +972,7 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@65</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@66</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">🎯</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt">⚙️</button>
     </div>
@@ -1017,10 +1017,12 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
       <div class="field"><label>Giờ nhắc hàng ngày (vd: 8,20)</label><input id="setHours" placeholder="8,20"></div>
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       <div class="field"><label>Chế độ Chuyên sâu (Pro HUD &amp; Telemetry)</label><select id="setProHud"><option value="0">Tắt (Đơn giản · 1 nút Luyện tập)</option><option value="1">Bật (Đủ module, DNA Lỗi, Audit)</option></select></div>
+      <div class="field"><button type="button" class="btn-sec" id="btnResetOnb" style="width:100%;">Thiết lập lại trình độ ngôn ngữ (Onboarding)</button></div>
+      <div class="field"><label>Số thẻ đã học để mở khóa Đối thoại (mức Mới bắt đầu)</label><input id="setSparUnlock" type="number" min="0" step="5" placeholder="50"></div>
       <button class="btn-primary" id="btnSaveSet" style="padding:11px;font-size:14px;">💾 Lưu cài đặt</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">🛠️ Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">🔄 Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@65)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">🔄 Cập nhật giao diện mới (@66)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">🔔 Gửi thông báo thử</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">⬇ Xuất CSV (Anki)</button>
       <details class="lp-group" style="margin-top:10px;">
@@ -1058,7 +1060,7 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@65" };
+  var VM = { APP_VERSION: "@66" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8573,11 +8575,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var directorRequest = 0;
     var pendingBrief = null;
     var auditText = '';
+    var auditFull = [];
     var practice = null;
     var practiceTimer;
     var longSession = '';
     var gradeRevision = '';
     var micOpening = false;
+    function hourSession() {
+      var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+      return 'sess_' + subj + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours());
+    }
     function sessionId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); }
     function behavior(action, module, meta) {
       if (VM.logBehavior) VM.logBehavior({lang: subj, module: module, action: action, meta: meta || {}});
@@ -8613,6 +8620,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var result = await workerJson('/director/brief', {lang:subj, mode:activeTab, dormant_cards:cards});
         if (result.ok && result.brief && request === directorRequest && !recActive &&
             !(activeTab === 'sparring' && spar.started)) directorBrief = result.brief;
+        // A manually pinned Kaizen goal wins: never show a second DSP tip beside it.
+        if (activeTab === 'long_form' && lsGet(LS_KAIZEN, '') && directorBrief) {
+          directorBrief.dsp_kaizen = null;
+          directorBrief.active_quests = (directorBrief.active_quests || []).filter(function (q) { return !/^DSP_/.test(q.code || ''); });
+        }
       } catch (_) {}
       if (activeStopPoll === stopPolling && request === directorRequest && VM.state.view === 'chunk_speak' && !recActive) render(lastStatus);
     }
@@ -9212,7 +9224,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '  </div>') : ''),
         '<button class="btn-ghost vm-pro-only" id="csDna">📈 DNA Lỗi</button>',
         '<button class="btn-ghost vm-pro-only" id="csAuditCopy">📋 Copy JSON Audit</button>',
-        auditText ? '<div class="vm-pro-only">' + esc(auditText) + '</div>' : '',
+        auditText ? '<div class="vm-pro-only">' + esc(auditText) + (auditFull.length > 3 ? '<details><summary>Xem đủ ' + auditFull.length + ' mục</summary>' + auditFull.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</details>' : '') + '</div>' : '',
         renderStorybankHtml(),
         activeTab === 'sparring' && !spar.started ? directorHud() : '',
         scenarioHtml,
@@ -9278,7 +9290,17 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         try {
           var r = await workerJson('/director/progress?lang=' + encodeURIComponent(subj) + '&days=14');
           if (!r.ok) throw new Error(r.error);
-          auditText = (r.error_dna || []).map(function (v) { return v.bucket_code + ' · ' + v.consecutive_clean + '/3'; }).join(' • ') || 'Chưa có dữ liệu luyện nói.';
+          var buckets = (VM.telemetryTaxonomy && VM.telemetryTaxonomy.ERROR_BUCKETS) || {};
+          var label = function (v) {
+            var b = buckets[v.bucket_code];
+            return (b ? b.label_vi : String(v.bucket_code).toLowerCase().replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); })) + ' · ' + v.consecutive_clean + '/3';
+          };
+          var active = (r.error_dna || []).filter(function (v) { return v.status !== 'MASTERED'; })
+            .sort(function (a, b) { return b.ema_rate - a.ema_rate; });
+          auditText = active.slice(0, 3).map(label).join(' • ');
+          if (auditText && active.length > 3) auditText += ' · +' + (active.length - 3) + ' mục khác';
+          auditFull = active.map(label);
+          if (!auditText) auditText = 'Chưa có dữ liệu luyện nói.';
           render(lastStatus);
         } catch (_) { render('Cần kết nối Worker để xem tiến độ.'); }
       };
@@ -9959,7 +9981,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (workerOnline) {
         try {
           await workerJson('/speak-queue/submit', {
-            id: itemId, session_id: activeTab === 'long_form' ? longSession : itemId, active_quests: activeTab === 'long_form' ? directorBrief.active_quests || [] : [],
+            id: itemId, session_id: activeTab === 'long_form' ? (longSession || hourSession()) : hourSession(), active_quests: activeTab === 'long_form' ? directorBrief.active_quests || [] : [],
             transcript: transcript,
             stt_engine: sttEngine,
             audioBase64: transcript ? '' : b64,
@@ -12339,8 +12361,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return true;
   }
   // Drill "✅ Khớp": Good on the matching LEARNING card, once per drill id.
+  // The drill target is usually a whole phrase: match a card whose word is the phrase or sits inside it.
+  function findCardInPhrase(lang, phrase) {
+    var exact = findCard(lang, phrase);
+    if (exact) return exact;
+    var hay = ' ' + norm(phrase) + ' ';
+    return learningCards(lang).find(function (c) {
+      var w = norm(c.word);
+      return w.length >= 2 && (lang === 'zh' ? hay.indexOf(w) >= 0 : hay.indexOf(' ' + w + ' ') >= 0);
+    });
+  }
   function fireDrill(drillId, lang, text) {
-    var card = findCard(lang, text);
+    var card = findCardInPhrase(lang, text);
     return card ? fireCard(card, 3, 'fire_drl_' + drillId + '_' + card.id) : false;
   }
 
@@ -12381,8 +12413,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function needsOnboarding(lang, cards, s) {
     if (LANGS.indexOf(lang) < 0) return false;
     s = s || settings();
-    if (s['onboarding_done_' + lang]) return false;
-    return !(cards || cardsOf(lang)).some(function (c) { return c && c.lang === lang; });
+    return !s['onboarding_done_' + lang];
   }
   function learnedCount(lang, cards) {
     return (cards || cardsOf(lang)).filter(function (c) { return c && c.lang === lang && Number(c.reps) >= 1; }).length;
@@ -12429,11 +12460,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function applyOnboarding(lang, level) {
     var p = profileFor(level, lang);
     if (!p || LANGS.indexOf(lang) < 0) return null;
-    var patch = { pro_hud: false };
+    var patch = {};
+    // Only a first-time setup defaults to Simple mode; re-configuring never flips the learner's Pro choice.
+    if (!settings()['onboarding_done_' + lang]) patch.pro_hud = false;
     patch['onboarding_done_' + lang] = '1';
     patch['profile_' + lang + '_json'] = JSON.stringify(p);
     save(patch);
-    if (typeof document !== 'undefined' && document.body) document.body.dataset.proHud = 'false';
+    if (typeof document !== 'undefined' && document.body && patch.pro_hud === false) document.body.dataset.proHud = 'false';
     if (VM.worker && VM.worker.postJson) {
       VM.worker.postJson('/director/profile', { lang: lang, tier: p.tier, allow_director_trap: p.allow_director_trap, latency_cap_ms: p.latency_cap_ms }).catch(function () {});
     }
@@ -12458,7 +12491,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   var shown = {};
-  function openOnboarding(lang0) {
+  function openOnboarding(lang0, opts) {
+    opts = opts || {};
     if (typeof document === 'undefined') return;
     var host = document.getElementById('onbModal');
     if (host) host.remove();
@@ -12486,7 +12520,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           applyOnboarding(lang, b.getAttribute('data-lv'));
           host.remove();
           VM.state.lang = lang; VM.state.activeLang = lang;
-          start(lang);
+          if (opts.noLaunch) { if (VM.render) VM.render(); } else start(lang);
         };
       });
     }
@@ -18848,6 +18882,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     document.getElementById('setSound').value = s.sound_enabled || '1';
     var proEl = document.getElementById('setProHud');
     if (proEl) proEl.value = s.pro_hud === false || s.pro_hud === 'false' || s.pro_hud === '0' ? '0' : '1';
+    var unlockEl = document.getElementById('setSparUnlock');
+    if (unlockEl) unlockEl.value = s.sparring_unlock_cards || '50';
     var ddEl = document.getElementById('setNeuroDD');
     if (ddEl) ddEl.value = (VM.neuro && !VM.neuro.isDesirableDifficultyOn()) ? '0' : '1';
     var gapEl = document.getElementById('setNeuroGap');
@@ -20956,11 +20992,19 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (VM.neuro.setDesirableDifficulty) VM.neuro.setDesirableDifficulty(ddOn);
       if (VM.neuro.setGapEffect) VM.neuro.setGapEffect(gapOn);
     }
+    var unlockIn = document.getElementById('setSparUnlock');
+    if (unlockIn && unlockIn.value !== '') ns.sparring_unlock_cards = String(Math.max(0, parseInt(unlockIn.value, 10) || 50));
     var proSel = document.getElementById('setProHud');
     if (proSel && VM.progressive) VM.progressive.setProHud(proSel.value !== '0');
     VM.state.settings = Object.assign(VM.state.settings, ns);
     VM.saveLocal();
     VM.rpc('apiSaveSettings', [ns]).then(function () { VM.toast('💾 Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); });
+  };
+  var btnResetOnb = document.getElementById('btnResetOnb');
+  if (btnResetOnb) btnResetOnb.onclick = function () {
+    var lang = ['fr', 'zh', 'en'].indexOf(VM.state.lang) >= 0 ? VM.state.lang : (VM.state.activeLang || 'en');
+    document.getElementById('drawerSet').classList.remove('open');
+    if (VM.progressive) VM.progressive.openOnboarding(lang, { noLaunch: true });
   };
   var btnTestGroq = document.getElementById('btnTestGroq');
   if (btnTestGroq) btnTestGroq.onclick = function () {
