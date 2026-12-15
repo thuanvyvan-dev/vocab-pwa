@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#1a1a18">
-<meta name="vocab-ver" content="@69">
+<meta name="vocab-ver" content="@70">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1145,6 +1145,61 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
 .theme-seg button { flex: 1; border: 0; border-radius: 0; background: none; padding: 10px 0; font-size: 14px; color: var(--muted); }
 .theme-seg button.on { background: var(--card2); color: var(--text); font-weight: 600; }
 
+/* Đường nét rõ: khung, đường kẻ, dải tiêu đề như bảng */
+:root { --line: #6d6a60; --band: #34322d; --border: #55524a; }
+:root[data-theme="light"] { --line: #9c9785; --band: #e3dec9; --border: #bdb8a6; }
+.topbar { border-bottom: 1px solid var(--line); }
+.domain-tabs { border-bottom: 1px solid var(--line); gap: 22px; margin-bottom: 20px; }
+.domain-tab { font-weight: 500; margin-bottom: -1px; }
+.domain-tab.active { font-weight: 700; border-bottom-width: 3px; }
+.domain-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 6px; }
+.home-head h1 { font-size: 30px; font-weight: 700; }
+.home-list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); margin-top: 26px; }
+.home-band, .cs-read h3, .cs-inbox > summary, .cs-band { display: flex; justify-content: space-between; gap: 12px; background: var(--band); color: var(--text); font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 9px 14px; margin: 0; }
+.home-row { border-radius: 0; border: 0; border-top: 1px solid var(--line); border-left: 4px solid var(--k, var(--line)); padding: 12px 14px; min-height: 64px; }
+.home-band + .home-row { border-top: 0; }
+button.home-row:hover, summary.home-row:hover { background: var(--card2); }
+.home-row b { font-weight: 700; font-size: 16px; }
+.home-row small { color: var(--muted); }
+.k-review { --k: var(--accent); } .k-speak { --k: var(--blue); } .k-listen { --k: var(--green); } .k-conj { --k: var(--purple); } .k-path { --k: var(--rose); }
+.home-row b { color: var(--text); }
+.home-sizes button { border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; color: var(--accent2); font-weight: 600; background: none; }
+.home-tools { padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
+.btn-primary { box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.cs-read { border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 0; overflow: hidden; background: var(--card); }
+.cs-read h3 { color: var(--blue); }
+:root[data-theme="light"] .cs-read h3 { color: var(--blue); }
+.cs-read-item { padding: 11px 14px; border-top: 1px solid var(--line); }
+.cs-read h3 + .cs-read-item { border-top: 0; }
+.cs-fold, .cs-inbox { border: 1px solid var(--line); box-shadow: none; padding: 0; overflow: hidden; border-radius: 10px; }
+:root[data-theme="light"] .cs-fold, :root[data-theme="light"] .cs-inbox { box-shadow: none; }
+.cs-inbox { border-left: 4px solid var(--blue); }
+.cs-fold > summary { padding: 11px 14px; font-weight: 700; background: var(--band); font-size: 13px; }
+.cs-fold > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.cs-fold > summary + * { margin-top: 10px; }
+.cs-fold > :last-child { margin-bottom: 12px; }
+.cs-inbox > summary { cursor: pointer; }
+.cs-inbox > summary small { color: var(--blue); }
+.cs-result { border-top: 1px solid var(--line); padding: 0 14px; }
+.cs-result > summary { padding: 12px 0; }
+.cs-result[open] > summary { border-bottom: 1px dashed var(--line); margin-bottom: 8px; }
+.cs-result > summary b { font-size: 17px; font-weight: 700; }
+.cs-result .cs-fold { margin: 12px 0; }
+.cs-input, .cs-topic-input, .recall-in, .field input, .field select { border: 1px solid var(--line); }
+.quiet-select { border: 1px solid var(--line); }
+.flashcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 16px; }
+.g-btn, .g-btn.forget, .g-btn.hard, .g-btn.know, .g-btn.easy { border: 1px solid var(--line); font-weight: 600; }
+.g-btn.know { border-color: transparent; }
+.mic-btn, .btn-retry-speak, .btn-sec, .btn-ghost, .mini-btn, .foot-btn { border: 1px solid var(--line); }
+.foot-btn, .foot-btn.flag-btn, .foot-btn.qfix-btn, .foot-btn.trash-btn { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
+.card-foot { border-top: 1px solid var(--line); padding-top: 10px; }
+.poly-ctx, .poly-ans, .poly-mental, .poly-anti, .slang-note, .rubric-box, .ai-rubric-box, .pa-card, .coach-native { border-top: 1px solid var(--line); }
+.coach-fix-item { border-top: 1px dashed var(--line); }
+.spar-bubble-user { border: 1px solid var(--line); }
+.drawer-head { border-bottom: 1px solid var(--line); }
+.cs-fold .field { margin-bottom: 12px; }
+
 </style>
 </head>
 <body>
@@ -1168,7 +1223,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@69</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@70</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1222,7 +1277,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@69)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@70)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1262,7 +1317,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@69" };
+  var VM = { APP_VERSION: "@70" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -17246,8 +17301,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     } else {
       primary = { id: 'btnMainReview', text: 'Học ngay', hint: 'Ôn ' + sprint + ' thẻ' };
     }
+    var ROW_KIND = { btnChunkSpeak: 'k-speak', btnListenLab: 'k-listen', btnConjExamHome: 'k-conj', openPath: 'k-path' };
     function row(id, title, sub) {
-      return '<button type="button" class="home-row" id="' + id + '"><span><b>' + title + '</b><small>' + sub + '</small></span></button>';
+      return '<button type="button" class="home-row ' + (ROW_KIND[id] || '') + '" id="' + id + '"><span><b>' + title + '</b><small>' + sub + '</small></span></button>';
     }
     var act = smart ? VM.progressive.activation(st.lang, st.cards) : null;
 
@@ -17261,7 +17317,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       '<button type="button" class="btn-primary" id="' + primary.id + '">' + primary.text + '</button>' +
       (primary.hint ? '<p class="home-hint">' + VM.esc(primary.hint) + '</p>' : '') +
       '<div class="home-list">' +
-        '<div class="home-row"><span><b>Ôn thẻ</b><small>5, ' + sprint + ' hoặc 15 thẻ</small></span>' +
+        '<div class="home-band"><span>Việc hôm nay</span><span>Chọn một việc</span></div>' +
+        '<div class="home-row k-review"><span><b>Ôn thẻ</b><small>5, ' + sprint + ' hoặc 15 thẻ</small></span>' +
           '<span class="home-sizes">' + lvlHtml + mixScopeHtml +
             '<button type="button" data-e="low" title="5 phút, trắc nghiệm, không cần nói">Nhẹ</button>' +
             '<button type="button" data-e="mid" title="15 phút">Vừa</button>' +
