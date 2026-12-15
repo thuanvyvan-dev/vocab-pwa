@@ -8383,6 +8383,25 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var framework = lsGet(LS_FRAMEWORK, 'story_hsba');
     var customTopic = LONG_TOPICS[0].text;
     var workerOnline = false;
+    var inboxExpanded = activeTab !== 'sparring';
+    var SPARRING_TOPICS = [
+      'Đổi việc và cách đánh giá một cơ hội nghề nghiệp mới',
+      'Xử lý bất đồng quan điểm khi phối hợp giữa các phòng ban',
+      'AI đang thay đổi cách con người làm việc và học kỹ năng mới',
+      'Làm việc từ xa (remote/hybrid) so với làm trực tiếp tại văn phòng/nhà máy',
+      'Cách kiểm soát áp lực và tránh kiệt sức (burnout) trong công việc',
+      'Quản lý thời gian và giữ kỷ luật tự học sau giờ làm',
+      'Tầm quan trọng của quy trình rõ ràng (SOP) so với sự linh hoạt cá nhân',
+      'Giao tiếp thẳng thắn với sếp khi phát hiện lỗ hổng trong hệ thống',
+      'Tự học thực chiến so với bằng cấp đại học truyền thống',
+      'Thói quen chi tiêu, tiết kiệm và đầu tư cho bản thân ở tuổi 25',
+      'Sống gần gia đình ở tỉnh/khu công nghiệp so với lên thành phố lớn',
+      'Ra quyết định quan trọng khi dữ liệu chưa đầy đủ',
+      'Cân bằng giữa sự ổn định và chấp nhận rủi ro trong sự nghiệp',
+      'Cách xây dựng thói quen lâu dài thay vì dựa vào động lực nhất thời',
+      'Học ngoại ngữ thực dụng cho công việc so với học để thi lấy bằng',
+      'Kinh nghiệm giải quyết một sự cố bất ngờ dưới áp lực thời gian'
+    ];
     var spar = {
       scenarioId: 'exam',
       customScenario: '',
@@ -8392,7 +8411,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       busy: false,
       history: [],
       summary: null,
-      ttsEngine: ''
+      ttsEngine: '',
+      topicSeed: '',
+      lastTopic: ''
     };
 
     var recActive = false;
@@ -8698,8 +8719,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '<div style="font-size:12px;color:var(--muted);">Nói xong bấm Dừng — chấm ngay Delivery (0đ) và đẩy nội dung sang Codex chấm ngầm.</div>' +
         '</div>';
       }
-      var inboxOpen = activeTab !== 'sparring' ? ' open' : '';
-      return '<details class="cs-inbox"' + inboxOpen + ' style="margin-top:12px;padding:10px 12px;border:1px solid #27272f;border-radius:12px;">' +
+      var inboxOpen = inboxExpanded ? ' open' : '';
+      return '<details class="cs-inbox" id="csInboxDetails"' + inboxOpen + ' style="margin-top:12px;padding:10px 12px;border:1px solid #27272f;border-radius:12px;">' +
         '<summary style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;">' +
           '<b>📬 Hộp thư Nói (Vinh Giang Coach)' + badge + '</b>' +
           '<button type="button" class="btn-ghost" id="csRefreshInbox" style="font-size:11px;padding:4px 8px;">↻ Làm mới</button>' +
@@ -8923,7 +8944,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (bSparFin) bSparFin.onclick = finishSparringSession;
       var bSparReset = document.getElementById('btnSparReset');
       if (bSparReset) bSparReset.onclick = function () {
-        spar.started = false; spar.turnIndex = 0; spar.history = []; spar.summary = null; spar.busy = false;
+        spar.started = false; spar.turnIndex = 0; spar.history = []; spar.summary = null; spar.busy = false; spar.topicSeed = '';
         render('');
       };
       app.querySelectorAll('[data-spar-eye]').forEach(function (b) {
@@ -8999,8 +9020,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         new Audio(lastAudioUrl).play().catch(function () {});
       };
 
+      var inboxDetails = document.getElementById('csInboxDetails');
+      if (inboxDetails) inboxDetails.ontoggle = function () { inboxExpanded = Boolean(inboxDetails.open); };
+
       var refBtn = document.getElementById('csRefreshInbox');
-      if (refBtn) refBtn.onclick = refreshInbox;
+      if (refBtn) refBtn.onclick = function (e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        refreshInbox();
+      };
 
       app.querySelectorAll('[data-rmode]').forEach(function (btn) {
         btn.onclick = function () {
@@ -9149,8 +9176,17 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     function getSparScenarioObj() {
       var found = SPARRING_SCENARIOS.find(function (s) { return s.id === spar.scenarioId; }) || SPARRING_SCENARIOS[0];
+      var baseScenario = (spar.scenarioId === 'custom' && spar.customScenario.trim()) ? spar.customScenario.trim() : found.scenario;
+      if (spar.scenarioId !== 'custom') {
+        if (!spar.topicSeed) {
+          var pool = SPARRING_TOPICS.filter(function (t) { return t !== spar.lastTopic; });
+          spar.topicSeed = pool[Math.floor(Math.random() * pool.length)] || SPARRING_TOPICS[0];
+          spar.lastTopic = spar.topicSeed;
+        }
+        baseScenario += ' Chủ đề bắt buộc cho phiên này: ' + spar.topicSeed + '.';
+      }
       return {
-        scenario: (spar.scenarioId === 'custom' && spar.customScenario.trim()) ? spar.customScenario.trim() : found.scenario,
+        scenario: baseScenario,
         role: found.role
       };
     }
