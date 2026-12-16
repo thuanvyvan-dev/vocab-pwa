@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@80">
+<meta name="vocab-ver" content="@81">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1273,7 +1273,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@80</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@81</button>
       <button class="icon-btn" id="btnOpenRoad" title="Sổ NotebookLM, Thanh HP &amp; Luyện đề">Sổ</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
@@ -1317,6 +1317,10 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <details class="cs-fold"><summary>Khóa AI, nhận giọng nói, thông báo</summary>
       <div class="field"><label>Groq Whisper Key (miễn phí, không cần thẻ — fallback 4G)</label><input id="setGroqKey" type="password" placeholder="Dán gsk_... (chỉ lưu máy này)"></div>
       <div style="display:flex;gap:8px;align-items:center;margin:-4px 0 10px;"><button type="button" class="btn-sec" id="btnTestGroq" style="padding:6px 10px;font-size:12px;">Test Groq key</button><span id="groqTestOut" style="font-size:11.5px;color:var(--muted);"></span></div>
+      <div class="field"><label>Gemini API Key (chỉ cho tra nghĩa/dịch, chỉ lưu máy này)</label><input id="setGeminiKey" type="password" placeholder="Dán AIza... (chỉ lưu máy này)"></div>
+      <div class="field"><label>Gemini Model (Light)</label><input id="setGeminiLight" placeholder="gemini-2.5-flash-lite"></div>
+      <div class="field"><label>Gemini Model (Strong)</label><input id="setGeminiStrong" placeholder="gemini-2.5-flash"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin:-4px 0 10px;"><button type="button" class="btn-sec" id="btnTestGemini" style="padding:6px 10px;font-size:12px;">Test Gemini key</button><span id="geminiTestOut" style="font-size:11.5px;color:var(--muted);"></span></div>
       <div class="field"><label>Ưu tiên nhận giọng nói (STT)</label><select id="setSttPriority"><option value="groq">Ưu tiên Groq Cloud (lỗi mạng mới lùi RX 6800)</option><option value="local">Ưu tiên RX 6800 Local (tắt Worker mới lùi Groq)</option></select></div>
       <div class="field"><label>Azure Speech Key (tùy chọn — chấm từng âm tiết)</label><input id="setAzKey" type="password" placeholder="Dán key Azure Free F0..."></div>
       <div class="field"><label>Azure Region</label><input id="setAzReg" placeholder="southeastasia"></div>
@@ -1327,7 +1331,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@80)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@81)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1367,7 +1371,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@80" };
+  var VM = { APP_VERSION: "@81" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -6284,6 +6288,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var resp = await fetchWithTimeout(baseUrl() + '/health', { method: 'GET' }, 1800);
         var data = await parseJsonResp(resp);
         lastHealth = Object.assign({ online: Boolean(data && data.ok) }, data || {});
+        if (typeof VM !== 'undefined' && VM.aiClient && VM.aiClient.syncKeys) VM.aiClient.syncKeys(data);
       } catch (_) {
         lastHealth = { online: false, ok: false };
       }
@@ -15168,6 +15173,436 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return card.reading ? '<div class="reading">' + VM.esc(card.reading) + '</div>' : '';
   };
 
+  /* === ../core/ai-task-config.js === */
+// Cấu hình cứng cho mọi tác vụ AI ngôn ngữ. Dùng chung cho worker (require) và PWA (VM.aiTaskConfig).
+(function () {
+  'use strict';
+  // Thứ tự tầng theo nhóm tác vụ. 'cli' = chuỗi Worker CLI (Codex → agy → Claude), 'ollama' = model trên RX 6800.
+  const TASK_ROUTING = {
+    fast_single: ['gemini_light', 'groq', 'custom', 'ollama', 'cli'],
+    deep_coach: ['groq', 'gemini_strong', 'cli', 'custom', 'ollama'],
+    heavy_batch: ['gemini_light', 'cli', 'groq', 'ollama']
+  };
+
+  // maxTokens = số token trả lời tối đa. thinkingBudget: 0 = tắt suy luận (Gemini 2.5), số dương = cho phép chừng đó token nghĩ thêm.
+  // cache:false khi mục đích là câu mới mỗi lần ("Đổi câu khác"), nên không được trả lại kết quả cũ.
+  const TASKS = {
+    hsk_single: { group: 'fast_single', maxTokens: 180, temperature: 0.2, thinkingBudget: 0, cache: true },
+    hsk_batch: { group: 'heavy_batch', maxTokens: 1200, temperature: 0.2, thinkingBudget: 0, cache: true },
+    slot_variants: { group: 'deep_coach', maxTokens: 600, temperature: 0.3, thinkingBudget: 0, cache: false },
+    speak_coach: { group: 'deep_coach', maxTokens: 700, temperature: 0.2, thinkingBudget: 256, cache: true },
+    // Bài nói dài (Vinh Giang) trả thêm clutter_cut, structure_check, bản mẫu dài và bản dịch nên 700 là không đủ.
+    speak_coach_long: { group: 'deep_coach', maxTokens: 1800, temperature: 0.2, thinkingBudget: 256, cache: true }
+  };
+
+  const COOLDOWN_MS = { api: 60 * 1000, cli: 15 * 60 * 1000, local: 60 * 1000 };
+  const FAIL_LIMIT = 2; // lỗi liên tiếp (không phải 429) trước khi tầng bị nghỉ
+  // Những tầng chạy qua API ngoài; còn lại là CLI hoặc máy local.
+  const TIER_KIND = { gemini_light: 'api', gemini_strong: 'api', groq: 'api', custom: 'api', cli: 'cli', ollama: 'local' };
+  const GEMINI_DEFAULTS = { light: 'gemini-2.5-flash-lite', strong: 'gemini-2.5-flash' };
+  const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+
+  const api = { TASK_ROUTING, TASKS, COOLDOWN_MS, FAIL_LIMIT, TIER_KIND, GEMINI_DEFAULTS, GROQ_MODELS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.aiTaskConfig = api;
+})();
+
+  /* === ../core/ai-router.js === */
+// Bộ phân tuyến AI dùng chung worker và PWA: cache, khóa trùng, cooldown, đi qua các tầng theo thứ tự.
+// Không biết gì về từng nhà cung cấp; tầng nào dùng được thì được truyền vào.
+(function () {
+  'use strict';
+  const cfg = (typeof module !== 'undefined' && module.exports) ? require('./ai-task-config') : VM.aiTaskConfig;
+
+  function normalize(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  // Hash không cần mật mã học, chỉ cần ổn định (FNV-1a 53 bit trộn hai nửa).
+  function hash(s) {
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = Math.imul(h2 + c, 2246822519) >>> 0;
+    }
+    return h1.toString(36) + h2.toString(36) + s.length.toString(36);
+  }
+
+  function isQuota(err) {
+    if (!err) return false;
+    if (err.status === 429 || err.code === 429) return true;
+    return /\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED|hết lượt|usage limit/i.test(String(err.message || ''));
+  }
+
+  // tiers: { tên: { available(): boolean, run(req): Promise<string> } }. cache: { get(key), set(key, value) } (có thể bỏ trống).
+  function createRouter(opts) {
+    const o = opts || {};
+    const tiers = o.tiers || {};
+    const now = o.now || Date.now;
+    const cache = o.cache || null;
+    const cooling = new Map(); // tầng -> thời điểm hết nghỉ
+    const fails = new Map();
+    const inflight = new Map();
+
+    // Hết lượt: nghỉ theo loại tầng (API 60s, CLI 15 phút). Lỗi lặp lại thường: chỉ nghỉ ngắn.
+    function cool(name, quota) {
+      const kind = quota ? (cfg.TIER_KIND[name] || 'api') : 'api';
+      cooling.set(name, now() + cfg.COOLDOWN_MS[kind]);
+      fails.set(name, 0);
+    }
+    function isCooling(name) {
+      const until = cooling.get(name);
+      if (!until) return false;
+      if (until <= now()) { cooling.delete(name); return false; }
+      return true;
+    }
+
+    async function walk(taskName, req, chain, stats) {
+      const errors = [];
+      for (const name of chain) {
+        const tier = tiers[name];
+        if (!tier || !tier.available()) continue;
+        if (isCooling(name)) { stats.skipped.push(name); continue; }
+        stats.tried.push(name);
+        try {
+          const text = await tier.run({ ...req, task: taskName, tier: name });
+          if (req.validate) req.validate(text); // sai định dạng: sang tầng sau, không phạt tầng này
+          fails.set(name, 0);
+          return { text, tier: name };
+        } catch (err) {
+          errors.push(name + ': ' + (err && err.message || err));
+          if (err && err.badOutput) continue;
+          if (isQuota(err)) cool(name, true);
+          else {
+            const n = (fails.get(name) || 0) + 1;
+            fails.set(name, n);
+            if (n >= cfg.FAIL_LIMIT) cool(name);
+          }
+        }
+      }
+      const e = new Error('Chưa có AI nào trả lời được. ' + (errors.join('; ') || 'tầng nào cũng đang nghỉ hoặc chưa cấu hình'));
+      e.tried = stats.tried;
+      throw e;
+    }
+
+    // req: { lang, input, system, user, validate?, tiers?: [tên] (giới hạn tầng), fresh?: bool (bỏ qua cache) }
+    async function run(taskName, req) {
+      const task = cfg.TASKS[taskName];
+      if (!task) throw new Error('Tác vụ AI không có trong cấu hình: ' + taskName);
+      const r = req || {};
+      const key = hash([taskName, r.lang || '', normalize(r.input != null ? r.input : r.user)].join('|'));
+      const useCache = Boolean(cache) && task.cache && !r.fresh;
+      if (useCache) {
+        const hit = await cache.get(key);
+        if (hit != null) return { text: hit, tier: 'cache', cached: true, key };
+      }
+      if (inflight.has(key)) return inflight.get(key);
+      const stats = { tried: [], skipped: [] };
+      let chain = cfg.TASK_ROUTING[task.group];
+      if (Array.isArray(r.tiers)) chain = chain.filter(n => r.tiers.includes(n));
+      const p = walk(taskName, { ...r, key }, chain, stats).then(async out => {
+        if (useCache) { try { await cache.set(key, out.text); } catch (_) {} }
+        return { ...out, cached: false, key, tried: stats.tried, skipped: stats.skipped };
+      }).finally(() => inflight.delete(key));
+      inflight.set(key, p);
+      return p;
+    }
+
+    return { run, isCooling, cool, key: (task, lang, input) => hash([task, lang || '', normalize(input)].join('|')) };
+  }
+
+  const api = { createRouter, normalize, hash, isQuota };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.aiRouter = api;
+})();
+
+  /* === ../adapters/ai-providers.js === */
+// Gọi các API LLM đám mây, dùng chung worker (Node) và PWA (trình duyệt). Không giữ key: key do nơi gọi đưa vào từng lần.
+(function () {
+  'use strict';
+  const cfg = (typeof module !== 'undefined' && module.exports) ? require('../core/ai-task-config') : VM.aiTaskConfig;
+  const SCHEME = 'https' + ':' + '//';
+  const GEMINI_BASE = SCHEME + 'generativelanguage.googleapis.com/v1beta/models/';
+  const GROQ_URL = SCHEME + 'api.groq.com/openai/v1/chat/completions';
+
+  function fail(msg, status, badOutput) {
+    const e = new Error(msg);
+    if (status) e.status = status;
+    if (badOutput) e.badOutput = true;
+    return e;
+  }
+  function httpError(name, status) {
+    if (status === 401 || status === 403) return fail(name + ': sai key hoặc chưa được phép (' + status + ')', status);
+    if (status === 429) return fail(name + ': hết lượt (429)', 429);
+    return fail(name + ': lỗi ' + status, status);
+  }
+  async function post(f, url, headers, body, timeoutMs) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 25000) : null;
+    try {
+      return await f(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined });
+    } catch (err) {
+      throw fail(err && err.name === 'AbortError' ? 'quá thời gian chờ' : String(err && err.message || err));
+    } finally { if (tid) clearTimeout(tid); }
+  }
+
+  // Gemini: luôn ép JSON; thinkingBudget lấy từ cấu hình tác vụ (0 = tắt). Key đi trong header, không nằm trên URL.
+  async function gemini(o) {
+    const t = cfg.TASKS[o.task];
+    const think = t.thinkingBudget || 0;
+    const body = {
+      ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
+      contents: [{ role: 'user', parts: [{ text: o.user }] }],
+      generationConfig: {
+        responseMimeType: 'application/json', temperature: t.temperature,
+        maxOutputTokens: t.maxTokens + think, thinkingConfig: { thinkingBudget: think }
+      }
+    };
+    const r = await post(o.fetch, GEMINI_BASE + encodeURIComponent(o.model) + ':generateContent', { 'x-goog-api-key': o.key }, body, o.timeoutMs);
+    if (!r.ok) throw httpError('Gemini', r.status);
+    const j = await r.json();
+    const c = j && j.candidates && j.candidates[0];
+    const text = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map(p => p.text || '').join('') : '';
+    if (!text) throw fail('Gemini: không có nội dung' + (c && c.finishReason ? ' (' + c.finishReason + ')' : ''), 0, true);
+    if (c.finishReason === 'MAX_TOKENS') throw fail('Gemini: trả lời bị cắt (MAX_TOKENS)', 0, true);
+    return text;
+  }
+
+  // OpenAI-compatible (Groq và "Custom LLM"). Model gpt-oss tính cả token suy luận vào hạn mức nên cộng thêm chỗ.
+  async function openaiCompat(o) {
+    const t = cfg.TASKS[o.task];
+    const reasoning = /gpt-oss/i.test(o.model);
+    const body = {
+      model: o.model, temperature: t.temperature,
+      max_tokens: t.maxTokens + (reasoning ? 512 : 0),
+      ...(reasoning ? { reasoning_effort: 'low' } : {}),
+      response_format: { type: 'json_object' },
+      messages: [...(o.system ? [{ role: 'system', content: o.system }] : []), { role: 'user', content: o.user }]
+    };
+    const r = await post(o.fetch, o.url, { Authorization: 'Bearer ' + o.key }, body, o.timeoutMs);
+    if (!r.ok) throw httpError(o.name || 'LLM', r.status);
+    const j = await r.json();
+    const c = j && j.choices && j.choices[0];
+    const text = c && c.message && c.message.content;
+    if (!text) throw fail((o.name || 'LLM') + ': không có nội dung', 0, true);
+    if (c.finish_reason === 'length') throw fail((o.name || 'LLM') + ': trả lời bị cắt', 0, true);
+    return text;
+  }
+
+  async function groq(o) {
+    let last;
+    for (const model of cfg.GROQ_MODELS) {
+      try { return await openaiCompat({ ...o, model, url: GROQ_URL, name: 'Groq' }); }
+      catch (err) { last = err; if (err.status === 401 || err.status === 403) break; }
+    }
+    throw last;
+  }
+
+  const api = { gemini, openaiCompat, groq, GROQ_URL, GEMINI_BASE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.aiProviders = api;
+})();
+
+  /* === ../core/ai-prompts.js === */
+// Prompt cho tác vụ HSK dùng chung worker và PWA. Phần system tĩnh 100% (không giờ, ID, biến động) để cache của Ollama/API tận dụng được.
+(function () {
+  'use strict';
+  const HSK_SYSTEM = [
+    'Bạn là giáo viên tiếng Trung. Với mỗi từ được cho, viết 1 câu ví dụ ngắn, giao tiếp tự nhiên, đúng trình độ HSK nêu trong dữ liệu, chứa nguyên chữ của từ đó.',
+    'Trả JSON thuần, không markdown.',
+    'Một từ: {"meaning_vi":"nghĩa ngắn","sentence":"câu tiếng Trung","sentence_vi":"dịch câu sang tiếng Việt"}.',
+    'Nhiều từ (cách nhau bằng " | "): {"items":[{"word":"từ","meaning_vi":"...","sentence":"...","sentence_vi":"..."}]} đủ từng từ, đúng thứ tự.'
+  ].join('\n');
+
+  function level(l) { return 'HSK' + (Number(l) || 1); }
+  function hskSingleParts(word, lv) {
+    const w = String(word || '').trim().slice(0, 60);
+    if (!w) throw new Error('Missing word');
+    return { system: HSK_SYSTEM, user: level(lv) + ': ' + w };
+  }
+  function hskBatchParts(words, lv) {
+    const list = (words || []).map(w => String(w || '').trim().slice(0, 60)).filter(Boolean).slice(0, 10);
+    if (!list.length) throw new Error('Missing words');
+    return { system: HSK_SYSTEM, user: level(lv) + ': ' + list.join(' | '), words: list };
+  }
+
+  function clean(x, word) {
+    if (!x || typeof x !== 'object') return null;
+    const meaning_vi = typeof x.meaning_vi === 'string' ? x.meaning_vi.trim() : '';
+    const sentence = typeof x.sentence === 'string' ? x.sentence.trim() : '';
+    const sentence_vi = typeof x.sentence_vi === 'string' ? x.sentence_vi.trim() : '';
+    if (!meaning_vi || !sentence || !sentence_vi || (word && !sentence.includes(word))) return null;
+    return { meaning_vi: meaning_vi.slice(0, 200), sentence: sentence.slice(0, 200), sentence_vi: sentence_vi.slice(0, 300) };
+  }
+  function json(raw) {
+    if (raw && typeof raw === 'object') return raw;
+    const txt = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const s = txt.indexOf('{'), e = txt.lastIndexOf('}');
+    return JSON.parse(s >= 0 && e > s ? txt.slice(s, e + 1) : txt);
+  }
+  // Kết quả một từ; ném lỗi (badOutput) nếu thiếu trường hoặc câu không chứa từ.
+  function parseHskSingle(raw, word) {
+    const out = clean(json(raw), String(word || '').trim());
+    if (!out) { const e = new Error('HSK sentence missing required word or fields'); e.badOutput = true; throw e; }
+    return out;
+  }
+  // Kết quả cả lô: mảng {word, ...} chỉ gồm các từ đạt; từ thiếu/sai bị bỏ để nơi gọi xin lại riêng.
+  function parseHskBatch(raw, words) {
+    const x = json(raw);
+    const items = Array.isArray(x && x.items) ? x.items : [];
+    const out = [];
+    for (const w of words) {
+      const it = items.find(i => i && String(i.word || '').trim() === w) || null;
+      const ok = clean(it, w);
+      if (ok) out.push({ word: w, ...ok });
+    }
+    if (!out.length) { const e = new Error('HSK batch has no usable item'); e.badOutput = true; throw e; }
+    return out;
+  }
+
+  const api = { HSK_SYSTEM, hskSingleParts, hskBatchParts, parseHskSingle, parseHskBatch, json };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.aiPrompts = api;
+})();
+
+  /* === core/ai-client.js === */
+// AI phía PWA: Gemini/Groq/LLM tùy chọn gọi thẳng từ trình duyệt, Ollama và CLI nhờ Worker (qua route riêng, không phải proxy thô).
+// Key chỉ nằm trong localStorage của máy này (và bộ nhớ worker khi được đẩy sang), không ghi ra file hay Sheet.
+(function () {
+  var cfg = VM.aiTaskConfig, providers = VM.aiProviders, prompts = VM.aiPrompts;
+  var WORKER = 'http' + ':' + '//127.0.0.1:17890';
+
+  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
+  function keys() {
+    var s = (VM.state && VM.state.settings) || {};
+    return {
+      groq: ls('VM_GROQ_KEY'),
+      gemini: { key: ls('VM_GEMINI_KEY'), light: ls('VM_GEMINI_LIGHT'), strong: ls('VM_GEMINI_STRONG') },
+      custom: { url: String(s.llm_api_url || '').trim(), key: String(s.llm_api_key || '').trim(), model: String(s.llm_model || '').trim() }
+    };
+  }
+  function doFetch(u, i) { return fetch(u, i); }
+
+  // Cache IndexedDB; không có IndexedDB thì dùng bộ nhớ tạm.
+  var TTL = 30 * 24 * 3600 * 1000;
+  function createCache() {
+    var mem = {};
+    var dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (resolve) {
+        try {
+          var req = indexedDB.open('vm-ai-cache', 1);
+          req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { resolve(null); };
+        } catch (_) { resolve(null); }
+      });
+      return dbp;
+    }
+    return {
+      get: function (key) {
+        return open().then(function (db) {
+          if (!db) return mem[key] || null;
+          return new Promise(function (resolve) {
+            var r = db.transaction('kv').objectStore('kv').get(key);
+            r.onsuccess = function () { var v = r.result; resolve(v && v.at > Date.now() - TTL ? v.value : null); };
+            r.onerror = function () { resolve(null); };
+          });
+        });
+      },
+      set: function (key, value) {
+        return open().then(function (db) {
+          if (!db) { mem[key] = value; return; }
+          return new Promise(function (resolve) {
+            var tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put({ value: value, at: Date.now() }, key);
+            tx.oncomplete = tx.onerror = function () { resolve(); };
+          });
+        });
+      }
+    };
+  }
+
+  // Tầng nhờ worker: chỉ xin đúng tầng đó để worker không thử lại các API mà trình duyệt đã thử.
+  function viaWorker(tier) {
+    return function (req) {
+      var body = req.words ? { words: req.words, level: req.level, tiers: [tier] } : { word: req.word, level: req.level, tiers: [tier] };
+      return fetch(WORKER + '/hsk-sentence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || 'Worker unavailable');
+          return JSON.stringify(j.items ? { items: j.items } : j.item);
+        });
+    };
+  }
+  function viaApi(fn, getArgs) {
+    return function (req) {
+      var a = getArgs();
+      return fn(Object.assign({ fetch: doFetch, task: req.task, system: req.system, user: req.user, timeoutMs: req.task === 'hsk_single' ? 12000 : 30000 }, a));
+    };
+  }
+
+  var cache = createCache();
+  var router = VM.aiRouter.createRouter({
+    cache: cache,
+    tiers: {
+      gemini_light: { available: function () { return Boolean(keys().gemini.key); }, run: viaApi(providers.gemini, function () { var k = keys().gemini; return { key: k.key, model: k.light || cfg.GEMINI_DEFAULTS.light }; }) },
+      gemini_strong: { available: function () { return Boolean(keys().gemini.key); }, run: viaApi(providers.gemini, function () { var k = keys().gemini; return { key: k.key, model: k.strong || cfg.GEMINI_DEFAULTS.strong }; }) },
+      groq: { available: function () { return Boolean(keys().groq); }, run: viaApi(providers.groq, function () { return { key: keys().groq }; }) },
+      custom: { available: function () { var c = keys().custom; return Boolean(c.url && c.key); }, run: viaApi(providers.openaiCompat, function () { var c = keys().custom; return { url: c.url, key: c.key, model: c.model || 'gpt-4o-mini', name: 'LLM tùy chọn' }; }) },
+      ollama: { available: function () { return true; }, run: viaWorker('ollama') },
+      cli: { available: function () { return true; }, run: viaWorker('cli') }
+    }
+  });
+
+  function level(l) { return Number(l) || 1; }
+  // Một từ: Gemini Light → Groq → LLM tùy chọn → Ollama → CLI.
+  function hskSingle(word, lv) {
+    var p = prompts.hskSingleParts(word, lv);
+    return router.run('hsk_single', {
+      lang: 'zh', system: p.system, user: p.user, word: word, level: level(lv),
+      validate: function (t) { prompts.parseHskSingle(t, word); }
+    }).then(function (r) { return prompts.parseHskSingle(r.text, word); });
+  }
+  // Cả lô: đúng 1 lần gọi (Gemini Light → CLI → Groq → Ollama). Từ nào thiếu thì trả {word, error} để nơi gọi xử lý.
+  function hskBatch(words, lv) {
+    var p = prompts.hskBatchParts(words, lv);
+    return router.run('hsk_batch', {
+      lang: 'zh', system: p.system, user: p.user, words: p.words, level: level(lv),
+      validate: function (t) { prompts.parseHskBatch(t, p.words); }
+    }).then(function (r) {
+      var got = {};
+      prompts.parseHskBatch(r.text, p.words).forEach(function (it) { got[it.word] = it; });
+      return p.words.map(function (w) { return got[w] || { word: w, error: 'thiếu trong kết quả' }; });
+    });
+  }
+
+  function testGemini(key, model) {
+    var t0 = Date.now();
+    return providers.gemini({
+      fetch: doFetch, key: key, model: model || cfg.GEMINI_DEFAULTS.light, task: 'hsk_single', timeoutMs: 12000,
+      system: prompts.HSK_SYSTEM, user: 'HSK1: 你'
+    }).then(function () { return { ok: true, ms: Date.now() - t0 }; }, function (err) { return { ok: false, error: String(err && err.message || err) }; });
+  }
+
+  // Đẩy key sang worker (chỉ vào bộ nhớ) để việc chạy ở worker như chấm nói cũng dùng được Groq/Gemini.
+  var pushing = false;
+  function pushKeys() {
+    return fetch(WORKER + '/ai/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(keys()) })
+      .then(function (r) { return r.json(); }).catch(function () { return null; });
+  }
+  function syncKeys(health) {
+    if (pushing || !health || !health.ai) return;
+    var k = keys(), a = health.ai;
+    var need = (Boolean(k.groq) !== a.groq) || (Boolean(k.gemini.key) !== a.gemini) || (Boolean(k.custom.url && k.custom.key) !== a.custom);
+    if (!need) return;
+    pushing = true;
+    pushKeys().then(function () { pushing = false; }, function () { pushing = false; });
+  }
+
+  VM.aiClient = { router: router, hskSingle: hskSingle, hskBatch: hskBatch, testGemini: testGemini, pushKeys: pushKeys, syncKeys: syncKeys, keys: keys };
+})();
+
   /* === core/card-save.js === */
   // "Lưu thẻ" from a word lookup (study card back side / reading arena).
   // Bug fixed 12/2026: saves used needs_context + flag_reason → server stored status FLAGGED, and FLAGGED cards
@@ -15640,82 +16075,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (VM.state.cards.length !== before) VM.saveLocal();
     return VM.state.cards.length !== before;
   };
-  // Groq trước (khoảng 1–2 giây), lỗi hay hết lượt thì mới nhờ Worker AI (15–40 giây vì phải mở CLI).
-  var HSK_GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
-  function groqHskSentence(word, levelNum) {
-    var key = '';
-    try { key = localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) {}
-    if (!key) return Promise.reject(new Error('no_groq_key'));
-    var prompt = 'Tạo 1 câu ví dụ tiếng Trung ngắn gọn, giao tiếp tự nhiên ở trình độ HSK' + (Number(levelNum) || 1) +
-      ' có chứa đúng từ "' + word + '".\n' +
-      'Trả JSON thuần đúng 3 khóa, không markdown: {"meaning_vi":"nghĩa ngắn của từ","sentence":"câu tiếng Trung chứa từ mục tiêu","sentence_vi":"dịch câu sang tiếng Việt"}';
-    function tryModel(i) {
-      if (i >= HSK_GROQ_MODELS.length) return Promise.reject(new Error('groq_failed'));
-      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      var tid = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
-      return fetch('https' + ':' + '//api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-        signal: ctrl ? ctrl.signal : undefined,
-        body: JSON.stringify({
-          model: HSK_GROQ_MODELS[i], temperature: 0.5, reasoning_effort: 'low',
-          response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: prompt }]
-        })
-      }).then(function (r) {
-        if (r.status === 401) throw new Error('groq_bad_key');
-        if (!r.ok) throw new Error('groq_' + r.status);
-        return r.json();
-      }).then(function (j) {
-        var x = JSON.parse(j.choices[0].message.content);
-        var out = {
-          meaning_vi: String(x.meaning_vi || '').trim().slice(0, 200),
-          sentence: String(x.sentence || '').trim().slice(0, 200),
-          sentence_vi: String(x.sentence_vi || '').trim().slice(0, 300)
-        };
-        if (!out.meaning_vi || !out.sentence || !out.sentence_vi || out.sentence.indexOf(word) < 0) throw new Error('groq_bad_json');
-        return out;
-      }).then(function (v) { clearTimeout(tid); return v; }, function (err) {
-        clearTimeout(tid);
-        if (err && err.message === 'groq_bad_key') throw err;
-        return tryModel(i + 1);
-      });
-    }
-    return tryModel(0);
-  }
-  function workerHskSentence(body) {
-    var url = 'http' + ':' + '//127.0.0.1:17890/hsk-sentence';
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (r) { return r.json(); });
-  }
-  VM.fetchHskSentence = function (word, levelNum) {
-    return groqHskSentence(word, levelNum).catch(function () {
-      return workerHskSentence({ word: word, level: Number(levelNum) || 1 }).then(function (j) {
-        if (!j || !j.ok || !j.item) throw new Error((j && j.error) || 'Worker unavailable');
-        return j.item;
-      });
-    });
-  };
-  VM.fetchHskSentenceBatch = function (words, levelNum) {
-    var list = (words || []).slice(0, 10);
-    var items = [];
-    var chain = Promise.resolve();
-    list.forEach(function (w) {
-      chain = chain.then(function () {
-        return groqHskSentence(w, levelNum).then(function (it) { items.push(Object.assign({ word: w }, it)); }, function () { items.push({ word: w, error: 'groq' }); });
-      });
-    });
-    return chain.then(function () {
-      if (items.some(function (it) { return it.sentence; })) return items;
-      return workerHskSentence({ words: list, level: Number(levelNum) || 1 }).then(function (j) {
-        if (!j || !j.ok || !Array.isArray(j.items)) throw new Error((j && j.error) || 'Worker unavailable');
-        return j.items;
-      });
-    });
-  };
+  // Một từ / cả lô đi qua bộ phân tuyến AI (core/ai-router.js): cache → Gemini/Groq → Ollama/CLI của Worker.
+  VM.fetchHskSentence = function (word, levelNum) { return VM.aiClient.hskSingle(word, levelNum); };
+  VM.fetchHskSentenceBatch = function (words, levelNum) { return VM.aiClient.hskBatch(words, levelNum); };
   VM.rehydrateStarterCards = function (cards) {
     if (!Array.isArray(cards) || !cards.length) return 0;
     var packs = [];
@@ -19444,6 +19806,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       groqEl.value = '';
       groqEl.placeholder = hasGroq ? 'Đã lưu Groq key (trên máy này)' : 'Dán gsk_... (chỉ lưu máy này)';
     }
+    var gemEl = document.getElementById('setGeminiKey');
+    if (gemEl) {
+      var hasGem = false;
+      try { hasGem = !!localStorage.getItem('VM_GEMINI_KEY'); } catch (_) {}
+      gemEl.value = '';
+      gemEl.placeholder = hasGem ? 'Đã lưu Gemini key (trên máy này)' : 'Dán AIza... (chỉ lưu máy này)';
+      var gl = document.getElementById('setGeminiLight'), gs = document.getElementById('setGeminiStrong');
+      try { if (gl) gl.value = localStorage.getItem('VM_GEMINI_LIGHT') || ''; if (gs) gs.value = localStorage.getItem('VM_GEMINI_STRONG') || ''; } catch (_) {}
+    }
     var sttPrioEl = document.getElementById('setSttPriority');
     if (sttPrioEl) {
       var sttPrio = 'groq';
@@ -21565,6 +21936,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (lk) { ns.llm_api_key = lk; ns.llm_configured = ns.llm_api_url ? '1' : '0'; }
     var gk = ((document.getElementById('setGroqKey') || {}).value || '').trim();
     if (gk) { try { localStorage.setItem('VM_GROQ_KEY', gk); } catch (_) {} }
+    var gem = ((document.getElementById('setGeminiKey') || {}).value || '').trim();
+    try {
+      if (gem) localStorage.setItem('VM_GEMINI_KEY', gem);
+      var gLight = ((document.getElementById('setGeminiLight') || {}).value || '').trim();
+      var gStrong = ((document.getElementById('setGeminiStrong') || {}).value || '').trim();
+      if (gLight) localStorage.setItem('VM_GEMINI_LIGHT', gLight); else localStorage.removeItem('VM_GEMINI_LIGHT');
+      if (gStrong) localStorage.setItem('VM_GEMINI_STRONG', gStrong); else localStorage.removeItem('VM_GEMINI_STRONG');
+    } catch (_) {}
     var sp = ((document.getElementById('setSttPriority') || {}).value || 'groq').trim();
     try { localStorage.setItem('VM_STT_PRIORITY', sp === 'local' ? 'local' : 'groq'); } catch (_) {}
     var ddOn = ((document.getElementById('setNeuroDD') || {}).value || '1') !== '0';
@@ -21579,6 +21958,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (proSel && VM.progressive) VM.progressive.setProHud(proSel.value !== '0');
     VM.state.settings = Object.assign(VM.state.settings, ns);
     VM.saveLocal();
+    if (VM.aiClient) VM.aiClient.pushKeys();
     VM.rpc('apiSaveSettings', [ns]).then(function () { VM.toast('Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); });
   };
   var btnResetOnb = document.getElementById('btnResetOnb');
@@ -21618,6 +21998,25 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       });
     }).catch(function (err) {
       if (outEl) { outEl.style.color = '#f87171'; outEl.textContent = 'Lỗi mạng: ' + (err && err.message ? err.message : err); }
+    });
+  };
+  var btnTestGemini = document.getElementById('btnTestGemini');
+  if (btnTestGemini) btnTestGemini.onclick = function () {
+    var outEl = document.getElementById('geminiTestOut');
+    var inEl = document.getElementById('setGeminiKey');
+    var key = ((inEl && inEl.value) || '').trim();
+    if (!key) { try { key = localStorage.getItem('VM_GEMINI_KEY') || ''; } catch (_) {} }
+    if (!key) { if (outEl) { outEl.style.color = '#fbbf24'; outEl.textContent = 'Chưa nhập Gemini key (AIza...)'; } return; }
+    if (outEl) { outEl.style.color = 'var(--muted)'; outEl.textContent = 'Đang kiểm tra...'; }
+    var light = ((document.getElementById('setGeminiLight') || {}).value || '').trim();
+    VM.aiClient.testGemini(key, light).then(function (r) {
+      if (!outEl) return;
+      if (r.ok) {
+        try { localStorage.setItem('VM_GEMINI_KEY', key); } catch (_) {}
+        if (inEl) { inEl.value = ''; inEl.placeholder = 'Đã lưu Gemini key (trên máy này)'; }
+        VM.aiClient.pushKeys();
+        outEl.style.color = '#4ade80'; outEl.textContent = 'Gemini OK (' + r.ms + 'ms)';
+      } else { outEl.style.color = '#f87171'; outEl.textContent = r.error; }
     });
   };
   function triggerAppUpdate() {
