@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@90">
+<meta name="vocab-ver" content="@91">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1316,6 +1316,82 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 .sk-result p { margin: 4px 0 0; }
 .sk-err { display: flex; flex-direction: column; gap: 6px; }
 
+/* Đối thoại: hai người nói hai bên, cụm cần dùng ở giữa, nút nói luôn nằm dưới tay */
+.sp-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.sp-head p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.sp-steps { flex: none; display: flex; flex-wrap: wrap; gap: 4px; width: 104px; justify-content: flex-end; }
+.sp-steps span { width: 100%; text-align: right; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.sp-steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--card2); }
+.sp-steps i.is-done { background: var(--green); }
+.sp-steps i.is-now { background: var(--accent); }
+.sp-ava { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--band); color: var(--text); font-size: 13px; font-weight: 700; }
+.sp-ai { display: flex; align-items: flex-start; gap: 10px; max-width: 96%; }
+.sp-ai .spar-bubble-ai { flex: 1; min-width: 0; max-width: none; padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: var(--card); border: 1px solid var(--border); }
+.sp-ai .spar-txt { font-size: 16px; line-height: 1.5; }
+.sp-now .spar-bubble-ai { border-color: var(--blue); }
+.sp-now .spar-txt { font-size: 19px; }
+.sp-ai:not(.sp-now) .spar-bubble-ai small { font-size: 13px; }
+.sp-now.is-talking .sp-ava { animation: spTalk 1.1s ease-out infinite; }
+@keyframes spTalk { from { box-shadow: 0 0 0 0 var(--blue); } to { box-shadow: 0 0 0 11px transparent; } }
+.sp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 6px; }
+.sp-acts button, .sp-note button, .sp-ctrl button:not(.sp-mic) { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; background: none; border: 0; color: var(--blue); font-size: 14px; }
+.sp-hint { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 15px; line-height: 1.5; color: var(--accent2); }
+.sp-me { align-self: flex-end; max-width: 88%; display: flex; flex-direction: column; align-items: flex-end; }
+.sp-me .spar-bubble-user { max-width: none; border-radius: 14px 4px 14px 14px; }
+.sp-note { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px 12px; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.sp-note b, .cs-note b.sc-low { font-weight: 700; }
+.sp-note .sc-ok { color: var(--green); } .sp-note .sc-mid { color: var(--accent2); } .sp-note .sc-low, .cs-note b.sc-low { color: var(--red); }
+.sp-quest { margin-top: 20px; }
+.sp-quest h3 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+.sp-quest h3 span { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-chip { min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; text-align: left; overflow-wrap: anywhere; }
+.sp-chip b { font-weight: 600; }
+.sp-chip[aria-pressed="true"] { border-color: var(--accent); }
+.sp-chip.is-used { border-color: var(--green); color: var(--green); }
+.sp-chip i { font-style: normal; font-weight: 700; }
+.sp-mean { margin: 8px 0 0; min-height: 21px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.sp-rule { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--accent2); }
+.sp-dock { position: sticky; bottom: 0; z-index: 5; margin-top: 18px; padding: 10px 0 12px; background: var(--bg); border-top: 1px solid var(--line); }
+.sp-dock .cs-status:empty { display: none; }
+.sp-dock .cs-links { margin: 0; }
+.sp-wave { display: block; width: 100%; height: 44px; color: var(--red); }
+.sp-ctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.sp-ctrl > div:last-child { text-align: right; }
+.sp-ctrl button:disabled { color: var(--muted); cursor: default; }
+#btnSparReset { color: var(--muted); }
+.sp-mic { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 10px; background: none; border: 0; color: var(--text); font-size: 15px; font-weight: 600; }
+.sp-mic span { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--accent); color: #1b1408; }
+.sp-mic .sp-ico { width: 30px; height: 30px; }
+.sp-mic.is-rec span { background: var(--red); color: var(--on-red); }
+.sp-mic:disabled span { background: var(--card2); color: var(--muted); }
+.sp-mic:active span { transform: scale(.95); }
+.cs-rec-timer-wrap.is-mute #csRecHint { color: var(--red); font-weight: 600; }
+.sp-who-lbl { margin-top: 16px; }
+.sp-who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 14px; }
+.sp-who button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 13px; line-height: 1.3; }
+.sp-who button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sp-acts button:focus-visible, .sp-ctrl button:focus-visible, .sp-chip:focus-visible, .sp-who button:focus-visible, .sp-note button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sp-now.is-talking .sp-ava { animation: none; box-shadow: 0 0 0 4px var(--blue); } }
+
+#alayaSyncBadge { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 9990; max-width: 420px; margin: 0 auto; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--card); color: var(--text); font-size: 13px; line-height: 1.4; }
+.sp-switch { display: flex; gap: 4px; padding: 4px; margin: 0 0 18px; border-radius: 10px; background: var(--card2); }
+.sp-switch button { flex: 1; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sp-switch button[aria-selected="true"] { background: var(--bg); color: var(--text); }
+.sp-switch small { font-size: 12px; font-weight: 600; color: var(--accent2); font-variant-numeric: tabular-nums; }
+.sp-switch button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.sp-past { margin-bottom: 24px; }
+.sp-past h3 { display: flex; justify-content: space-between; margin: 0; padding: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--text); border-bottom: 1px solid var(--line); }
+.sp-past h3 span { color: var(--muted); font-weight: 500; }
+.sp-past .cs-result { padding: 0; }
+.sp-past .cs-result[open] { margin: 10px 0; padding: 0 14px 10px; border: 1px solid var(--accent); border-radius: 10px; background: var(--card); }
+.sp-past h3 + .cs-result { border-top: 0; }
+.sp-past h3 + .cs-result[open] { border-top: 1px solid var(--accent); }
+.sp-dock { box-shadow: 0 40px 0 var(--bg); }
+.sp-switch + .cs-status:empty { display: none; }
+.sp-switch ~ .cs-result { border-top: 0; padding-top: 0; }
+
 </style>
 </head>
 <body>
@@ -1339,7 +1415,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@90</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@91</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1396,7 +1472,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@90)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@91)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1437,7 +1513,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@90" };
+  var VM = { APP_VERSION: "@91" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -6513,6 +6589,118 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   schedule(100);
 })();
 
+  /* === ../core/speech-gate.js === */
+// Chốt chặn "không nói mà vẫn có điểm". Chạy tại máy, không gọi AI. Worker và giao diện dùng chung.
+// Lớp 1 hasVoice: dò giọng người trên sóng âm. Cần lớp này vì Whisper hay bịa ra cả câu từ tiếng ồn phòng, đếm từ không bắt được.
+// Lớp 2 checkWords: lời chép phải có đủ từ có nghĩa thì mới đáng gửi AI chấm.
+(function () {
+  'use strict';
+  var SR = 16000;
+  var WIN = 512, HOP = 160;      // khung 32 ms, bước 10 ms
+  var LAG_MIN = 40, LAG_MAX = 220; // cao độ 73–400 Hz
+  // Ngưỡng đo 16/12/2026: ồn phòng thật, quạt, gõ phím, gió đều ra 0 ms; 'oui', '是', 'chat' nói nhỏ vẫn từ 50 ms.
+  var MIN_RMS = 0.0015, OVER_FLOOR = 3.3, NCC_MIN = 0.34, MIN_RUN = 4, MIN_VOICED = 4;
+  var MIN_WORDS = 3;
+  var NO_VOICE_MSG = 'Không nghe thấy giọng nói.';
+
+  // Bỏ phần dưới ~300 Hz: ồn phòng dồn ở đó, còn giọng người trải lên tới vài kHz.
+  function highpass(x) {
+    var out = new Float32Array(x.length), a = 0.895, px = 0, py = 0;
+    for (var i = 0; i < x.length; i++) { var y = a * (py + x[i] - px); px = x[i]; py = y; out[i] = y; }
+    return out;
+  }
+  function frameRms(x, at) {
+    var s = 0;
+    for (var i = at; i < at + WIN; i++) s += x[i] * x[i];
+    return Math.sqrt(s / WIN);
+  }
+  // Đỉnh tự tương quan chuẩn hóa. Phải là đỉnh thật (cao hơn hai bên), tiếng rì tần số thấp chỉ dốc đều nên bị loại.
+  function pitchStrength(x, at) {
+    var n = WIN, best = 0, prev = -1, cur = -1;
+    if (at + n + LAG_MAX >= x.length) return 0;
+    for (var lag = LAG_MIN - 1; lag <= LAG_MAX + 1; lag++) {
+      var xy = 0, xx = 0, yy = 0;
+      for (var i = 0; i < n; i += 2) { var p = x[at + i], q = x[at + i + lag]; xy += p * q; xx += p * p; yy += q * q; }
+      var r = xx && yy ? xy / Math.sqrt(xx * yy) : 0;
+      if (cur > best && cur > prev && cur >= r && lag > LAG_MIN) best = cur;
+      prev = cur; cur = r;
+    }
+    return best;
+  }
+  // samples: Float32 mono 16 kHz. Trả { ok, voicedMs, floor }.
+  function hasVoice(samples) {
+    if (!samples || samples.length < WIN + LAG_MAX + HOP) return { ok: false, voicedMs: 0, floor: 0 };
+    var x = highpass(highpass(samples)), rms = [], i;
+    for (i = 0; i + WIN < x.length; i += HOP) rms.push(frameRms(x, i));
+    var sorted = rms.slice().sort(function (a, b) { return a - b; });
+    var floor = sorted[Math.floor(sorted.length * 0.25)];
+    var gate = Math.max(MIN_RMS, floor * OVER_FLOOR), run = 0, voiced = 0;
+    for (i = 0; i < rms.length; i++) {
+      if (rms[i] >= gate && pitchStrength(x, i * HOP) >= NCC_MIN) { run++; if (run === MIN_RUN) voiced += MIN_RUN; else if (run > MIN_RUN) voiced++; }
+      else run = 0;
+      if (voiced >= 30) break; // chắc chắn là giọng rồi, khỏi quét hết bài 90 giây
+    }
+    return { ok: voiced >= MIN_VOICED, voicedMs: voiced * 10, floor: floor };
+  }
+
+  // WAV PCM 16-bit dạng base64 -> Float32 mono 16 kHz. Định dạng khác trả null (không đủ căn cứ để chặn).
+  function decodeWav(b64) {
+    var s = String(b64 || '').replace(/^data:[^,]*,/, ''), bytes;
+    try {
+      if (typeof Buffer !== 'undefined') bytes = new Uint8Array(Buffer.from(s, 'base64'));
+      else { var bin = atob(s); bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); }
+    } catch (_) { return null; }
+    if (bytes.length < 44) return null;
+    var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    if (v.getUint32(0) !== 0x52494646 || v.getUint32(8) !== 0x57415645) return null;
+    var off = 12, ch = 1, rate = 0, bits = 0, fmt = 0, data = -1, len = 0;
+    while (off + 8 <= bytes.length) {
+      var id = v.getUint32(off), size = v.getUint32(off + 4, true);
+      if (id === 0x666d7420 && off + 24 <= bytes.length) { fmt = v.getUint16(off + 8, true); ch = v.getUint16(off + 10, true); rate = v.getUint32(off + 12, true); bits = v.getUint16(off + 22, true); }
+      if (id === 0x64617461) { data = off + 8; len = Math.min(size, bytes.length - data); break; }
+      off += 8 + size + (size & 1);
+    }
+    if (data < 0 || fmt !== 1 || bits !== 16 || !rate || !ch) return null;
+    var n = Math.floor(len / 2 / ch), ratio = rate / SR, out = new Float32Array(Math.floor(n / ratio));
+    for (var j = 0; j < out.length; j++) {
+      var a = Math.floor(j * ratio), b = Math.max(a + 1, Math.floor((j + 1) * ratio)), sum = 0;
+      for (var k = a; k < b; k++) sum += v.getInt16(data + k * 2 * ch, true);
+      out[j] = sum / (b - a) / 32768;
+    }
+    return out;
+  }
+  // true khi chắc chắn bản ghi không có giọng người.
+  function silentAudio(b64) {
+    var pcm = decodeWav(b64);
+    return Boolean(pcm) && !hasVoice(pcm).ok;
+  }
+
+  var FILLER = /^(u+h*m*|e+r*m*|a+h+|h+m+|mm+|euh+|heu+|hein|bah|ờ+|ừ+m*|à+|嗯+|呃+|啊+|额+|哦+|唔+)$/i;
+  // Câu Whisper hay bịa khi không có tiếng người.
+  var GHOST = /^(thank you( very much| so much)?|thanks for watching|thank you for watching|please subscribe|you|bye|sous[- ]titr.*|merci d avoir regardé.*|.*amara ?org.*|请不吝点赞.*|謝謝觀看|谢谢观看|字幕.*)$/i;
+  function words(text, lang) {
+    var t = String(text || '').replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ');
+    var plain = t.replace(/[.,!?;:…"“”«»。，！？、；：'’]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (GHOST.test(plain)) return [];
+    var list = /^zh/.test(String(lang || '')) ? (plain.replace(/[嗯呃啊额哦唔]/g, '').match(/[\u3400-\u9fff]|[a-z0-9]+/gi) || [])
+      : (plain.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) || []);
+    return list.filter(function (w) { return !FILLER.test(w); });
+  }
+  // Dùng cho bài nói tự do. Câu đọc theo mẫu có thể chỉ một từ nên không dùng lớp này.
+  function checkWords(text, lang) {
+    var n = words(text, lang).length;
+    if (n >= MIN_WORDS) return { ok: true, count: n, message: '' };
+    return { ok: false, count: n, message: n ? 'Mới nghe được ' + n + ' từ, chưa đủ để chấm. Nói thành một câu nhé.' : NO_VOICE_MSG };
+  }
+  function zeroScore() {
+    return { ok: true, noSpeech: true, engine: 'speech-gate', overall: 0, accuracy: 0, fluency: 0, completeness: 0, transcript: '', extraTokens: 0, words: [], message: NO_VOICE_MSG };
+  }
+
+  var api = { MIN_WORDS: MIN_WORDS, NO_VOICE_MSG: NO_VOICE_MSG, hasVoice: hasVoice, decodeWav: decodeWav, silentAudio: silentAudio, words: words, checkWords: checkWords, zeroScore: zeroScore };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.speechGate = api;
+})();
+
   /* === core/grade-outbox.js === */
 // Hàng chờ chấm bài nói phía trình duyệt. Mọi bài đều ghi vào đây trước khi gửi, worker xác nhận nhận bài rồi mới xóa,
 // nên mất mạng, tắt máy tính hay tải lại trang đều không mất bài. id = utterance_id: gửi lại bao nhiêu lần worker cũng chỉ chấm một lần.
@@ -6606,8 +6794,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (!p.transcript && p.audioBase64) {
         var heard = await deps.transcribe(item);
         if (!heard) return; // chưa có bộ nghe: giữ bản ghi âm, lần sau thử tiếp
-        if (!heard.text) {
-          item.status = 'error'; item.error = 'Không nghe rõ câu nói để chấm.'; p.audioBase64 = '';
+        var enough = VM.speechGate ? VM.speechGate.checkWords(heard.text, p.lang) : { ok: Boolean(heard.text), message: 'Không nghe rõ câu nói để chấm.' };
+        if (!enough.ok) {
+          item.status = 'error'; item.no_speech = true; item.error = enough.message; p.audioBase64 = '';
           await store.put(item);
           return changed();
         }
@@ -7306,6 +7495,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         };
       }
 
+      // Tiếng ồn phòng vẫn đủ to để qua chốt âm lượng ở trên, nên phải dò có giọng người hay không.
+      if (typeof VM !== 'undefined' && VM.speechGate && !VM.speechGate.hasVoice(trimmed).ok) {
+        return { ok: false, noSpeech: true, guardReason: 'no_voice', durationSec: guard.durationSec, message: VM.speechGate.NO_VOICE_MSG };
+      }
+
       const rawWavBlob = encodeWav16k(trimmed);
       const wavBlob = encodeWav16k(normalizeAudioPeak(trimmed));
       const objectUrl = typeof URL !== 'undefined' ? URL.createObjectURL(wavBlob) : '';
@@ -7327,6 +7521,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return {
         ok: true,
         wavBlob: wavBlob,
+        wavBase64: await blobToBase64(wavBlob).catch(function () { return ''; }),
         rawWavBlob: rawWavBlob,
         rawPcm16k: trimmed,
         objectUrl: objectUrl,
@@ -7336,7 +7531,26 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       };
     }
 
+    // Đang thu: mức âm 0..1 để vẽ sóng, và đã nghe thấy giọng người trong ~1,5 giây cuối chưa.
+    function monitor(checkVoice) {
+      const sess = active;
+      if (!sess || !sess.rawChunks.length) return { level: 0, voice: false };
+      const need = Math.round(sess.inputSr * (checkVoice ? 1.5 : 0.08));
+      const parts = [];
+      let n = 0;
+      for (let i = sess.rawChunks.length - 1; i >= 0 && n < need; i--) { parts.unshift(sess.rawChunks[i]); n += sess.rawChunks[i].length; }
+      const buf = new Float32Array(n);
+      let at = 0, sum = 0;
+      parts.forEach(function (p) { buf.set(p, at); at += p.length; });
+      const from = Math.max(0, n - Math.round(sess.inputSr * 0.08));
+      for (let i = from; i < n; i++) sum += buf[i] * buf[i];
+      const db = 20 * Math.log10(Math.sqrt(sum / Math.max(1, n - from)) + 1e-6);
+      const gate = typeof VM !== 'undefined' && VM.speechGate;
+      return { level: Math.max(0, Math.min(1, (db + 50) / 42)), voice: Boolean(checkVoice && gate && gate.hasVoice(downsampleTo16k(buf, sess.inputSr)).ok) };
+    }
+
     return {
+      monitor: monitor,
       MAX_READ_SEC: MAX_READ_SEC,
       MAX_FREE_SEC: MAX_FREE_SEC,
       TARGET_SR: TARGET_SR,
@@ -7701,39 +7915,30 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       $('coreNext').onclick=next;
     }
   }
-  let badgeTimer=null;
-  function renderSyncBadge(st){
+  // Kết quả học được đẩy lên Google Sheet ngầm sau mỗi thao tác. Chạy trơn tru thì im, chỉ lên tiếng khi kẹt quá 1 phút, mất mạng hoặc lỗi.
+  let stuckTimer=null,lastSync=null;
+  function renderSyncBadge(st,stuck){
     if(typeof document==='undefined'||!document.body)return;
+    lastSync=st;
+    const n=Number(st&&st.pending)||0,state=(st&&st.state)||'idle';
     let b=$('alayaSyncBadge');
+    if(!n||state==='idle'||state==='synced'){
+      clearTimeout(stuckTimer);stuckTimer=null;
+      if(b)b.style.display='none';
+      return;
+    }
+    if(state!=='offline'&&state!=='error'&&stuck!==true){
+      if(!stuckTimer){stuckTimer=setTimeout(()=>{renderSyncBadge(lastSync,true);},60000);if(stuckTimer.unref)stuckTimer.unref();}
+      return;
+    }
     if(!b){
       b=document.createElement('button');
       b.type='button';b.id='alayaSyncBadge';
-      b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9990;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;display:none;box-shadow:0 2px 8px rgba(0,0,0,.35);';
       b.onclick=()=>{if(db&&db.pumpOutbox&&db.status&&db.status.pending>0)db.pumpOutbox({immediate:true,resetBackoff:true,force:true}).catch(()=>{});};
       document.body.appendChild(b);
     }
-    if(badgeTimer){clearTimeout(badgeTimer);badgeTimer=null;}
-    const n=Number(st&&st.pending)||0, state=(st&&st.state)||'idle';
-    if(state==='idle'||(state==='synced'&&!n&&!st.lastSyncAt)){b.style.display='none';return;}
-    b.style.display='inline-block';
-    if(state==='syncing'){
-      b.style.background='#422006';b.style.border='1px solid #f59e0b';b.style.color='#fde68a';b.style.pointerEvents='none';
-      b.textContent='Đã lưu máy • Đang đẩy ('+n+')';
-    }else if(state==='pending'){
-      b.style.background='#422006';b.style.border='1px solid #f59e0b';b.style.color='#fde68a';b.style.pointerEvents='auto';
-      b.textContent='Đã lưu máy • Chờ đẩy ('+n+')';
-    }else if(state==='offline'){
-      b.style.background='#450a0a';b.style.border='1px solid #ef4444';b.style.color='#fecaca';b.style.pointerEvents='none';
-      b.textContent='Đã lưu máy • Offline'+(n?' ('+n+')':'');
-    }else if(state==='error'){
-      b.style.background='#450a0a';b.style.border='1px solid #ef4444';b.style.color='#fecaca';b.style.pointerEvents='auto';
-      b.textContent='Đã lưu máy • Chờ đẩy lại ('+n+')';
-    }else if(state==='synced'){
-      b.style.background='#052e16';b.style.border='1px solid #22c55e';b.style.color='#bbf7d0';b.style.pointerEvents='none';
-      b.textContent='✓ Đã đồng bộ';
-      badgeTimer=setTimeout(()=>{if(b&&db&&db.status&&db.status.state==='synced'&&!db.status.pending)b.style.display='none';},2500);
-      if(badgeTimer&&badgeTimer.unref)badgeTimer.unref();
-    }
+    b.style.display='block';
+    b.textContent=state==='offline'?'Mất mạng. '+n+' kết quả học đang giữ ở máy này, có mạng app tự gửi.':n+' kết quả học chưa lên được Google Sheet. Chạm để gửi lại.';
   }
   if(db&&typeof db.onStatus==='function')db.onStatus(renderSyncBadge);
 
@@ -9169,6 +9374,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     });
   }
 
+  var ICONS = {
+    mic: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>',
+    play: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
+    slow: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>'
+  };
+  function icon(name) { return '<svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+  // Ảnh đại diện người đối thoại gợn sóng khi đang phát tiếng.
+  function markVoice(on) {
+    var el = typeof document !== 'undefined' && document.getElementById('spNow');
+    if (el && el.classList) el.classList.toggle('is-talking', Boolean(on));
+  }
   function aiBadge(label) { return VM.aiBadge ? VM.aiBadge(label) : ''; }
 
   async function workerJson(path, body) {
@@ -9195,10 +9414,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     { id: 'custom', label: 'Tự nhập bối cảnh', scenario: '', role: 'Người đối thoại bản xứ bám sát bối cảnh người học đặt ra.' }
   ];
 
+  var PARTNER = { exam: ['GK', 'Giám khảo'], tech: ['TL', 'Phỏng vấn'], casual: ['BB', 'Bạn bản xứ'], custom: ['+', 'Tự đặt'] };
+
   var activeSparAudio = null;
   var activeSparUrl = '';
 
   function stopSparAudio() {
+    markVoice(false);
     if (activeSparAudio) {
       try { activeSparAudio.pause(); activeSparAudio.currentTime = 0; } catch (_) {}
       activeSparAudio = null;
@@ -9254,6 +9476,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             if (media.isBlob) activeSparUrl = media.src;
             var audio = new AudioCtor(media.src);
             activeSparAudio = audio;
+            markVoice(true);
             var played = await new Promise(function (resolve) {
               var settled = false;
               function done(ok) {
@@ -9525,12 +9748,42 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           (it.ex && !brief ? '<p>' + esc(it.ex) + '</p>' : '') + (it.exVi && !brief ? '<small>' + esc(it.exVi) + '</small>' : '') + '</div>';
       }).join('') + '</section>';
     }
+    // Cụm cần dùng nằm ngay trên nút nói, chạm vào cụm nào thì hiện nghĩa cụm đó.
+    function questPane() {
+      var items = readingItems().map(function (it) { return Object.assign({ used: phraseUsed(it.t) }, it); });
+      items = items.filter(function (it) { return !it.used; }).concat(items.filter(function (it) { return it.used; }));
+      var used = items.filter(function (it) { return it.used; }).length;
+      var rule = directorBrief.primary_micro_rule;
+      if (!items.length && !rule) return '';
+      var open = items.filter(function (it) { return it.t === chipOpen; })[0] || items[0];
+      return '<section class="sp-quest">' +
+        (items.length ? '<h3>Thử dùng khi trả lời <span>' + used + '/' + items.length + '</span></h3><div class="sp-chips">' + items.map(function (it) {
+          return '<button type="button" data-sp-chip="' + esc(it.t) + '" data-sp-mean="' + esc(it.vi) + '" aria-pressed="' + (it === open) + '" class="sp-chip' + (it.used ? ' is-used' : '') + '">' +
+            (it.used ? '<i aria-label="Đã dùng">✓</i> ' : '') + '<b>' + esc(it.t) + '</b></button>';
+        }).join('') + '</div><p class="sp-mean" id="spMean">' + esc(open.vi) + '</p>' : '') +
+        (rule ? '<p class="sp-rule">Nhớ: ' + esc(rule.anchor_short_vi) + '</p>' : '') + '</section>';
+    }
+    // Lượt vừa nói đã được worker chấm nền sẵn; chỉ đưa điểm và một chỗ đáng sửa nhất lên ngay dưới câu đó, không gọi AI thêm.
+    function turnNote(h) {
+      if (!h.item_id) return '';
+      var it = inboxItems.filter(function (x) { return x.id === h.item_id; })[0] || localItems().filter(function (x) { return x.id === h.item_id; })[0];
+      var audio = sessionAudioMap[h.item_id] ? '<button type="button" data-sp-mine="' + esc(h.item_id) + '">' + icon('play') + 'Giọng mình</button>' : '';
+      var body = '';
+      if (it && it.status === 'done' && it.coach) {
+        var n = Number(it.coach.score), fx = priorityFix(it.coach);
+        body = '<b class="sc-' + (n >= 80 ? 'ok' : n >= 60 ? 'mid' : 'low') + '">' + esc(it.coach.score) + ' điểm</b>' +
+          (fx ? '<span class="sp-fix"><span class="ans-wrong">' + esc(fx.said) + '</span> → <span class="ans-right">' + esc(fx.fix) + '</span></span>' : '<span>Không có lỗi đáng sửa</span>');
+      } else if (it && (it.status === 'pending' || it.status === 'grading')) body = '<span>' + (it.waiting || it.next_retry_at ? 'Chờ chấm' : 'Đang chấm…') + '</span>';
+      return body || audio ? '<div class="sp-note">' + body + audio + '</div>' : '';
+    }
     function pick(id, rows, value) {
       return '<select class="quiet-select" id="' + id + '">' + rows.map(function (r) {
         return '<option value="' + esc(r.id) + '"' + (String(r.id) === String(value) ? ' selected' : '') + '>' + esc(r.label) + '</option>';
       }).join('') + '</select>';
     }
     var optsOpen = false;
+    var chipOpen = '';
+    var sparPane = 'talk'; // talk | sum | past
     var itemOpen = {};
     var inboxSig = '';
     var moreFeedback = false;
@@ -9619,7 +9872,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var p = it.payload;
         var base = { id: it.id, offlineOnly: true, lang: p.lang, mode: p.mode, target_archetype: p.target_archetype, kaizen_focus: p.kaizen_focus,
           structure_framework: p.structure_framework, transcript: p.transcript, stt_engine: p.stt_engine, delivery: p.delivery, prompt: p.prompt, error: it.error };
-        if (it.status === 'error') base.status = 'error';
+        if (it.status === 'error') { base.status = 'error'; base.no_speech = it.no_speech; }
         else if (!p.delivery) { base.status = 'pending'; base.waiting = true; }
         else {
           base.status = 'done';
@@ -9732,13 +9985,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       b.textContent = workerOnline ? '' : 'Chưa kết nối máy tính';
     }
 
+    var waveTimerId = null, voiceHeard = false, voiceCheckAt = 0;
     function stopRecTimer() {
       if (recTimerId) { clearInterval(recTimerId); recTimerId = null; }
+      if (waveTimerId) { clearInterval(waveTimerId); waveTimerId = null; }
     }
 
     function startRecTimer() {
       stopRecTimer();
       autoStopFired = false;
+      voiceHeard = false; voiceCheckAt = 0;
       recTimerId = setInterval(function () {
         if (!recActive) { stopRecTimer(); return; }
         var sec = Math.max(0, (Date.now() - recStartAt) / 1000);
@@ -9746,6 +10002,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var lbl = document.getElementById('csRecTimer');
         var msg = document.getElementById('csRecHint');
         var fill = document.getElementById('csRecBarFill');
+        // Nghe thử 1 giây một lần tới khi thấy giọng; 4 giây vẫn im thì báo ngay, khỏi nói hết câu mới biết mic hỏng.
+        if (!voiceHeard && VM.audioPipeline.monitor && sec - voiceCheckAt >= 1) { voiceCheckAt = sec; voiceHeard = VM.audioPipeline.monitor(true).voice; }
+        var mute = !voiceHeard && sec >= 4 && Boolean(VM.audioPipeline.monitor);
+        if (wrap) wrap.classList.toggle('is-mute', mute);
         if (lbl) lbl.textContent = fmtSec(sec) + ' / 01:30';
         if (fill) fill.style.width = Math.min(100, (sec / 90) * 100).toFixed(1) + '%';
         if (wrap) {
@@ -9753,7 +10013,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           else wrap.classList.remove('hit-60');
         }
         if (msg) {
-          if (sec >= 60) msg.textContent = 'Đủ 60 giây rồi, chốt ý được (tự dừng ở 90 giây)';
+          if (mute) msg.textContent = 'Chưa nghe thấy giọng bạn, nói gần mic hơn';
+          else if (sec >= 60) msg.textContent = 'Đủ 60 giây rồi, chốt ý được (tự dừng ở 90 giây)';
           else msg.textContent = activeTab === 'long_form' ? 'Nói khoảng 60–90 giây' : 'Cứ nói chậm, xong thì bấm Nói xong';
         }
         if (sec >= 90 && !autoStopFired) {
@@ -9761,6 +10022,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           handleMicToggle();
         }
       }, 250);
+      var bars = [];
+      waveTimerId = setInterval(function () {
+        var cv = document.getElementById('spWave');
+        if (!cv || !cv.getContext || !recActive || !VM.audioPipeline.monitor) return;
+        bars.push(VM.audioPipeline.monitor(false).level);
+        var w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1, n = Math.floor(w / 6);
+        if (!w) return;
+        if (bars.length > n) bars = bars.slice(-n);
+        if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+        var g = cv.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+        g.fillStyle = getComputedStyle(cv).color;
+        bars.forEach(function (v, i) { var bh = Math.max(3, v * h); g.fillRect(w - (bars.length - i) * 6, (h - bh) / 2, 3, bh); });
+      }, 80);
     }
 
     function stopPolling() {
@@ -9845,7 +10120,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         return '<div class="cs-result"><p class="cs-note">' + label + (it.transcript ? ': ' + esc(it.transcript) : '…') + '</p></div>';
       }
       if (it.status === 'error') {
-        return '<div class="cs-result"><p class="cs-note">Không chấm được: ' + esc(it.error || 'không rõ lý do') + '</p>' +
+        return '<div class="cs-result"><p class="cs-note">' + (it.no_speech ? '<b class="sc-low">0 điểm.</b> ' : 'Không chấm được: ') + esc(it.error || 'không rõ lý do') + '</p>' +
           '<div class="cs-links"><button type="button" data-sq-del="' + esc(it.id) + '">Xóa</button></div></div>';
       }
 
@@ -9877,7 +10152,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (Array.isArray(c.fixes)) c.fixes.forEach(function (fx) { distinctKinds[(fx && fx.kind) || 'wording'] = 1; });
       var showFixKind = Object.keys(distinctKinds).length > 1;
       var fixesHtml = (Array.isArray(c.fixes) && c.fixes.length)
-        ? '<div class="coach-fixes">' + c.fixes.map(function (fx, index) {
+        ? c.fixes.map(function (fx, index) {
             var kind = fx && fx.kind ? String(fx.kind) : 'wording';
             var diff = (fx.said || fx.fix)
               ? '<div class="coach-fix-diff">' + (fx.said ? '<span class="ans-wrong">' + esc(fx.said) + '</span>' : '') +
@@ -9890,10 +10165,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
               (fx.fix ? '<button data-pin-fix="' + esc(fx.fix) + '" data-pin-lang="' + esc(it.lang || subj) + '">Để dành ôn lại</button>' : '') +
               (fx.reason_vi ? '<div class="coach-fix-why">' + esc(fx.reason_vi) + '</div>' : '') +
             '</div>';
-          }).join('') + '</div>'
+          })
         : ((c.errors_vi && c.errors_vi.length)
           ? '<ul style="margin:4px 0 4px 18px;">' + c.errors_vi.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>'
           : '');
+      var moreFixes = '';
+      if (Array.isArray(fixesHtml)) {
+        moreFixes = fixesHtml.length > 2 ? '<h4>Chỗ sửa khác</h4><div class="coach-fixes">' + fixesHtml.slice(2).join('') + '</div>' : '';
+        fixesHtml = '<div class="coach-fixes">' + fixesHtml.slice(0, 2).join('') + '</div>';
+      }
       var rawNote = String(c.naturalness_vi || '');
       var noAudioRe = /\s*Không có dữ liệu âm thanh[^.]*\.?/i;
       var hasNoAudioNote = noAudioRe.test(rawNote);
@@ -9943,7 +10223,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '<button type="button" data-sq-del="' + esc(it.id) + '">Xóa</button>' +
         '</div>' + savePicker +
         '<details class="cs-fold" data-detail="' + esc(it.id) + '"' + (itemOpen['d:' + it.id] ? ' open' : '') + '><summary>Phân tích kỹ</summary>' +
-          modeBar + bodyHtml +
+          moreFixes + modeBar + bodyHtml +
           '<p class="quiet-note vm-pro-only">' + delivBadge +
             (fireCounts[it.id] ? ' Tự xanh ' + fireCounts[it.id] + ' thẻ FSRS.' : '') +
             (it.quest_audit || c.quest_audit || []).filter(function (q) { return q.opportunity_occurred; }).map(function (q) {
@@ -9953,11 +10233,33 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       '</details>';
     }
 
+    function waitingCount() {
+      return outbox.items().filter(function (it) { return it.status === 'pending_grade'; }).length +
+        inboxItems.filter(function (it) { return it.status === 'pending' && it.next_retry_at; }).length;
+    }
+    // Đối thoại, Tổng kết và Bài đã nói là ba màn riêng, mỗi lúc chỉ hiện một.
+    function sparSwitch() {
+      var pastN = localItems().length + inboxItems.length, unread = inboxCounts.unread || 0, waiting = waitingCount();
+      var rows = [['talk', 'Đang nói', '']];
+      if (spar.summary) rows.push(['sum', 'Tổng kết', esc(spar.summary.overall_score)]);
+      if (pastN) rows.push(['past', 'Bài đã nói', waiting ? waiting + ' chờ' : unread ? unread + ' mới' : pastN]);
+      if (!rows.some(function (x) { return x[0] === sparPane; })) sparPane = 'talk';
+      return rows.length < 2 ? '' : '<div class="sp-switch" role="tablist">' + rows.map(function (x) {
+        return '<button type="button" role="tab" data-sp-pane="' + x[0] + '" aria-selected="' + (sparPane === x[0]) + '"' + (recActive ? ' disabled' : '') + '>' + x[1] + (x[2] !== '' ? ' <small>' + x[2] + '</small>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    function pastPane() {
+      var all = localItems().concat(inboxItems).slice(0, 20);
+      var mine = all.filter(function (it) { return spar.session_id && (it.session_id === spar.session_id || spar.history.some(function (h) { return h.item_id === it.id; })); });
+      var rest = all.filter(function (it) { return mine.indexOf(it) < 0; });
+      var group = function (title, list) { return list.length ? '<section class="sp-past"><h3>' + title + ' <span>' + list.length + '</span></h3>' + list.map(renderInboxItem).join('') + '</section>' : ''; };
+      var waiting = waitingCount();
+      return (waiting ? '<p class="cs-note">' + waiting + ' bài chờ chấm, có kết nối app tự chấm.</p>' : '') + group('Buổi này', mine) + group(mine.length ? 'Trước đó' : 'Gần đây', rest);
+    }
     function renderInboxHtml() {
       var allItems = localItems().concat(inboxItems);
       if (!allItems.length) return '';
-      var waiting = outbox.items().filter(function (it) { return it.status === 'pending_grade'; }).length +
-        inboxItems.filter(function (it) { return it.status === 'pending' && it.next_retry_at; }).length;
+      var waiting = waitingCount();
       var activeCount = (inboxCounts.pending || 0) + (inboxCounts.grading || 0);
       var unread = inboxCounts.unread || 0;
       return '<details class="cs-inbox" id="csInboxDetails"' + (inboxExpanded ? ' open' : '') + '>' +
@@ -10009,9 +10311,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
            '</div>')
         : '';
       var statusHtml = timerHtml + '<div class="cs-status" id="csStatus">' + esc(statusMsg || '') + '</div>' +
-        (lastAudioUrl && !recActive ? '<div class="cs-links cs-links-mid"><button type="button" id="csPlaySelf">Nghe lại giọng mình</button></div>' : '');
+        (lastAudioUrl && !recActive && (activeTab !== 'sparring' || practice) ? '<div class="cs-links cs-links-mid"><button type="button" id="csPlaySelf">Nghe lại giọng mình</button></div>' : '');
 
-      var scenarioHtml = '';
+      var scenarioHtml = '', sumHtml = '';
       if (activeTab === 'chunk') {
         scenarioHtml = '<h2 class="cs-topic">' + (chunks.length ? 'Ghép 2–3 cụm này thành câu của bạn' : 'Nói tự do 1–2 câu') + '</h2>' +
           (chunks.length ? '<div class="cs-read">' + chunks.map(function (c) {
@@ -10024,41 +10326,47 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '<div class="cs-links"><span>Đề khác:</span>' + LONG_TOPICS.map(function (tp, idx) {
             return '<button type="button" data-long-topic="' + idx + '">' + esc(tagLabel(tp.tag)) + '</button>';
           }).join('') + '</div>';
+      } else if (sparSwitch() && sparPane === 'past') {
+        scenarioHtml = pastPane();
       } else if (!spar.started) {
         scenarioHtml = '<p class="cs-kicker">' + (spar.scenarioId === 'custom' ? 'Bối cảnh của bạn' : 'Chủ đề') + '</p>' +
           (spar.scenarioId === 'custom'
             ? '<input type="text" class="cs-topic-input" id="csSparCustom" value="' + esc(spar.customScenario) + '" placeholder="Ví dụ: trả phòng khách sạn và bị tính sai tiền">'
             : '<h2 class="cs-topic">' + esc(spar.topicSeed) + '</h2><div class="cs-links"><button type="button" id="btnSparShuffle">Đổi chủ đề</button></div>') +
+          '<p class="cs-kicker sp-who-lbl">Nói chuyện với</p><div class="sp-who">' + SPARRING_SCENARIOS.map(function (x) {
+            return '<button type="button" data-sp-who="' + x.id + '" aria-pressed="' + (x.id === spar.scenarioId) + '"><span class="sp-ava" aria-hidden="true">' + PARTNER[x.id][0] + '</span>' + esc(PARTNER[x.id][1]) + '</button>';
+          }).join('') + '</div>' +
           directorHud() +
           '<button type="button" class="btn-primary" id="btnSparStart"' + (spar.busy ? ' disabled' : '') + '>Bắt đầu</button>' + statusHtml +
           readingPane('Đọc trước, thử dùng khi trả lời') +
           '<details class="cs-fold" id="csOpts"' + (optsOpen ? ' open' : '') + '><summary>Tùy chọn</summary>' +
-            '<label>Nói chuyện với' + pick('csSparSc', SPARRING_SCENARIOS, spar.scenarioId) + '</label>' +
             '<label>Độ dài' + pick('csSparTurns', [3, 4, 5].map(function (n) { return { id: n, label: n + ' lượt' }; }), spar.maxTurns) + '</label>' +
             (spar.scenarioId === 'custom' ? '' : '<label>Tự viết chủ đề<input type="text" class="cs-topic-input" id="csSparTopic" value="' + esc(spar.topicSeed) + '"></label>') +
           '</details>';
       } else {
         var lastAi = -1;
         spar.history.forEach(function (h, i) { if (h.role === 'ai') lastAi = i; });
+        var ava = '<span class="sp-ava" aria-hidden="true">' + (PARTNER[spar.scenarioId] || PARTNER.exam)[0] + '</span>';
         var chatHtml = spar.history.map(function (h, idx) {
-          if (h.role !== 'ai') return '<div class="spar-bubble spar-bubble-user">' + esc(h.text) + '</div>';
-          return '<div class="spar-bubble spar-bubble-ai">' +
+          if (h.role !== 'ai') return '<div class="sp-me"><div class="spar-bubble spar-bubble-user">' + esc(h.text) + '</div>' + turnNote(h) + '</div>';
+          var now = idx === lastAi && !spar.summary;
+          return '<div class="sp-ai' + (now ? ' sp-now" id="spNow' : '') + '">' + ava + '<div class="spar-bubble spar-bubble-ai">' +
             (h.revealed
               ? '<div class="spar-txt">' + esc(h.text) + '</div>' +
                 (h.reading ? '<small>' + esc(h.reading) + '</small>' : '') + (h.vi ? '<small>' + esc(h.vi) + '</small>' : '')
               : '<div class="spar-hidden-txt">Nghe rồi trả lời</div>') +
-            '<div class="cs-links">' +
-              '<button type="button" data-spar-play="' + idx + '">Nghe lại</button>' +
-              '<button type="button" data-spar-slow="' + idx + '">Chậm hơn</button>' +
-              '<button type="button" data-spar-eye="' + idx + '">' + (h.revealed ? 'Ẩn chữ' : 'Hiện chữ') + '</button>' + aiBadge(h.ai) +
+            (h.offline && now ? '<p class="cs-note">Câu hỏi có sẵn vì chưa gọi được AI' + (groqErr ? ' (Groq: ' + esc(groqErr) + ')' : '') + '. Cứ nói tiếp, lượt sau app tự gọi lại AI.</p>' : '') +
+            (h.hint && now ? '<p class="sp-hint">Gợi ý: ' + esc(h.hint) + '</p>' : '') +
+            '<div class="sp-acts">' +
+              '<button type="button" data-spar-play="' + idx + '">' + icon('play') + 'Nghe lại</button>' +
+              (now ? '<button type="button" data-spar-slow="' + idx + '">' + icon('slow') + 'Chậm</button>' : '') +
+              '<button type="button" data-spar-eye="' + idx + '">' + icon('eye') + (h.revealed ? 'Ẩn chữ' : 'Hiện chữ') + '</button>' + (now ? aiBadge(h.ai) : '') +
             '</div>' +
-            (h.offline && idx === lastAi && !spar.summary ? '<p class="cs-note">Câu hỏi có sẵn vì chưa gọi được AI' + (groqErr ? ' (Groq: ' + esc(groqErr) + ')' : '') + '. Cứ nói tiếp, lượt sau app tự gọi lại AI.</p>' : '') +
-            (h.hint && idx === lastAi && !spar.summary ? '<p class="cs-note">Gợi ý: ' + esc(h.hint) + '</p>' : '') +
-          '</div>';
+          '</div></div>';
         }).join('');
-        if (spar.waiting) chatHtml += '<div class="spar-bubble spar-bubble-ai is-waiting">' + esc(spar.waiting) + '</div>';
+        if (spar.waiting) chatHtml += '<div class="sp-ai">' + ava + '<div class="spar-bubble spar-bubble-ai is-waiting">' + esc(spar.waiting) + '</div></div>';
 
-        var sumHtml = '';
+        sumHtml = '';
         if (spar.summary) {
           var sm = spar.summary;
           var focus = priorityFix(sm);
@@ -10082,7 +10390,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
         var lastTurn = spar.history[spar.history.length - 1];
         var needsRetry = !spar.busy && !recActive && !spar.summary && lastTurn && lastTurn.role === 'user' && spar.turnIndex < spar.maxTurns;
-        scenarioHtml = '<div class="cs-line"><span>' + esc(spar.scenarioId === 'custom' ? spar.customScenario : spar.topicSeed) + '</span><span>Lượt ' + esc(Math.min(spar.turnIndex + 1, spar.maxTurns)) + '/' + esc(spar.maxTurns) + '</span></div>' +
+        var turnNo = Math.min(spar.turnIndex + 1, spar.maxTurns);
+        var canTalk = !spar.summary && !spar.pendingSummary && !needsRetry;
+        scenarioHtml = '<div class="sp-head"><p>' + esc(spar.scenarioId === 'custom' ? spar.customScenario : spar.topicSeed) + '</p><div class="sp-steps"><span>' +
+            (spar.summary ? 'Đã xong ' + esc(spar.turnIndex) + ' lượt' : 'Lượt ' + turnNo + '/' + esc(spar.maxTurns)) + '</span>' +
+            Array.from({ length: spar.maxTurns }, function (_, k) { return '<i class="' + (k < spar.turnIndex ? 'is-done' : k === spar.turnIndex && !spar.summary ? 'is-now' : '') + '"></i>'; }).join('') + '</div></div>' +
           '<div class="spar-chat">' + chatHtml + '</div>' +
           (spar.history[0] && spar.history[0].review && !spar.history[0].reviewed ?
             '<div class="cs-note">Ôn cụm cũ: thử trả lời bằng một câu mới.' +
@@ -10090,17 +10402,25 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             (spar.turnIndex > 0 ? (!spar.history[0].hintUsed ? '<button type="button" data-recall="yes">Tự nói được</button>' : '') +
               '<button type="button" data-recall="no">Cần ôn lại</button>' : '') + '</div>' +
             (spar.history[0].hintUsed ? '<b>' + esc(spar.history[0].review) + '</b>' : '') + '</div>' : '') +
-          (!spar.summary ? directorHud() : '') +
-          (needsRetry ? '<button type="button" class="btn-primary" id="btnSparRetry">Gửi lại câu vừa nói</button>'
-            : (!spar.summary && !spar.pendingSummary ? '<button type="button" class="btn-primary cs-mic' + (recActive ? ' is-rec' : '') + '" id="csMicToggle"' + (spar.busy && !recActive ? ' disabled' : '') + '>' + (recActive ? 'Nói xong' : 'Trả lời') + '</button>' : '')) +
-          '<div class="cs-links cs-links-mid">' +
-            (recActive ? '<button type="button" id="csMicCancel">Thu lại</button>' : '') +
-            (!spar.summary && !spar.pendingSummary && !recActive && spar.turnIndex >= 2 ? '<button type="button" id="btnSparFinish"' + (spar.busy ? ' disabled' : '') + '>Tổng kết luôn</button>' : '') +
-            (!recActive && !spar.busy ? '<button type="button" id="btnSparReset">' + (spar.summary ? 'Buổi mới' : 'Bỏ, làm buổi khác') + '</button>' : '') +
-          '</div>' + statusHtml +
-          sumHtml + readingPane(spar.summary ? 'Cụm trong buổi này' : spar.waiting ? 'Đọc trong lúc chờ' : 'Thử dùng khi trả lời', !spar.waiting);
+          (spar.summary ? '' : spar.waiting ? readingPane('Đọc trong lúc chờ') : questPane()) +
+          '<div class="sp-dock' + (recActive ? ' is-rec' : '') + '">' +
+            (recActive ? '<canvas class="sp-wave" id="spWave" aria-hidden="true"></canvas>' : '') + statusHtml +
+            (needsRetry ? '<button type="button" class="btn-primary" id="btnSparRetry">Gửi lại câu vừa nói</button>' : '') +
+            '<div class="sp-ctrl"><div>' +
+              (recActive ? '<button type="button" id="csMicCancel">' + icon('close') + 'Hủy</button>'
+                : !spar.summary && !spar.pendingSummary && spar.turnIndex >= 2 ? '<button type="button" id="btnSparFinish"' + (spar.busy ? ' disabled' : '') + '>Tổng kết luôn</button>' : '') + '</div>' +
+              (canTalk ? '<button type="button" class="sp-mic' + (recActive ? ' is-rec' : '') + '" id="csMicToggle"' + (spar.busy && !recActive ? ' disabled' : '') + '>' +
+                '<span>' + icon(recActive ? 'stop' : 'mic') + '</span>' + (recActive ? 'Nói xong' : 'Trả lời') + '</button>' : '') +
+              '<div>' + (!recActive && !spar.busy ? '<button type="button" id="btnSparReset">' + (spar.summary ? 'Buổi mới' : 'Làm buổi khác') + '</button>' : '') + '</div></div>' +
+          '</div>';
       }
 
+      if (activeTab === 'sparring') {
+        if (spar.summary && sparPane === 'sum') scenarioHtml = sumHtml + readingPane('Cụm trong buổi này', true) + '<button type="button" class="btn-primary" id="btnSparReset">Buổi mới</button>';
+        // Nhại câu ngay trong Tổng kết hay Bài đã nói: đồng hồ, nút xong và nút hủy hiện ở đầu màn.
+        var practicing = practice && recActive ? '<div class="sp-try"><button type="button" id="csPracticeStop" class="btn-primary is-rec">Nói xong, chấm câu này</button><div class="cs-links cs-links-mid"><button type="button" id="csMicCancel">Hủy, không tính</button></div></div>' : '';
+        scenarioHtml = sparSwitch() + (sparPane === 'talk' ? '' : statusHtml + practicing) + scenarioHtml;
+      }
       var prevScrollY = typeof window !== 'undefined' ? (window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0) : 0;
       app.innerHTML = [
         '<div class="study-wrap chunk-speak-wrap">',
@@ -10115,19 +10435,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         activeTab === 'long_form' ? directorHud() : '',
         (activeTab !== 'sparring' && activeTab !== 'drill' ? (
         '<button type="button" class="btn-primary cs-mic' + (recActive ? ' is-rec' : '') + '" id="csMicToggle">' + (recActive ? 'Nói xong, chấm bài' : 'Bắt đầu nói') + '</button>' +
-        (recActive ? '<div class="cs-links cs-links-mid"><button type="button" id="csMicCancel">Thu lại</button></div>' : '') + statusHtml) : ''),
+        (recActive ? '<div class="cs-links cs-links-mid"><button type="button" id="csMicCancel">Hủy, không tính</button></div>' : '') + statusHtml) : ''),
         (activeTab === 'long_form' ? readingPane('Đọc trước, thử dùng khi nói') : ''),
         (activeTab === 'long_form' || activeTab === 'chunk' ? '<details class="cs-fold" id="csOpts"' + (optsOpen ? ' open' : '') + '><summary>Tùy chọn</summary>' +
           '<label>Kiểu giọng' + pick('csArch', ARCHETYPES, archetype) + '</label>' +
           '<label>Tuần này tập' + pick('csKz', KAIZEN_GOALS, kaizenFocus) + '</label>' +
           (activeTab === 'long_form' ? '<label>Khung bài' + pick('csFw', [{ id: 'story_hsba', label: 'Mở đầu, khó khăn, bước ngoặt, áp dụng' }, { id: 'halo_buffalo', label: 'Ý chính rồi chi tiết' }], framework) + '</label>' : '') +
           '</details>' : ''),
-        practice && recActive ? '<button id="csPracticeStop" class="btn-primary is-rec">Nói xong, chấm câu này</button>' : '',
+        practice && recActive && (activeTab !== 'sparring' || sparPane === 'talk') ? '<button id="csPracticeStop" class="btn-primary is-rec">Nói xong, chấm câu này</button>' : '',
         (sparLockNote ? '<p class="cs-note">Đối thoại tự do mở khi bạn học đủ ' + (Number(VM.state.settings.sparring_unlock_cards) || 50) + ' thẻ (hiện ' + VM.progressive.learnedCount(subj, VM.state.cards) + '). <button type="button" class="link-btn" id="csSparUnlock">Mở luôn</button></p>' : ''),
         activeTab === 'drill' ? statusHtml : '',
-        renderInboxHtml(),
-        renderStorybankHtml(),
-        '<div class="cs-links vm-pro-only"><button type="button" id="csToggleSb">Bài đã cất</button><button type="button" id="csDna">Lỗi hay gặp</button><button type="button" id="csAuditCopy">Sao chép JSON</button></div>',
+        activeTab === 'sparring' ? '' : renderInboxHtml(),
+        activeTab === 'sparring' && sparPane !== 'past' ? '' : renderStorybankHtml(),
+        activeTab === 'sparring' && sparPane !== 'past' ? '' : '<div class="cs-links vm-pro-only"><button type="button" id="csToggleSb">Bài đã cất</button><button type="button" id="csDna">Lỗi hay gặp</button><button type="button" id="csAuditCopy">Sao chép JSON</button></div>',
         auditText ? '<div class="quiet-note vm-pro-only">' + esc(auditText) + (auditFull.length > 3 ? '<details class="cs-fold"><summary>Xem đủ ' + auditFull.length + ' mục</summary>' + auditFull.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</details>' : '') + '</div>' : '',
         '</div>'
       ].join('\n');
@@ -10226,12 +10546,30 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var el = document.getElementById(id);
         if (el) el.onchange = function () { fn(el.value); };
       }
-      onPick('csSparSc', function (v) { spar.scenarioId = v; saveSparState(); render(''); schedulePrefetch(1200); });
+      app.querySelectorAll('[data-sp-pane]').forEach(function (b) {
+        b.onclick = function () { sparPane = b.getAttribute('data-sp-pane'); render(''); var sw = document.querySelector('.sp-switch'); if (sw && sw.scrollIntoView) sw.scrollIntoView({ block: 'center' }); };
+      });
+      app.querySelectorAll('[data-sp-who]').forEach(function (b) {
+        b.onclick = function () { spar.scenarioId = b.getAttribute('data-sp-who'); saveSparState(); render(''); schedulePrefetch(1200); };
+      });
+      app.querySelectorAll('[data-sp-chip]').forEach(function (b) {
+        // Sửa thẳng trên màn hình, không vẽ lại: có thể đang thu âm.
+        b.onclick = function () {
+          chipOpen = b.getAttribute('data-sp-chip');
+          app.querySelectorAll('[data-sp-chip]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          var m = document.getElementById('spMean');
+          if (m) m.textContent = b.getAttribute('data-sp-mean') || '';
+        };
+      });
+      app.querySelectorAll('[data-sp-mine]').forEach(function (b) {
+        b.onclick = function () { var a = sessionAudioMap[b.getAttribute('data-sp-mine')]; if (a) { stopSparAudio(); new Audio(a.url).play().catch(function () {}); } };
+      });
       onPick('csSparTurns', function (v) { spar.maxTurns = Number(v) || 4; saveSparState(); render(''); schedulePrefetch(1200); });
       var opts = document.getElementById('csOpts');
       if (opts) opts.ontoggle = function () { if (opts.isConnected) optsOpen = opts.open; };
       app.querySelectorAll('details[data-item], details[data-detail]').forEach(function (el) {
         el.ontoggle = function () {
+          if (el.open && el.isConnected && el.getAttribute('data-item')) app.querySelectorAll('details[data-item]').forEach(function (x) { if (x !== el && x.open) x.open = false; });
           if (el.isConnected) itemOpen[el.getAttribute('data-item') || 'd:' + el.getAttribute('data-detail')] = el.open;
         };
       });
@@ -10301,6 +10639,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (VM.endBehaviorSession) VM.endBehaviorSession('sparring', true);
         spar.brief = null; spar.session_id = ''; spar.phrases = null; spar.pendingSummary = false;
         spar.level = ''; spar.felt = ''; spar.counted = false;
+        sparPane = 'talk';
         spar.started = false; spar.turnIndex = 0; spar.history = []; spar.summary = null; spar.busy = false;
         spar.topicSeed = pickRandomTopic(spar.lastTopic || spar.topicSeed);
         loadDirector();
@@ -10362,8 +10701,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         stopRecTimer();
         if (VM.audioPipeline) VM.audioPipeline.cancel();
         recActive = false;
-        render('Đã hủy bản thu lỗi. Bấm Mic để thu lại.');
+        render('Đã hủy, không tính lượt này.');
       };
+
+      if (document.body) document.body.onkeydown = cancelBtn ? function (e) { if (e.key === 'Escape') cancelBtn.onclick(); } : null;
 
       var playSelfBtn = document.getElementById('csPlaySelf');
       if (playSelfBtn && lastAudioUrl) playSelfBtn.onclick = function () {
@@ -10582,23 +10923,26 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }
 
     async function callSparringSummaryAi(payload) {
-      var gk = '';
-      try { gk = localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) {}
-      if (gk) {
+      // Cùng thứ tự với hội thoại: worker trước, Groq trong trình duyệt chỉ đỡ khi worker không trả lời được.
+      var gk = lsGet('VM_GROQ_KEY', '');
+      var workerErr = null;
+      if (workerOnline || !gk) {
         try {
-          var p = [
-            'Tổng kết phiên đối thoại ' + payload.lang + ' bằng tiếng Việt. Trả JSON thuần:',
-            '{"overall_score":0,"fluency_vi":"...","strengths_vi":"...","fixes":[{"said":"...","fix":"...","reason_vi":"...","kind":"wording"}],"natural_upgrades":[{"context_vi":"...","native":"...","native_vi":"..."}],"next_focus_vi":"..."}',
-            JSON.stringify(payload)
-          ].join('\n');
-          var out = await callGroqSparringLlm(p, gk);
-          groqErr = '';
-          if (out) return out;
-        } catch (err) { groqErr = err && err.name === 'AbortError' ? 'quá lâu' : String(err && err.message || err); }
+          var res = await sparringWorker('/sparring/summary', payload);
+          if (!res || !res.ok || !res.summary) throw new Error((res && res.error) || 'sparring_summary_failed');
+          return Object.assign({ ai: res.ai || '' }, res.summary);
+        } catch (err) { if (!gk) throw err; workerErr = err; }
       }
-      var res = await sparringWorker('/sparring/summary', payload);
-      if (!res || !res.ok || !res.summary) throw new Error((res && res.error) || 'sparring_summary_failed');
-      return Object.assign({ ai: res.ai || '' }, res.summary);
+      try {
+        var out = await callGroqSparringLlm([
+          'Tổng kết phiên đối thoại ' + payload.lang + ' bằng tiếng Việt. Trả JSON thuần:',
+          '{"overall_score":0,"fluency_vi":"...","strengths_vi":"...","fixes":[{"said":"...","fix":"...","reason_vi":"...","kind":"wording"}],"natural_upgrades":[{"context_vi":"...","native":"...","native_vi":"..."}],"next_focus_vi":"..."}',
+          JSON.stringify(payload)
+        ].join('\n'), gk);
+        groqErr = '';
+        if (out) return out;
+      } catch (err) { groqErr = err && err.name === 'AbortError' ? 'quá lâu' : String(err && err.message || err); }
+      throw workerErr || new Error('sparring_summary_failed');
     }
 
     var SUMMARY_LATER = 'Đã lưu buổi nói. App tự tổng kết khi kết nối lại.';
@@ -10630,6 +10974,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (focus) rememberFix(focus.fix);
         spar.summary.practiceSaved = true;
         spar.pendingSummary = false;
+        sparPane = 'sum';
         if (VM.endBehaviorSession) VM.endBehaviorSession('sparring',false);
         saveSparState();
         spar.busy = false;
@@ -10702,7 +11047,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }
 
     // savedId: lượt này mới chỉ có bản ghi âm (chưa chép được lời) nên không hỏi AI, dùng câu hỏi có sẵn để buổi nói đi tiếp.
-    async function runSparTurnClient(userTranscript, isRetry, savedId) {
+    async function runSparTurnClient(userTranscript, isRetry, savedId, itemId) {
       if (spar.busy) return;
       clearTimeout(openingTimer);
       spar.busy = true;
@@ -10710,7 +11055,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       spar.started = true;
       if (userTranscript && !isRetry) {
         spar.turnIndex += 1;
-        spar.history.push(Object.assign({ role: 'user', text: userTranscript, turn: spar.turnIndex }, savedId ? { audio_id: savedId } : {}));
+        spar.history.push(Object.assign({ role: 'user', text: userTranscript, turn: spar.turnIndex }, savedId ? { audio_id: savedId } : {}, itemId ? { item_id: itemId } : {}));
       }
       var req = turnPayload(userTranscript);
       saveSparState();
@@ -10738,6 +11083,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         spar.waiting = '';
         saveSparState();
         render('');
+        showNow();
         var last = turnData.should_end || spar.turnIndex >= spar.maxTurns;
         var speaking = speakNeuralWithFallback(turnData.ai_reply, subj, 1.0, { workerOnline: workerOnline });
         // Lượt cuối: tổng kết chạy song song với giọng đọc.
@@ -10754,11 +11100,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
     }
 
+    function showNow() {
+      var el = document.getElementById('spNow');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+    }
+
     async function handleMicToggle() {
       if (!VM.audioPipeline) { practice = null; return render('AudioPipeline chưa sẵn sàng.'); }
       if (!recActive) {
         if (micOpening) return;
         micOpening = true;
+        stopSparAudio(); // loa còn đọc thì mic thu luôn giọng máy
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
         try {
           var started = await VM.audioPipeline.start({
             mode: 'free',
@@ -10793,7 +11146,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var res = await VM.audioPipeline.stop();
       if (!res || !res.ok) {
         if (!attempt && activeTab === 'long_form' && VM.endBehaviorSession) VM.endBehaviorSession(activeTab,true);
-        return render((res && res.message) || 'Chưa nghe rõ giọng, thử lại nhé');
+        return render(res && res.noSpeech ? '0 điểm. ' + res.message + ' Bấm nút mic để nói lại.' : (res && res.message) || 'Chưa nghe rõ giọng, thử lại nhé');
       }
       lastAudioUrl = res.objectUrl || '';
       var durationMs = Math.max(0, Date.now() - recStartAt);
@@ -10849,13 +11202,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (sttPrio === 'local') { await tryLocalStt(); await tryGroqStt(); }
       else { await tryGroqStt(); await tryLocalStt(); }
 
+      // Chưa có bộ nghe nào chạy thì giữ bản ghi âm để chép sau, đừng coi là không nói.
+      var enough = (transcript || sttAnswered) && VM.speechGate ? VM.speechGate.checkWords(transcript, subj) : { ok: true };
       if (attempt) {
         if (!transcript) return render('Chưa nhận được lời nói. Bấm nhại lại để thử tiếp.');
         var pct = VM.scoreSpeech(transcript, attempt.target, attempt.lang).pct;
         if (attempt.repair && VM.logBehavior) VM.logBehavior({lang:attempt.lang, module:activeTab, action:'micro_repair', meta:{score:pct, passed:pct >= 80}});
         return render((pct >= 80 ? 'Tốt, ' : 'Thử lại nhé, ') + pct + '% khớp câu mẫu. Máy nghe được: ' + transcript);
       }
-      if (activeTab === 'long_form' && VM.endBehaviorSession) VM.endBehaviorSession(activeTab,false);
+      if (activeTab === 'long_form' && VM.endBehaviorSession) VM.endBehaviorSession(activeTab,!enough.ok);
+      if (!enough.ok) return render('0 điểm. ' + enough.message);
       if (activeTab === 'sparring') {
         var savedOnly = !transcript && !sttAnswered && Boolean(b64);
         if (!transcript && !savedOnly) {
@@ -10881,7 +11237,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           prompt: lastAiTurn ? ('Đối tác hỏi: ' + lastAiTurn.text) : getSparScenarioObj().scenario,
           duration_ms: durationMs
         }).then(outbox.flush);
-        await runSparTurnClient(transcript || SAVED_TURN, false, savedOnly ? sparItemId : '');
+        await runSparTurnClient(transcript || SAVED_TURN, false, savedOnly ? sparItemId : '', sparItemId);
         return;
       }
 
@@ -11677,6 +12033,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     G.rec = -1; G.msg = 'Đang chấm…'; render();
     try {
       var cap = await VM.audioPipeline.stop();
+      if (!cap.ok) { G.pa[i] = { err: cap.message || 'Chưa thu được giọng, thử lại nhé.' }; G.msg = ''; render(); return; }
       var pa = await VM.worker.postJson('/assess-speech', { lang: l.lang, referenceText: l.sentences[i], audioBase64: cap.wavBase64 });
       if (!pa || !pa.ok) throw new Error((pa && pa.error) || 'assess_failed');
       if (G.cur !== l) return; G.pa[i] = pa; G.msg = ''; saveProgress();
@@ -11970,6 +12327,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       render();
       try {
         var cap = await VM.audioPipeline.stop();
+        if (!cap.ok) throw new Error(cap.message || 'Chưa thu được giọng, thử lại nhé.');
         var seg = curSeg();
         var refText = (state.shadowTarget && state.shadowTarget.text) || (seg && seg.transcript) || '';
         if (!refText) throw new Error('Chưa có câu mẫu — hãy mở Bước 2 (Lộ chữ) trước.');
@@ -15992,6 +16350,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var st = VM.state;
     var said = String(transcript || '').trim();
     if (!said || !card) return Promise.resolve(null);
+    var enough = VM.speechGate ? VM.speechGate.checkWords(said, card.lang) : { ok: true };
+    if (!enough.ok) {
+      st.coachTranscript = said; st.coachResult = null; st.coachLoading = false; st.coachErr = '0 điểm. ' + enough.message;
+      VM.render();
+      return Promise.resolve(null);
+    }
     var cached = VM.getCachedSpeakCoach ? VM.getCachedSpeakCoach(card.id, said) : null;
     if (cached) {
       st.coachTranscript = said;
@@ -16246,6 +16610,19 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     st.audioRawUrl = URL.createObjectURL(encodeWav(merged, inRate));
     var sRaw = sigStats(merged), sTrim = sigStats(trimmed), sNorm = sigStats(normed);
     st.audioStats = { rawPeak: sRaw.peak, rawRms: sRaw.rms, rawSec: merged.length / inRate, gain: sTrim.peak > 0 ? sNorm.peak / sTrim.peak : 1 };
+
+    // Không có giọng người thì 0 điểm ngay tại máy, không gửi đi đâu.
+    if (VM.speechGate && !VM.speechGate.hasVoice(trimmed).ok) {
+      try { if (s.pushStream) s.pushStream.close(); if (s.recognizer) s.recognizer.close(); } catch (_) {}
+      st.paLoading = false;
+      st.paSelectedWord = -1;
+      st.heardText = '';
+      if (s.isFluency) { st.coachTranscript = ''; st.coachErr = '0 điểm. ' + VM.speechGate.NO_VOICE_MSG; }
+      else st.paResult = VM.speechGate.zeroScore();
+      if (!isShadow && !st.revealed) VM.flipCard();
+      else VM.render();
+      return;
+    }
 
     if (!s.useAzure) {
       st.paLoading = true;
@@ -16964,7 +17341,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     slot_variants: { group: 'deep_coach', maxTokens: 600, temperature: 0.3, thinkingBudget: 0, cache: false },
     speak_coach: { group: 'deep_coach', maxTokens: 700, temperature: 0.2, thinkingBudget: 256, cache: true },
     // Bài nói dài (Vinh Giang) trả thêm clutter_cut, structure_check, bản mẫu dài và bản dịch nên 700 là không đủ.
-    speak_coach_long: { group: 'deep_coach', slowMs: 18000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 256, cache: true },
+    // Chấm nền, không ai ngồi chờ. Cắt ở 18s như nhóm deep_coach thì cả 3 model đều bị bỏ giữa chừng mà vẫn tính tiền (đo 16/12/2026).
+    speak_coach_long: { group: 'deep_coach', slowMs: 45000, timeoutMs: 45000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 256, cache: true },
     sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false },
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
     skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true }
@@ -17374,8 +17752,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   // Nhãn model vừa trả lời, dùng chung cho mọi màn. Không biết thì không hiện, không đoán.
   VM.aiBadge = function (label) { return label ? ' <span class="ai-badge">AI: ' + VM.esc(label) + '</span>' : ''; };
-  var STT_NAMES = { 'groq-whisper': 'Groq · Whisper', 'local-whisper': 'RX 6800 · Whisper', pronunciada: 'Pronunciada trên máy tính', azure: 'Azure' };
-  VM.sttBadge = function (engine) { return engine ? ' <span class="ai-badge">Nghe: ' + VM.esc(STT_NAMES[engine] || engine) + '</span>' : ''; };
+  var STT_NAMES = { 'groq-whisper': 'Groq · Whisper', 'local-whisper': 'Whisper trên máy tính', pronunciada: 'Pronunciada trên máy tính', azure: 'Azure' };
+  VM.sttBadge = function (engine) { return engine ? ' <span class="ai-badge">Chép lời: ' + VM.esc(STT_NAMES[engine] || engine) + '</span>' : ''; };
 
   // Cache IndexedDB; không có IndexedDB thì dùng bộ nhớ tạm.
   var TTL = 30 * 24 * 3600 * 1000;
@@ -20875,6 +21253,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         ? VM.crossModal.latencyHint(card.lang, st._latencyMs) : '';
       var paHtml = '';
       if (st.paLoading) paHtml = '<div class="pa-card" style="font-size:12px;color:var(--accent2);">Đang chấm phát âm từng âm vị &amp; ngữ điệu...</div>';
+      else if (st.paResult && st.paResult.noSpeech) paHtml = '<div class="pa-card"><div class="pa-overall" style="color:var(--red)">0/100</div><div>' + VM.esc(st.paResult.message) + ' Nói gần mic hơn rồi thu lại.</div></div>';
       else if (st.paResult && st.paResult.ok) {
         var pa = st.paResult;
         var clsOf = function (s) { return s >= 85 ? 'good' : s >= 60 ? 'mid' : 'bad'; };
