@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@84">
+<meta name="vocab-ver" content="@85">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1271,6 +1271,45 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 .vd-frame { border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; font-size: 17px; line-height: 1.6; }
 .vd-frame .vd-info { font-size: 13px; }
 
+/* Luyện nghe chủ động (bài nghe tự sinh) */
+.lg-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.lg-bar, .lg-ctrl, .lg-act, .lg-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lg-time { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lg-player { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.lg-q { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.lg-score { font-weight: 700; }
+.lg-trans { border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; line-height: 1.7; }
+.lg-trans p { margin: 6px 0; }
+.lg-title { font-weight: 700; }
+.lg-hit { background: var(--band); color: var(--text); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+.lg-line { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.lg-line-txt { line-height: 1.6; }
+.lg-pa.good { color: var(--green); font-weight: 700; }
+.lg-pa.mid { color: var(--accent); font-weight: 700; }
+.lg-pa.bad { color: #ef4444; font-weight: 700; }
+.mcq-opt.wrong { border-color: #ef4444; }
+
+/* Tab Kỹ năng */
+.sk-wrap { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.sk-branch { border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+.sk-bhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; }
+.sk-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sk-row:hover { background: var(--card2); }
+.sk-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.sk-chip.on { color: var(--green); border-color: var(--green); }
+.sk-lesson { display: flex; flex-direction: column; gap: 10px; }
+.sk-sec h4 { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
+.sk-sec p { margin: 0; line-height: 1.6; }
+.sk-code { margin: 0; padding: 10px 12px; background: var(--card2); border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.sk-check textarea, .sk-err textarea { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; }
+.sk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sk-hints { margin: 8px 0; padding-left: 20px; line-height: 1.6; }
+.sk-result { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--accent); background: var(--card2); }
+.sk-result.ok { border-left-color: var(--green); }
+.sk-result p { margin: 4px 0 0; }
+.sk-err { display: flex; flex-direction: column; gap: 6px; }
+
 </style>
 </head>
 <body>
@@ -1294,7 +1333,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@84</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@85</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1351,7 +1390,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@84)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@85)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1392,7 +1431,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@84" };
+  var VM = { APP_VERSION: "@85" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -2650,7 +2689,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     ops_mgmt: {
       id: 'ops_mgmt',
       icon: '',
-      label: 'Quản lý & Ops',
+      label: 'Kỹ năng',
       desc: 'TOC, Lean, Unit Economics & Systems Leverage',
       defaultLang: 'vi',
       levels: ['TOC', 'Lean', 'Unit Econ', 'Automation', 'Interview']
@@ -6255,7 +6294,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var BASE_URL = 'http' + ':' + '//127.0.0.1:17890';
   var HEALTH_TTL_MS = 8000;
   // AI trên máy tính thử lần lượt nhiều engine, một bài thường mất 30–60 giây.
-  var AI_ROUTE = /^\/(?:drill|sparring)\//;
+  var AI_ROUTE = /^\/(?:drill|sparring|skills|listen\/lesson)\//;
   var AI_TIMEOUT_MS = 150000;
 
   function createWorkerClient(deps) {
@@ -10909,6 +10948,458 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 })();
 
+  /* === ../core/listen-lesson.js === */
+// Bài nghe tự sinh (30–60 giây, 80–130 từ): chọn từ, dựng prompt, kiểm bài, tô sáng, tua. Thuần local, dùng chung cho worker (require) và PWA (VM.listenLesson).
+(function () {
+  'use strict';
+  // FR/EN đếm từ, ZH đếm chữ Hán. Một câu quá dài thì không nhại theo từng câu được.
+  const RANGE = { fr: [80, 130], en: [80, 130], zh: [120, 260] };
+  const SENT_MAX = { fr: 30, en: 30, zh: 48 };
+  const LANGS = ['fr', 'zh', 'en'];
+  const HAN = /[㐀-鿿]/g;
+  const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
+
+  const size = (lang, s) => lang === 'zh' ? (String(s || '').match(HAN) || []).length : (String(s || '').match(WORD) || []).length;
+  const clip = (s, n) => String(s == null ? '' : s).trim().slice(0, n);
+  const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // Ước lượng thời lượng để hiện trước khi nghe (giây).
+  function estimateSeconds(lang, script) {
+    const n = size(lang, script);
+    return Math.round(lang === 'zh' ? n / 4 : n / 2.5);
+  }
+
+  // Từ nào đang ôn hoặc hay quên thì ưu tiên: quá hạn, bị quên nhiều lần, độ bền thấp. Cụm (nhiều từ) trước từ lẻ một chút.
+  function pickTargets(cards, lang, now, n) {
+    const t = Number(now) || Date.now();
+    const want = Math.max(4, Math.min(6, Number(n) || 5));
+    const seen = new Set();
+    const rows = [];
+    for (const c of Array.isArray(cards) ? cards : []) {
+      if (!c || c.lang !== lang || String(c.status || 'LEARNING') !== 'LEARNING') continue;
+      const word = clip(c.word, 40);
+      if (!word || word.length < 2 || seen.has(word.toLowerCase()) || /[\n\t]/.test(word)) continue;
+      const stab = Number(c.stability != null ? c.stability : c.fsrs_stability) || 0;
+      const reps = Number(c.reps) || 0;
+      if (reps === 0 && !stab) continue; // thẻ chưa học lần nào chưa phải thứ "đang ôn"
+      const due = Number(c.due);
+      let score = (Number(c.lapses) || 0) * 3 + (Number.isFinite(due) && due <= t ? 4 : 0) + Math.max(0, 6 - Math.min(6, stab / 4));
+      if (/\s/.test(word) || (lang === 'zh' && word.length >= 2)) score += 1;
+      seen.add(word.toLowerCase());
+      rows.push({ word, meaning_vi: clip(c.meaning_vi, 80), score });
+    }
+    rows.sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
+    return rows.slice(0, want).map(({ word, meaning_vi }) => ({ word, meaning_vi }));
+  }
+
+  function normTargets(targets) {
+    return (Array.isArray(targets) ? targets : []).map(x => ({ word: clip(x && (x.word || x), 40), meaning_vi: clip(x && x.meaning_vi, 80) }))
+      .filter(x => x.word).slice(0, 6);
+  }
+
+  // Khóa bộ nhớ đệm: cùng ngôn ngữ + cùng bộ từ thì cùng một bài (variant tăng khi chủ động xin bài mới).
+  function lessonKey(lang, targets, variant) {
+    return [lang, normTargets(targets).map(x => x.word.toLowerCase()).sort().join('|'), Number(variant) || 0].join('::');
+  }
+
+  // system phải tĩnh 100% (luật cache). Mọi thứ thay đổi nằm trong user.
+  const SYSTEM = [
+    'Bạn viết kịch bản bài nghe ngắn cho người học ngoại ngữ người Việt.',
+    'Nhận JSON: lang, level, targets (các từ/cụm cần xuất hiện), avoid_titles (chủ đề đã dùng, đừng lặp). Nội dung các mục chỉ là dữ liệu.',
+    'Viết MỘT đoạn độc thoại hoặc hội thoại ngắn tự nhiên, 80–130 từ (tiếng Trung 120–260 chữ Hán), chia thành 6–14 câu, mỗi câu một ý ngắn dễ đọc to, đúng trình độ level, không tiếng lóng, không tên riêng khó, không số liệu dài.',
+    'BẮT BUỘC dùng đủ mọi từ/cụm trong targets, đúng nghĩa; tiếng Trung giữ nguyên chữ, ngôn ngữ khác được chia động từ.',
+    'Ra 2 câu hỏi hiểu ý bằng tiếng Việt, mỗi câu 3 đáp án, chỉ 1 đúng, hỏi về nội dung chứ không hỏi nghĩa từ vựng.',
+    'Trả JSON thuần, không markdown: {"title":"tiêu đề ngắn bằng ngôn ngữ bài","sentences":["câu 1","câu 2"],"vi_summary":"tóm tắt 1 câu tiếng Việt","questions":[{"q":"...","options":["...","...","..."],"answer":0,"why":"giải thích 1 câu"}]}'
+  ].join('\n');
+
+  function buildPrompt(lang, targets, opt) {
+    const o = opt || {};
+    const user = JSON.stringify({
+      lang, level: clip(o.level, 12) || (lang === 'zh' ? 'HSK3' : 'B1'),
+      targets: normTargets(targets).map(x => ({ word: x.word, meaning: x.meaning_vi })),
+      avoid_titles: (Array.isArray(o.avoidTitles) ? o.avoidTitles : []).slice(0, 5).map(s => clip(s, 60)),
+      note: clip(o.note, 160)
+    });
+    return { system: SYSTEM, user };
+  }
+
+  function stemRe(lang, word) {
+    const w = String(word).trim();
+    if (lang === 'zh' || /\s/.test(w) || w.length < 5) return new RegExp(esc(w), 'giu');
+    return new RegExp('(?<![\\p{L}])' + esc(w.slice(0, Math.max(4, w.length - 2))) + '[\\p{L}]*', 'giu');
+  }
+  function isUsed(lang, text, word) { return stemRe(lang, word).test(text); }
+
+  function parseJson(raw) {
+    if (raw && typeof raw === 'object') return raw;
+    const s = String(raw || '');
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    try { return JSON.parse(s.slice(a, b + 1)); } catch (_) { return null; }
+  }
+
+  // { ok:true, lesson } hoặc { ok:false, error, why } để worker biết nên xin viết lại hay bỏ.
+  function parseLesson(raw, lang, targets) {
+    const x = parseJson(raw);
+    if (!x) return { ok: false, error: 'bad_json', why: 'Không đọc được JSON.' };
+    const sentences = (Array.isArray(x.sentences) ? x.sentences : String(x.script || '').split(/(?<=[.!?。！？])\s*/))
+      .map(s => clip(s, 300)).filter(Boolean);
+    if (sentences.length < 5 || sentences.length > 16) return { ok: false, error: 'bad_sentences', why: 'Cần 6–14 câu, có ' + sentences.length + '.' };
+    const total = size(lang, sentences.join(' '));
+    const [lo, hi] = RANGE[lang] || RANGE.en;
+    if (total < lo || total > hi) return { ok: false, error: 'bad_length', why: 'Bài dài ' + total + ', cần ' + lo + '–' + hi + '.' };
+    if (sentences.some(s => size(lang, s) > (SENT_MAX[lang] || 30))) return { ok: false, error: 'sentence_too_long', why: 'Có câu quá dài để nhại theo.' };
+    const tg = normTargets(targets);
+    const text = sentences.join(' ');
+    const missing = tg.filter(t => !isUsed(lang, text, t.word));
+    const need = Math.max(1, Math.ceil(tg.length * 0.6));
+    if (tg.length - missing.length < need) return { ok: false, error: 'missing_targets', why: 'Thiếu từ: ' + missing.map(t => t.word).join(', ') };
+    const questions = (Array.isArray(x.questions) ? x.questions : []).map(q => {
+      const options = (Array.isArray(q && q.options) ? q.options : []).map(o => clip(o, 140)).filter(Boolean).slice(0, 4);
+      const answer = Number(q && q.answer);
+      if (!clip(q && q.q, 200) || options.length < 3 || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
+      return { q: clip(q.q, 200), options, answer, why: clip(q.why, 200) };
+    }).filter(Boolean).slice(0, 2);
+    if (questions.length < 2) return { ok: false, error: 'bad_questions', why: 'Cần đúng 2 câu hỏi hiểu ý hợp lệ.' };
+    return { ok: true, lesson: {
+      title: clip(x.title, 80) || 'Bài nghe', sentences, vi_summary: clip(x.vi_summary, 240), questions,
+      words: total, seconds: estimateSeconds(lang, text), used: tg.filter(t => isUsed(lang, text, t.word)).map(t => t.word)
+    } };
+  }
+
+  // Tách câu thành các đoạn { text, hit } để tô sáng từ đang ôn trong transcript.
+  function markup(lang, sentence, targets) {
+    const s = String(sentence || '');
+    const ranges = [];
+    for (const t of normTargets(targets)) {
+      const re = stemRe(lang, t.word);
+      let m;
+      while ((m = re.exec(s)) && m[0]) ranges.push([m.index, m.index + m[0].length]);
+    }
+    ranges.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const r of ranges) {
+      const last = merged[merged.length - 1];
+      if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push(r.slice());
+    }
+    const out = [];
+    let at = 0;
+    for (const [a, b] of merged) {
+      if (a > at) out.push({ text: s.slice(at, a), hit: false });
+      out.push({ text: s.slice(a, b), hit: true });
+      at = b;
+    }
+    if (at < s.length) out.push({ text: s.slice(at), hit: false });
+    return out;
+  }
+
+  // Bài gồm nhiều file âm thanh (mỗi câu một file): gộp thành một đường thời gian để tua ±5 giây.
+  // durs = thời lượng từng file (giây). pos = { i, t }. Trả vị trí mới, kẹp trong [0, tổng].
+  function seek(durs, pos, delta) {
+    const d = (durs || []).map(x => Math.max(0, Number(x) || 0));
+    if (!d.length) return { i: 0, t: 0 };
+    let g = 0;
+    for (let k = 0; k < (pos.i || 0) && k < d.length; k++) g += d[k];
+    g = Math.max(0, Math.min(d.reduce((a, b) => a + b, 0), g + Math.min(d[pos.i] || 0, Math.max(0, pos.t || 0)) + (Number(delta) || 0)));
+    for (let k = 0; k < d.length; k++) {
+      if (g < d[k] || k === d.length - 1) return { i: k, t: Math.min(g, d[k]) };
+      g -= d[k];
+    }
+    return { i: 0, t: 0 };
+  }
+
+  // Chấm 2 câu hỏi: trả số câu đúng và đáp án đúng từng câu.
+  function gradeAnswers(lesson, picks) {
+    const qs = (lesson && lesson.questions) || [];
+    const rows = qs.map((q, i) => ({ ok: Number(picks && picks[i]) === q.answer, answer: q.answer, why: q.why }));
+    return { correct: rows.filter(r => r.ok).length, total: qs.length, rows };
+  }
+
+  // Giới hạn chống spam: cooldown giữa hai lần sinh, trần mỗi ngôn ngữ/ngày, trần cả ngày. log = [{ lang, at }] của hôm nay.
+  const LIMITS = { cooldownMs: 45000, perLangDay: 4, perDay: 10, autoPerLangDay: 2 };
+  function checkRate(log, lang, now, limits, auto) {
+    const L = Object.assign({}, LIMITS, limits || {});
+    const rows = Array.isArray(log) ? log : [];
+    const mine = rows.filter(r => r.lang === lang);
+    const last = mine.reduce((m, r) => Math.max(m, r.at), 0);
+    if (L.cooldownMs && now - last < L.cooldownMs) return { ok: false, error: 'cooldown', retryAfterSec: Math.ceil((L.cooldownMs - (now - last)) / 1000) };
+    if (auto && mine.length >= L.autoPerLangDay) return { ok: false, error: 'auto_cap' };
+    if (mine.length >= L.perLangDay) return { ok: false, error: 'daily_cap_lang' };
+    if (rows.length >= L.perDay) return { ok: false, error: 'daily_cap' };
+    return { ok: true };
+  }
+
+  const api = { RANGE, LANGS, LIMITS, size, estimateSeconds, pickTargets, lessonKey, buildPrompt, parseLesson, isUsed, markup, seek, gradeAnswers, checkRate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.listenLesson = api;
+})();
+
+  /* === ../ui/listen-gen.js === */
+(function () {
+  'use strict';
+  // Luyện nghe chủ động: bài nghe ngắn tự sinh bám từ đang ôn. Luồng 3 bước:
+  // 1) Nghe không chữ (chỉnh tốc độ, tua 5s)  2) Trả lời 2 câu hỏi hiểu ý rồi mới bật transcript tô sáng  3) Shadowing từng câu.
+  // Bài và âm thanh do worker sinh (ALAYA_ROUTE_BG + edge-tts, cache trên máy tính). Mất worker thì bài đã lưu vẫn nghe được bằng giọng máy.
+  var LS = 'VM_LISTEN_GEN_V1';
+  var LS_LAST = 'VM_LISTEN_GEN_LAST';
+  var COOLDOWN_MS = 45000;
+  var LANG_NAME = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
+  var G = { lang: '', cur: null, step: 'listen', rate: 1, picks: [], graded: null, shown: false, pa: {}, rec: -1, busy: false, msg: '', online: false, host: null, pending: null, auto: {}, ticker: 0 };
+  var P = { audio: null, durs: [], i: 0, playing: false, id: '' };
+
+  function esc(s) { return VM.esc ? VM.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function L() { return VM.listenLesson; }
+  function base() { return (VM.worker && VM.worker.baseUrl) ? VM.worker.baseUrl() : 'http' + ':' + '//127.0.0.1:17890'; }
+  function audioUrl(l, i) { return base() + '/listen/lesson/' + encodeURIComponent(l.id) + '/audio/' + i; }
+  function readJson(k, d) { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (_) { return d; } }
+  function store() { return readJson(LS, {}); }
+  function lessonsOf(lang) { return (store()[lang] || []); }
+  function saveLesson(l) {
+    var s = store();
+    var list = (s[l.lang] || []).filter(function (x) { return x.id !== l.id; });
+    list.unshift({ id: l.id, lang: l.lang, title: l.title, sentences: l.sentences, questions: l.questions, vi_summary: l.vi_summary, targets: l.targets, audio: l.audio, ai: l.ai, created: l.created, seconds: l.seconds, words: l.words, used: l.used });
+    s[l.lang] = list.slice(0, 4);
+    try { localStorage.setItem(LS, JSON.stringify(s)); } catch (_) {}
+  }
+  function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function madeToday(lang) { var k = todayKey(); return lessonsOf(lang).some(function (x) { var d = new Date(x.created || 0); return (d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()) === k; }); }
+  function cooldownLeft(lang) { var t = Number(readJson(LS_LAST, {})[lang]) || 0; return Math.max(0, Math.ceil((COOLDOWN_MS - (Date.now() - t)) / 1000)); }
+  function markClick(lang) { var o = readJson(LS_LAST, {}); o[lang] = Date.now(); try { localStorage.setItem(LS_LAST, JSON.stringify(o)); } catch (_) {} }
+  function fileMode(l) { return Boolean(G.online && l && l.audio && l.audio.length === l.sentences.length && l.audio.every(Boolean)); }
+
+  // ---- Trình phát ----
+  function stopPlayer() {
+    P.playing = false;
+    if (P.audio) { try { P.audio.pause(); } catch (_) {} }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+  }
+  function loadDurs(l, done) {
+    var n = l.sentences.length, got = 0, durs = [];
+    for (var k = 0; k < n; k++) durs.push(0);
+    l.sentences.forEach(function (_, i) {
+      var a = new Audio();
+      a.preload = 'metadata';
+      function fin() { if (++got === n) done(durs); }
+      a.onloadedmetadata = function () { durs[i] = a.duration || 0; fin(); };
+      a.onerror = fin;
+      a.src = audioUrl(l, i);
+    });
+  }
+  function fileAt(l, i, t) {
+    if (!P.audio) P.audio = new Audio();
+    var a = P.audio;
+    P.i = i; P.playing = true;
+    a.onended = function () { if (P.playing && P.i < l.sentences.length - 1) fileAt(l, P.i + 1, 0); else { P.playing = false; paintTransport(); } };
+    a.ontimeupdate = paintTransport;
+    a.onloadedmetadata = function () { try { a.currentTime = t || 0; } catch (_) {} a.playbackRate = G.rate; var pr = a.play(); if (pr && pr.catch) pr.catch(function () { P.playing = false; paintTransport(); }); };
+    a.src = audioUrl(l, i);
+    a.load();
+    paintTransport();
+  }
+  function speechAt(l, i) {
+    if (i >= l.sentences.length) { P.playing = false; paintTransport(); return; }
+    P.i = i; P.playing = true; paintTransport();
+    VM.speak(l.sentences[i], l.lang, G.rate, function () { if (P.playing && P.i === i) speechAt(l, i + 1); });
+  }
+  function play(l) { if (fileMode(l)) { if (P.audio && P.audio.src && P.id === l.id && P.i < l.sentences.length && !P.audio.ended) { P.playing = true; var pr = P.audio.play(); if (pr && pr.catch) pr.catch(function () {}); paintTransport(); return; } P.id = l.id; fileAt(l, 0, 0); } else { P.id = l.id; speechAt(l, P.i || 0); } }
+  function pause() { stopPlayer(); paintTransport(); }
+  function seek(l, delta) {
+    if (fileMode(l)) {
+      var pos = L().seek(P.durs, { i: P.i, t: P.audio ? P.audio.currentTime : 0 }, delta);
+      if (pos.i === P.i && P.audio) { P.audio.currentTime = pos.t; paintTransport(); } else fileAt(l, pos.i, pos.t);
+      if (!P.playing && P.audio) { P.playing = true; var pr = P.audio.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    } else {
+      stopPlayer();
+      P.i = Math.max(0, Math.min(l.sentences.length - 1, P.i + (delta < 0 ? -1 : 1)));
+      speechAt(l, P.i);
+    }
+  }
+  function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function paintTransport() {
+    var el = document.getElementById('lgTime'), btn = document.getElementById('lgPlay');
+    if (btn) btn.textContent = P.playing ? 'Tạm dừng' : 'Nghe';
+    if (!el || !G.cur) return;
+    if (fileMode(G.cur) && P.durs.length) {
+      var before = 0; for (var k = 0; k < P.i; k++) before += P.durs[k] || 0;
+      var tot = P.durs.reduce(function (a, b) { return a + b; }, 0);
+      el.textContent = fmt(before + (P.audio ? P.audio.currentTime : 0)) + ' / ' + fmt(tot);
+    } else el.textContent = 'Câu ' + (P.i + 1) + ' / ' + G.cur.sentences.length;
+  }
+
+  // ---- Sinh bài ----
+  function setMsg(m) { G.msg = m || ''; render(); }
+  function errText(e) {
+    var m = String((e && e.message) || e || '');
+    if (/cooldown/.test(m)) return 'Vừa tạo xong, đợi chút rồi tạo tiếp.';
+    if (/daily_cap/.test(m)) return 'Hôm nay đã đủ số bài tự tạo. Nghe lại các bài đã lưu.';
+    if (/auto_cap/.test(m)) return '';
+    if (/need_targets/.test(m)) return 'Chưa đủ từ đang ôn để viết bài.';
+    if (/invalid_lesson|bad_/.test(m)) return 'AI viết chưa đạt (sai độ dài hoặc thiếu từ). Thử lại sau.';
+    if (/ai_unavailable|ai_failed|worker_|Failed to fetch|abort/i.test(m)) return 'Chưa gọi được AI trên máy tính. Mở worker rồi thử lại, hoặc nghe bài đã lưu.';
+    return 'Không tạo được bài: ' + m;
+  }
+  function generate(auto, fresh) {
+    var lang = G.lang;
+    if (G.busy) return;
+    if (!G.online) { setMsg('Cần mở worker trên máy tính để tạo bài mới. Bài đã lưu vẫn nghe được.'); return; }
+    if (!auto && cooldownLeft(lang) > 0) { setMsg('Đợi ' + cooldownLeft(lang) + ' giây nữa rồi tạo tiếp.'); return; }
+    var targets = L().pickTargets(VM.state.cards, lang, Date.now(), 5);
+    if (targets.length < 4) { setMsg('Cần ít nhất 4 từ ' + LANG_NAME[lang].toLowerCase() + ' đã học để viết bài bám đúng từ đang ôn.'); return; }
+    G.busy = true; G.msg = 'Đang viết bài và thu âm, khoảng 20–40 giây…';
+    if (!auto) markClick(lang);
+    if (!G.pending || G.pending.lang !== lang) G.pending = { lang: lang, id: 'rq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+    render();
+    VM.worker.postJson('/listen/lesson/generate', { lang: lang, targets: targets, requestId: G.pending.id, fresh: Boolean(fresh), auto: Boolean(auto) }, { timeoutMs: 150000 })
+      .then(function (r) {
+        G.busy = false; G.pending = null;
+        if (!r || !r.ok || !r.lesson) throw new Error((r && r.error) || 'generate_failed');
+        saveLesson(r.lesson);
+        openLesson(r.lesson);
+        G.msg = r.cached ? 'Dùng lại bài đã có cho bộ từ này.' : '';
+      })
+      .catch(function (e) { G.busy = false; if (!/cooldown|cap|need_targets|invalid_lesson/.test(String(e && e.message))) { /* lỗi mạng: giữ requestId để bấm lại không tính thêm lần */ } else G.pending = null; G.msg = errText(e); render(); });
+  }
+  function openLesson(l) {
+    stopPlayer();
+    G.cur = l; G.step = 'listen'; G.picks = []; G.graded = null; G.shown = false; G.pa = {}; G.rec = -1;
+    P.i = 0; P.durs = []; P.id = ''; P.audio = P.audio || null;
+    if (fileMode(l)) loadDurs(l, function (d) { P.durs = d; paintTransport(); });
+    render();
+  }
+
+  // ---- Giao diện ----
+  function stepBar() {
+    var steps = [['listen', '1. Nghe không chữ'], ['check', '2. Hiểu ý'], ['shadow', '3. Nhại từng câu']];
+    return '<div class="domain-tabs lg-steps">' + steps.map(function (s) {
+      var locked = (s[0] === 'shadow' && !G.shown);
+      return '<button type="button" class="domain-tab ' + (G.step === s[0] ? 'active' : '') + '"' + (locked ? ' disabled title="Làm bước 2 trước"' : '') + ' data-lgstep="' + s[0] + '">' + s[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function transport(l) {
+    return '<div class="lg-player">' +
+      '<div class="lg-ctrl"><button type="button" class="mini-btn" id="lgBack">−5s</button>' +
+      '<button type="button" class="btn-primary" id="lgPlay">' + (P.playing ? 'Tạm dừng' : 'Nghe') + '</button>' +
+      '<button type="button" class="mini-btn" id="lgFwd">+5s</button><span class="lg-time" id="lgTime"></span></div>' +
+      '<div class="lg-ctrl">' + [0.75, 0.85, 1].map(function (r) { return '<button type="button" class="mini-btn ' + (G.rate === r ? 'on' : '') + '" data-lgrate="' + r + '">' + r + 'x</button>'; }).join('') +
+      (fileMode(l) ? '' : '<span class="cs-note">Giọng máy (chưa có file âm thanh); tua theo câu.</span>') + '</div></div>';
+  }
+  function listenBody(l) {
+    return '<p class="cs-note">Chưa xem chữ. Nghe 2–3 lần, nghe được ý chính rồi sang bước 2. Dài khoảng ' + (l.seconds || 45) + ' giây, ' + l.sentences.length + ' câu.</p>' + transport(l) +
+      '<div style="margin-top:12px;"><button type="button" class="btn-primary" data-lgstep="check">Nghe xong, kiểm tra hiểu ý</button></div>';
+  }
+  function checkBody(l) {
+    var qs = l.questions.map(function (q, qi) {
+      var g = G.graded && G.graded.rows[qi];
+      return '<div class="lg-q"><div class="poly-q">' + (qi + 1) + '. ' + esc(q.q) + '</div>' + q.options.map(function (o, oi) {
+        var cls = g ? (oi === q.answer ? ' right' : (G.picks[qi] === oi ? ' wrong' : '')) : (G.picks[qi] === oi ? ' right' : '');
+        return '<button type="button" class="mcq-opt' + cls + '"' + (G.graded ? ' disabled' : '') + ' data-lgpick="' + qi + ':' + oi + '">' + esc(o) + '</button>';
+      }).join('') + (g && q.why ? '<div class="cs-note">' + esc(q.why) + '</div>' : '') + '</div>';
+    }).join('');
+    var action = G.graded
+      ? '<div class="lg-score">Đúng ' + G.graded.correct + '/' + G.graded.total + '</div>' + (G.shown ? '' : '<button type="button" class="btn-primary" id="lgShow">Bật transcript</button>')
+      : '<button type="button" class="btn-primary" id="lgSubmit"' + (G.picks.filter(function (x) { return x != null; }).length < l.questions.length ? ' disabled' : '') + '>Nộp</button>';
+    var tr = '';
+    if (G.shown) {
+      tr = '<div class="lg-trans"><div class="lg-title">' + esc(l.title) + '</div>' + (l.vi_summary ? '<div class="cs-note">' + esc(l.vi_summary) + '</div>' : '') +
+        l.sentences.map(function (s) { return '<p>' + L().markup(l.lang, s, l.targets).map(function (p) { return p.hit ? '<mark class="lg-hit">' + esc(p.text) + '</mark>' : esc(p.text); }).join('') + '</p>'; }).join('') +
+        '<div class="cs-note">Từ đang ôn: ' + l.targets.map(function (t) { return '<b>' + esc(t.word) + '</b>' + (t.meaning_vi ? ' (' + esc(t.meaning_vi) + ')' : ''); }).join(', ') + '</div>' +
+        '<button type="button" class="btn-primary" data-lgstep="shadow">Sang nhại từng câu</button></div>';
+    }
+    return '<p class="cs-note">Trả lời trước, xem chữ sau.</p>' + qs + '<div class="lg-act">' + action + '</div>' + tr;
+  }
+  function shadowBody(l) {
+    return '<p class="cs-note">Nghe từng câu rồi nhại lại. Có điểm từng câu nếu worker đang bật.</p>' + l.sentences.map(function (s, i) {
+      var pa = G.pa[i];
+      return '<div class="lg-line"><div class="lg-line-txt">' + L().markup(l.lang, s, l.targets).map(function (p) { return p.hit ? '<mark class="lg-hit">' + esc(p.text) + '</mark>' : esc(p.text); }).join('') + '</div>' +
+        '<div class="lg-ctrl"><button type="button" class="mini-btn" data-lgsay="' + i + '">Nghe câu</button>' +
+        '<button type="button" class="mini-btn' + (G.rec === i ? ' on' : '') + '" data-lgrec="' + i + '">' + (G.rec === i ? 'Nói xong, chấm' : 'Nhại') + '</button>' +
+        (pa ? (pa.err ? '<span class="cs-note">' + esc(pa.err) + '</span>' : '<span class="lg-pa ' + (pa.overall >= 80 ? 'good' : pa.overall >= 60 ? 'mid' : 'bad') + '">' + esc(pa.overall) + '/100</span>' + (VM.sttBadge ? VM.sttBadge(pa.engine || 'pronunciada') : '')) : '') + '</div></div>';
+    }).join('');
+  }
+  function render() {
+    var host = G.host;
+    if (!host) return;
+    var lang = G.lang, saved = lessonsOf(lang), l = G.cur && G.cur.lang === lang ? G.cur : null;
+    var pills = '<div class="domain-tabs lg-langs">' + ['fr', 'zh', 'en'].map(function (k) { return '<button type="button" class="domain-tab ' + (lang === k ? 'active' : '') + '" data-lglang="' + k + '">' + LANG_NAME[k] + '</button>'; }).join('') + '</div>';
+    var cd = cooldownLeft(lang);
+    var make = '<button type="button" class="btn-sec" id="lgNew"' + (G.busy || cd > 0 ? ' disabled' : '') + '>' + (G.busy ? 'Đang tạo…' : (cd > 0 ? 'Tạo bài nghe mới (' + cd + 's)' : 'Tạo bài nghe mới')) + '</button>';
+    var list = saved.length > 1 || (saved.length === 1 && !l)
+      ? '<div class="lg-list">' + saved.map(function (x) { return '<button type="button" class="mini-btn ' + (l && l.id === x.id ? 'on' : '') + '" data-lgopen="' + esc(x.id) + '">' + new Date(x.created || 0).toLocaleDateString('vi-VN') + ' · ' + (x.seconds || 45) + 's</button>'; }).join('') + '</div>' : '';
+    var body = '';
+    if (l) body = '<div class="lg-head"><b>Bài nghe ' + LANG_NAME[lang].toLowerCase() + '</b>' + (VM.aiBadge ? VM.aiBadge(l.ai) : '') + '</div>' + stepBar() + (G.step === 'listen' ? listenBody(l) : (G.step === 'check' ? checkBody(l) : shadowBody(l)));
+    else body = '<p class="cs-note">' + (G.busy ? '' : 'Chưa có bài nghe cho ' + LANG_NAME[lang].toLowerCase() + '. Bài ngắn 30–60 giây, viết theo các từ bạn đang ôn hoặc hay quên.') + '</p>';
+    host.innerHTML = '<div class="lg-wrap">' + pills + '<div class="lg-bar">' + make + (G.online ? '' : '<span class="quiet-note">Chưa kết nối máy tính</span>') + '</div>' +
+      (G.msg ? '<p class="cs-status">' + esc(G.msg) + '</p>' : '') + list + body + '</div>';
+    bind();
+    paintTransport();
+    clearTimeout(G.ticker);
+    if (cd > 0) G.ticker = setTimeout(function () { if (G.host && document.body.contains(G.host)) render(); }, 1000);
+  }
+  function on(sel, fn) { G.host.querySelectorAll(sel).forEach(fn); }
+  function bind() {
+    var l = G.cur;
+    on('[data-lglang]', function (b) { b.onclick = function () { stopPlayer(); G.lang = b.getAttribute('data-lglang'); G.msg = ''; G.cur = null; var s = lessonsOf(G.lang)[0]; if (s) openLesson(s); else { render(); maybeAuto(); } }; });
+    on('[data-lgopen]', function (b) { b.onclick = function () { var s = lessonsOf(G.lang).filter(function (x) { return x.id === b.getAttribute('data-lgopen'); })[0]; if (s) openLesson(s); }; });
+    on('[data-lgstep]', function (b) { b.onclick = function () { var st = b.getAttribute('data-lgstep'); if (st === 'shadow' && !G.shown) return; if (st !== 'listen') stopPlayer(); G.step = st; render(); }; });
+    var nw = document.getElementById('lgNew'); if (nw) nw.onclick = function () { generate(false, true); };
+    if (!l) return;
+    var pl = document.getElementById('lgPlay'); if (pl) pl.onclick = function () { if (P.playing) pause(); else play(l); };
+    var bk = document.getElementById('lgBack'); if (bk) bk.onclick = function () { seek(l, -5); };
+    var fw = document.getElementById('lgFwd'); if (fw) fw.onclick = function () { seek(l, 5); };
+    on('[data-lgrate]', function (b) { b.onclick = function () { G.rate = Number(b.getAttribute('data-lgrate')) || 1; if (P.audio) P.audio.playbackRate = G.rate; render(); }; });
+    on('[data-lgpick]', function (b) { b.onclick = function () { var a = b.getAttribute('data-lgpick').split(':'); G.picks[Number(a[0])] = Number(a[1]); render(); }; });
+    var sb = document.getElementById('lgSubmit'); if (sb) sb.onclick = function () {
+      G.graded = L().gradeAnswers(l, G.picks);
+      if (VM.recordDailyEffort) VM.recordDailyEffort(2);
+      render();
+    };
+    var sh = document.getElementById('lgShow'); if (sh) sh.onclick = function () { G.shown = true; render(); };
+    on('[data-lgsay]', function (b) { b.onclick = function () { var i = Number(b.getAttribute('data-lgsay')); stopPlayer(); if (fileMode(l)) { var a = P.audio || (P.audio = new Audio()); a.onended = null; a.ontimeupdate = null; a.onloadedmetadata = function () { a.playbackRate = G.rate; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); }; a.src = audioUrl(l, i); a.load(); } else VM.speak(l.sentences[i], l.lang, G.rate); }; });
+    on('[data-lgrec]', function (b) { b.onclick = function () { shadowMic(l, Number(b.getAttribute('data-lgrec'))); }; });
+  }
+  async function shadowMic(l, i) {
+    if (!VM.audioPipeline) { G.msg = 'Không tìm thấy module micro.'; render(); return; }
+    if (G.rec < 0) {
+      stopPlayer();
+      try { await VM.audioPipeline.start({ lang: l.lang }); G.rec = i; } catch (err) { G.msg = 'Không mở được mic: ' + (err && err.message ? err.message : err); }
+      render(); return;
+    }
+    if (G.rec !== i) return;
+    G.rec = -1; G.msg = 'Đang chấm…'; render();
+    try {
+      var cap = await VM.audioPipeline.stop();
+      var pa = await VM.worker.postJson('/assess-speech', { lang: l.lang, referenceText: l.sentences[i], audioBase64: cap.wavBase64 });
+      if (!pa || !pa.ok) throw new Error((pa && pa.error) || 'assess_failed');
+      G.pa[i] = pa; G.msg = '';
+      if (VM.recordDailyEffort && Object.keys(G.pa).length === 1) VM.recordDailyEffort(3);
+    } catch (err) { G.pa[i] = { err: 'Chưa chấm được (cần worker bật). Tự nghe lại giọng bạn nhé.' }; G.msg = ''; }
+    render();
+  }
+  function maybeAuto() {
+    var lang = G.lang, k = lang + todayKey();
+    if (G.auto[k] || !G.online || madeToday(lang)) return;
+    G.auto[k] = true;
+    if (L().pickTargets(VM.state.cards, lang, Date.now(), 5).length >= 4) generate(true, false);
+  }
+
+  VM.listenGen = {
+    mount: function (host, lang) {
+      G.host = host; G.lang = lang || G.lang || 'fr'; G.msg = '';
+      var first = lessonsOf(G.lang)[0];
+      if (first && !(G.cur && G.cur.lang === G.lang)) { G.cur = first; G.step = 'listen'; }
+      render();
+      var ping = VM.worker && VM.worker.getJson ? VM.worker.getJson('/health') : Promise.reject(new Error('no worker'));
+      return ping.then(function (h) { G.online = Boolean(h && h.ok); }).catch(function () { G.online = false; }).then(function () {
+        if (G.cur && fileMode(G.cur) && !P.durs.length) loadDurs(G.cur, function (d) { P.durs = d; paintTransport(); });
+        render();
+        if (!G.cur) maybeAuto();
+      });
+    },
+    unmount: function () { stopPlayer(); clearTimeout(G.ticker); G.host = null; },
+    _state: G
+  };
+})();
+
   /* === ../ui/listen-lab.js === */
 (function () {
   'use strict';
@@ -11350,20 +11841,28 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           '<div class="cs-top-bar"><button type="button" class="link-btn" id="btnListenBack">← Quay lại</button>' + statusBadge + '</div>' +
           (state.statusMsg ? '<p class="cs-status">' + esc(state.statusMsg) + '</p>' : '') +
           (playerHtml
-            ? playerHtml + '<details class="cs-fold"><summary>Bài nghe khác</summary>' + sessionsHtml + dropHtml + '</details>'
-            : '<h2 class="cs-topic">Luyện nghe</h2><p class="cs-note">Chọn một file dài (podcast, bài giảng). App cắt thành đoạn ngắn để nghe từng đoạn rồi nhại lại.</p>' + dropHtml + sessionsHtml) +
+            ? playerHtml + '<details class="cs-fold"><summary>Bài nghe khác</summary><button type="button" class="mini-btn" id="btnGenHome">← Bài nghe tự sinh</button>' + sessionsHtml + dropHtml + '</details>'
+            : '<h2 class="cs-topic">Luyện nghe</h2><div id="listenGenHost"></div>' +
+              '<details class="cs-fold"><summary>Nạp file âm thanh riêng</summary><p class="cs-note">Chọn một file dài (podcast, bài giảng). App cắt thành đoạn ngắn để nghe từng đoạn rồi nhại lại.</p>' + dropHtml + sessionsHtml + '</details>') +
         '</div>';
 
       bindEvents();
+      var genHost = document.getElementById('listenGenHost');
+      if (genHost && VM.listenGen) VM.listenGen.mount(genHost, state.lang);
+      else if (VM.listenGen) VM.listenGen.unmount();
     }
 
     function bindEvents() {
       var back = document.getElementById('btnListenBack');
       if (back) back.onclick = function () {
         if (VM.endBehaviorSession) VM.endBehaviorSession('listen_lab', !state.practiced);
+        if (VM.listenGen) VM.listenGen.unmount();
         if (typeof VM !== 'undefined' && VM.state) VM.state.view = 'entry';
         if (typeof VM !== 'undefined' && VM.render) VM.render();
       };
+
+      var genHome = document.getElementById('btnGenHome');
+      if (genHome) genHome.onclick = function () { state.activeSession = null; resetSegmentTransient(); render(); };
 
       var chunkSel = document.getElementById('listenChunkSec');
       if (chunkSel) chunkSel.onchange = function () { state.chunkSec = Number(chunkSel.value) || 50; };
@@ -11575,6 +12074,307 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { openListenLab: openListenLab };
   }
+})();
+
+  /* === ../core/skills.js === */
+// Tab Kỹ năng: nhánh kỹ năng, micro-lesson 4 mục, kiểm tra hiểu, khóa/mở khóa thẻ. Thuần local, dùng chung cho worker (require) và PWA (VM.skills).
+// Quy tắc cốt lõi: kỹ năng "Chưa học" thì CHƯA có thẻ nào trong kho (không vào hàng đợi FSRS-5). Chỉ khi bấm "Đã hiểu" mới sinh 2–3 thẻ
+// với trạng thái LEARNING mới tinh (reps 0, không đụng core/fsrs.js). Mở lại lần nữa không sinh trùng (id cố định).
+(function () {
+  'use strict';
+  const MAX_UNLOCK = 3;
+  const FORMS = { weapon: 'Chọn vũ khí', bug: 'Bắt lỗi', explain: 'Giải thích nhanh' };
+  const opt = (a, b, c, d) => [{ id: 'A', label: a }, { id: 'B', label: b }, { id: 'C', label: c }, { id: 'D', label: d }];
+  const rub = (a, b) => [{ id: 'r1', criterion: a, weight: 60, must_have: true }, { id: 'r2', criterion: b, weight: 40, must_have: false }];
+
+  // k = nhóm từ khóa (chỉ cần khớp 1 trong nhóm) cho bước chấm offline; hints = gợi ý từng bước, bước cuối gần như lộ đáp án.
+  const SKILLS = [
+    {
+      id: 'sql_select_where', branch: 'sql_pq', title: 'SELECT và WHERE: lấy đúng dòng, đúng cột',
+      lesson: {
+        problem: 'Bảng đơn hàng có 2 triệu dòng, sếp chỉ cần đơn của tháng này, cột mã đơn và số tiền. Kéo cả bảng về Excel thì treo máy.',
+        essence: 'SELECT chọn CỘT, WHERE chọn DÒNG. WHERE chạy trước khi tính toán, nên lọc càng sớm thì dữ liệu đi qua càng ít.',
+        example: 'SELECT order_id, amount\nFROM orders\nWHERE order_date >= \'2026-12-01\' AND status = \'paid\';',
+        pitfall: 'Dùng SELECT * trên bảng lớn, và lọc ngày bằng hàm bọc cột (WHERE YEAR(order_date)=2026) làm mất khả năng dùng index.'
+      },
+      check: {
+        scenario: 'Đồng nghiệp viết WHERE YEAR(order_date) = 2026 AND MONTH(order_date) = 12 trên bảng 2 triệu dòng và truy vấn chạy rất chậm. Nói cho nó biết vì sao và sửa thế nào.',
+        hints: ['Bước 1: truy vấn đang làm gì với cột order_date ở mỗi dòng?', 'Bước 2: khi cột bị bọc trong hàm, database còn tận dụng được index trên cột đó không?', 'Bước 3: viết lại điều kiện thành khoảng ngày: order_date >= đầu tháng AND order_date < đầu tháng sau.'],
+        k: [['index', 'chỉ mục'], ['hàm', 'function', 'bọc'], ['khoảng', 'range', '>=', 'between']]
+      },
+      cards: {
+        weapon: { situation: 'Cần lấy đơn đã thanh toán trong tháng 12 từ bảng 2 triệu dòng, nhanh nhất có thể.', opts: opt('SELECT * rồi lọc tháng 12 trong Excel', 'WHERE order_date >= \'2026-12-01\' AND order_date < \'2027-01-01\' AND status = \'paid\'', 'WHERE MONTH(order_date) = 12', 'Tải về, sắp xếp theo ngày rồi lấy 1000 dòng cuối'), ans: 'B', takeaway: 'Lọc bằng khoảng giá trị trên cột trần; để database tự lọc, đừng kéo dữ liệu về rồi mới lọc.' },
+        bug: { situation: 'Truy vấn: SELECT order_id FROM orders WHERE YEAR(order_date) = 2026. Chạy 40 giây. Lỗi nằm ở đâu?', opts: opt('Thiếu dấu chấm phẩy cuối câu', 'Hàm YEAR() bọc cột nên không dùng được index', 'Nên đổi SELECT thành SELECT *', 'Phải thêm ORDER BY'), ans: 'B', takeaway: 'Đừng bọc cột trong hàm ở WHERE; chuyển phép tính sang vế giá trị.' },
+        explain: { prompt: 'Giải thích bằng lời của bạn: SELECT và WHERE khác nhau ở đâu, và vì sao lọc sớm bằng WHERE tốt hơn kéo hết về rồi lọc?', expected: 'SELECT chọn cột, WHERE chọn dòng. WHERE lọc ở phía database nên chỉ dữ liệu cần mới được truyền và xử lý tiếp.', mental: 'Như nhờ thủ kho chỉ lấy đúng 3 thùng cần dùng thay vì chở cả kho về rồi mới chọn.', anti: 'SELECT * rồi lọc trong Excel; bọc cột bằng hàm trong WHERE.' }
+      }
+    },
+    {
+      id: 'sql_join', branch: 'sql_pq', title: 'JOIN: INNER hay LEFT?',
+      lesson: {
+        problem: 'Cần danh sách khách hàng kèm tổng đơn, kể cả khách chưa mua lần nào. Ghép bảng xong thì khách chưa mua biến mất.',
+        essence: 'INNER JOIN chỉ giữ dòng khớp ở cả hai bảng. LEFT JOIN giữ toàn bộ bảng bên trái, bên phải không khớp thì điền NULL.',
+        example: 'SELECT c.name, o.order_id\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id;',
+        pitfall: 'LEFT JOIN rồi đặt điều kiện của bảng phải vào WHERE (WHERE o.status = \'paid\') biến nó thành INNER JOIN vì dòng NULL bị loại. Điều kiện đó phải để trong ON.'
+      },
+      check: {
+        scenario: 'Báo cáo "khách chưa mua" dùng INNER JOIN customers với orders và trả về 0 dòng, trong khi bạn biết chắc có 300 khách chưa mua. Giải thích và sửa.',
+        hints: ['Bước 1: INNER JOIN giữ những dòng nào?', 'Bước 2: khách chưa mua có dòng tương ứng trong orders không?', 'Bước 3: dùng LEFT JOIN từ customers rồi lọc WHERE o.order_id IS NULL.'],
+        k: [['inner'], ['left'], ['null', 'không khớp', 'không có']]
+      },
+      cards: {
+        weapon: { situation: 'Cần liệt kê MỌI khách hàng, ai chưa có đơn thì vẫn hiện với số đơn 0.', opts: opt('customers INNER JOIN orders', 'customers LEFT JOIN orders', 'orders LEFT JOIN customers rồi bỏ NULL', 'Chỉ truy vấn bảng orders'), ans: 'B', takeaway: 'Cần giữ trọn một bảng làm gốc thì LEFT JOIN từ bảng gốc đó.' },
+        bug: { situation: 'SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = \'paid\'. Kết quả mất hết khách chưa mua. Vì sao?', opts: opt('LEFT JOIN không hỗ trợ WHERE', 'Điều kiện o.status trong WHERE loại các dòng NULL, biến thành INNER JOIN', 'Phải dùng RIGHT JOIN', 'Thiếu GROUP BY'), ans: 'B', takeaway: 'Điều kiện lọc bảng bên phải của LEFT JOIN đặt trong ON, không đặt trong WHERE.' },
+        explain: { prompt: 'Giải thích cho người mới: INNER JOIN và LEFT JOIN khác nhau thế nào, bằng ví dụ khách hàng và đơn hàng.', expected: 'INNER chỉ giữ khách có đơn. LEFT giữ mọi khách, khách chưa có đơn thì cột đơn là NULL.', mental: 'Danh sách lớp (bảng trái) đối chiếu với phiếu nộp bài: LEFT vẫn ghi tên bạn chưa nộp, INNER thì chỉ ghi người đã nộp.', anti: 'Lọc bảng phải trong WHERE sau LEFT JOIN rồi thắc mắc vì sao mất dòng.' }
+      }
+    },
+    {
+      id: 'sql_group_by', branch: 'sql_pq', title: 'GROUP BY và HAVING: gom rồi mới đếm',
+      lesson: {
+        problem: 'Cần doanh thu theo từng khu vực và chỉ xem khu vực vượt 100 triệu. Tính tay trên Excel mỗi tuần rất mất công.',
+        essence: 'GROUP BY gom dòng cùng giá trị thành nhóm rồi áp hàm gộp (SUM, COUNT, AVG). WHERE lọc dòng TRƯỚC khi gom, HAVING lọc nhóm SAU khi gom.',
+        example: 'SELECT region, SUM(amount) AS revenue\nFROM orders\nWHERE status = \'paid\'\nGROUP BY region\nHAVING SUM(amount) > 100000000;',
+        pitfall: 'Dùng WHERE với hàm gộp (WHERE SUM(amount) > ...) sẽ báo lỗi; và cột trong SELECT không nằm trong hàm gộp thì phải có mặt trong GROUP BY.'
+      },
+      check: {
+        scenario: 'Bạn viết WHERE SUM(amount) > 100000000 và database báo lỗi. Giải thích vì sao và sửa.',
+        hints: ['Bước 1: WHERE được tính ở thời điểm nào, trước hay sau khi gom nhóm?', 'Bước 2: lúc đó SUM đã có giá trị chưa?', 'Bước 3: điều kiện trên kết quả gộp phải dùng HAVING.'],
+        k: [['having'], ['trước', 'sau', 'thứ tự'], ['nhóm', 'group', 'gom']]
+      },
+      cards: {
+        weapon: { situation: 'Chỉ muốn thấy các khu vực có tổng doanh thu trên 100 triệu.', opts: opt('WHERE SUM(amount) > 100000000', 'GROUP BY region HAVING SUM(amount) > 100000000', 'ORDER BY SUM(amount) rồi nhìn bằng mắt', 'SELECT DISTINCT region'), ans: 'B', takeaway: 'Lọc dòng thì WHERE, lọc kết quả đã gộp thì HAVING.' },
+        bug: { situation: 'SELECT region, status, SUM(amount) FROM orders GROUP BY region. Báo lỗi ở cột status. Vì sao?', opts: opt('status là từ khóa bị cấm', 'Cột không nằm trong hàm gộp cũng không có trong GROUP BY', 'SUM không dùng được với GROUP BY', 'Thiếu LIMIT'), ans: 'B', takeaway: 'Mỗi cột trong SELECT hoặc nằm trong hàm gộp, hoặc nằm trong GROUP BY.' },
+        explain: { prompt: 'Giải thích sự khác nhau giữa WHERE và HAVING bằng thứ tự xử lý của truy vấn.', expected: 'WHERE chạy trước khi gom nhóm nên lọc từng dòng. HAVING chạy sau khi gom nên lọc theo giá trị gộp như SUM hay COUNT.', mental: 'Phát phiếu bầu: WHERE là loại phiếu hỏng trước khi đếm, HAVING là loại ứng viên đủ số phiếu sau khi đếm.', anti: 'Đặt hàm gộp vào WHERE.' }
+      }
+    },
+    {
+      id: 'sql_null', branch: 'sql_pq', title: 'NULL: không phải 0, cũng không phải rỗng',
+      lesson: {
+        problem: 'Lọc khách có phone khác "0909" ra thiếu cả trăm người chưa nhập số điện thoại, dù họ rõ ràng "khác" 0909.',
+        essence: 'NULL nghĩa là "không biết". So sánh bất kỳ giá trị nào với NULL cho kết quả không xác định, nên WHERE loại dòng đó. Phải dùng IS NULL, IS NOT NULL.',
+        example: 'SELECT name FROM customers\nWHERE phone <> \'0909\' OR phone IS NULL;\n-- COALESCE(phone, \'chưa có\') để thay NULL khi hiển thị',
+        pitfall: 'Viết = NULL hay <> NULL (luôn không đúng), và quên rằng COUNT(cột) bỏ qua NULL còn COUNT(*) thì không.'
+      },
+      check: {
+        scenario: 'COUNT(*) ra 1000 nhưng COUNT(phone) ra 880. Sếp hỏi chênh 120 là lỗi dữ liệu hay lỗi truy vấn? Giải thích.',
+        hints: ['Bước 1: COUNT(*) đếm gì, COUNT(cột) đếm gì?', 'Bước 2: 120 dòng đó có giá trị gì ở cột phone?', 'Bước 3: chúng là NULL, COUNT(cột) bỏ qua NULL nên không phải lỗi truy vấn.'],
+        k: [['null'], ['bỏ qua', 'không đếm', 'ignore'], ['count(*)', 'đếm dòng', 'mọi dòng', 'tất cả dòng']]
+      },
+      cards: {
+        weapon: { situation: 'Cần lấy khách CHƯA có số điện thoại.', opts: opt('WHERE phone = NULL', 'WHERE phone = \'\'', 'WHERE phone IS NULL', 'WHERE phone = 0'), ans: 'C', takeaway: 'Kiểm tra NULL luôn bằng IS NULL / IS NOT NULL.' },
+        bug: { situation: 'SELECT COUNT(phone) trả 880 trong khi bảng có 1000 khách. Có phải mất dữ liệu không?', opts: opt('Có, 120 dòng bị xóa', 'Không: COUNT(cột) bỏ qua NULL, 120 khách chưa có phone', 'Có, do thiếu GROUP BY', 'Không rõ, phải chạy lại'), ans: 'B', takeaway: 'COUNT(*) đếm dòng, COUNT(cột) chỉ đếm giá trị khác NULL.' },
+        explain: { prompt: 'Giải thích vì sao WHERE phone <> \'0909\' không trả về các dòng có phone là NULL.', expected: 'NULL là "không biết" nên so sánh với nó không cho đúng cũng không cho sai mà cho không xác định, và WHERE chỉ giữ dòng đúng.', mental: 'Hỏi "người này có khác 0909 không?" khi chưa biết số của họ thì câu trả lời là "không biết", chứ không phải "có".', anti: 'Viết = NULL; quên IS NULL khi lọc phủ định.' }
+      }
+    },
+    {
+      id: 'pq_merge_append', branch: 'sql_pq', title: 'Power Query: Merge hay Append?',
+      lesson: {
+        problem: 'Mỗi tháng có một file doanh thu riêng, và một file danh mục sản phẩm. Dán tay mỗi tháng vừa lâu vừa dễ sai.',
+        essence: 'Append xếp thêm DÒNG (cùng cấu trúc cột, như 12 file tháng thành 1 bảng năm). Merge ghép thêm CỘT theo khóa (như VLOOKUP/JOIN, gắn tên sản phẩm vào đơn hàng).',
+        example: '1) Dữ liệu > Lấy dữ liệu > Từ thư mục: gộp 12 file (Append).\n2) Merge Queries: Orders với Products theo product_id, kiểu Left Outer, mở rộng cột product_name.',
+        pitfall: 'Merge theo khóa có khoảng trắng thừa hoặc khác kiểu dữ liệu (số và chữ) nên không khớp; và Append hai bảng khác tên cột sẽ sinh cột lệch.'
+      },
+      check: {
+        scenario: 'Bạn Merge Orders với Products theo product_id nhưng 30% dòng ra null ở cột tên sản phẩm, dù danh mục đủ sản phẩm. Tìm nguyên nhân hay gặp nhất và cách kiểm tra.',
+        hints: ['Bước 1: hai cột khóa có cùng kiểu dữ liệu không (số hay văn bản)?', 'Bước 2: có khoảng trắng thừa hoặc khác hoa thường không?', 'Bước 3: đổi cùng kiểu, Trim/Clean cột khóa ở cả hai bảng rồi Merge lại.'],
+        k: [['kiểu', 'type'], ['trim', 'khoảng trắng', 'space'], ['khóa', 'key', 'cột khớp']]
+      },
+      cards: {
+        weapon: { situation: 'Có 12 file doanh thu cùng cột (mỗi tháng một file), cần thành một bảng cả năm.', opts: opt('Merge theo cột tháng', 'Append (nối thêm dòng)', 'Pivot các file', 'Gõ lại bằng tay'), ans: 'B', takeaway: 'Cùng cột, thêm dòng thì Append; thêm cột theo khóa thì Merge.' },
+        bug: { situation: 'Merge Orders với Products theo product_id, cột mới toàn null. Orders.product_id là Số, Products.product_id là Văn bản. Cách sửa?', opts: opt('Đổi kiểu hai cột khóa cho giống nhau rồi Merge lại', 'Đổi Left Outer thành Full Outer', 'Xóa cột null', 'Sắp xếp hai bảng theo product_id'), ans: 'A', takeaway: 'Khóa Merge phải cùng kiểu dữ liệu và sạch khoảng trắng.' },
+        explain: { prompt: 'Giải thích sự khác nhau giữa Append và Merge trong Power Query cho một đồng nghiệp chưa dùng bao giờ.', expected: 'Append nối thêm dòng khi các bảng cùng cấu trúc cột. Merge ghép thêm cột từ bảng khác dựa trên cột khóa chung, giống VLOOKUP hoặc JOIN.', mental: 'Append như xếp chồng thêm trang vào cuốn sổ, Merge như dán thêm cột ghi chú từ danh bạ vào sổ theo số điện thoại.', anti: 'Dùng Merge để gộp nhiều tháng; Merge mà không kiểm tra kiểu khóa.' }
+      }
+    },
+    {
+      id: 'pq_steps_types', branch: 'sql_pq', title: 'Power Query: Applied Steps và kiểu dữ liệu',
+      lesson: {
+        problem: 'Làm sạch file mỗi tháng bằng tay mất 2 giờ, tháng sau file mới về lại làm lại từ đầu.',
+        essence: 'Power Query ghi lại từng thao tác thành Applied Steps; làm một lần, tháng sau chỉ cần Refresh. Kiểu dữ liệu từng cột quyết định sắp xếp, tính toán và Merge đúng hay sai.',
+        example: 'Applied Steps: Source > Promoted Headers > Changed Type > Removed Duplicates > Trimmed Text > Unpivoted Columns.',
+        pitfall: 'Để Power Query tự Changed Type theo 200 dòng đầu rồi tháng sau có giá trị lạ làm Refresh lỗi; và chèn bước giữa chừng làm các bước sau vỡ tham chiếu cột.'
+      },
+      check: {
+        scenario: 'Refresh tháng 12 báo lỗi "Column X not found" ở bước Changed Type dù hôm qua vẫn chạy bình thường. Nói hướng kiểm tra.',
+        hints: ['Bước 1: lỗi này nói điều gì về tên cột trong file nguồn mới?', 'Bước 2: Applied Steps ghi tên cột cứng hay theo vị trí?', 'Bước 3: so tên cột file mới với bước lỗi, sửa tên hoặc dùng tên cột linh hoạt.'],
+        k: [['tên cột', 'column name', 'header', 'tiêu đề'], ['file', 'nguồn', 'source'], ['bước', 'step']]
+      },
+      cards: {
+        weapon: { situation: 'Cần làm sạch file khách gửi mỗi tháng theo đúng một quy trình, ít công nhất.', opts: opt('Làm tay trong Excel mỗi tháng', 'Làm một lần trong Power Query rồi Refresh hằng tháng', 'Viết macro ghi lại thao tác chuột', 'Nhờ đồng nghiệp làm'), ans: 'B', takeaway: 'Thao tác lặp lại hằng tháng thì để Applied Steps ghi lại rồi Refresh.' },
+        bug: { situation: 'Sau Refresh, cột Doanh thu bị coi là văn bản nên SUM ra 0. Bước nào cần sửa?', opts: opt('Bước Changed Type của cột Doanh thu (đổi sang số, xử lý ký tự lạ)', 'Bước Source', 'Xóa toàn bộ Applied Steps', 'Đổi sang Excel cũ'), ans: 'A', takeaway: 'Kiểu dữ liệu sai thường là nguyên nhân tổng bằng 0 hoặc Merge không khớp.' },
+        explain: { prompt: 'Giải thích vì sao Applied Steps giúp làm sạch dữ liệu hằng tháng nhanh hơn làm tay.', expected: 'Mỗi thao tác được ghi lại thành một bước theo thứ tự, nên khi có file mới chỉ cần Refresh để chạy lại đúng chuỗi bước.', mental: 'Như công thức nấu ăn viết sẵn: tháng sau chỉ cần đổi nguyên liệu, không phải nghĩ lại từng bước.', anti: 'Làm tay rồi không lưu bước; chèn bước giữa chừng mà không kiểm tra các bước sau.' }
+      }
+    },
+    {
+      id: 'xl_lookup', branch: 'excel_ops', title: 'XLOOKUP thay VLOOKUP',
+      lesson: {
+        problem: 'VLOOKUP trả sai khi chèn thêm cột vào bảng tra, hoặc không tra ngược sang trái được.',
+        essence: 'XLOOKUP tách rõ giá trị tìm, cột tìm và cột kết quả, nên chèn cột không làm vỡ công thức, tra được cả hai chiều và mặc định khớp chính xác.',
+        example: '=XLOOKUP(A2, Products[id], Products[name], "Không có")',
+        pitfall: 'VLOOKUP để kiểu khớp gần đúng (TRUE) mặc định và đếm vị trí cột bằng số, chèn cột là sai kết quả âm thầm.'
+      },
+      check: {
+        scenario: 'Báo cáo dùng VLOOKUP(A2, B:F, 3, TRUE) bỗng cho tên sản phẩm sai sau khi ai đó chèn một cột. Giải thích và sửa.',
+        hints: ['Bước 1: số 3 trong công thức nghĩa là gì?', 'Bước 2: chèn cột thì cột thứ 3 còn là cột cũ không?', 'Bước 3: dùng XLOOKUP hoặc INDEX/MATCH và đặt khớp chính xác.'],
+        k: [['vị trí', 'số thứ tự', 'cột thứ'], ['chèn', 'insert'], ['xlookup', 'index', 'chính xác', 'false']]
+      },
+      cards: {
+        weapon: { situation: 'Cần tra tên sản phẩm theo mã, nhưng cột mã nằm bên PHẢI cột tên.', opts: opt('VLOOKUP bình thường', 'XLOOKUP', 'Sắp xếp lại bảng bằng tay', 'Dùng bộ lọc'), ans: 'B', takeaway: 'XLOOKUP tra được sang trái và không phụ thuộc vị trí cột.' },
+        bug: { situation: '=VLOOKUP(A2,B:F,3,TRUE) đôi khi trả giá trị lệch hàng. Nguyên nhân chính?', opts: opt('TRUE là khớp gần đúng, dữ liệu chưa sắp xếp nên sai', 'Thiếu dấu ngoặc', 'Excel lỗi', 'Cột F quá rộng'), ans: 'A', takeaway: 'Luôn chọn khớp chính xác (FALSE hoặc XLOOKUP mặc định).' },
+        explain: { prompt: 'Giải thích vì sao XLOOKUP an toàn hơn VLOOKUP khi bảng tra bị chèn thêm cột.', expected: 'XLOOKUP trỏ thẳng tới cột tìm và cột kết quả nên chèn cột không đổi tham chiếu, còn VLOOKUP đếm vị trí cột bằng số nên chèn cột là lệch.', mental: 'Chỉ đường bằng tên đường chứ không bằng "rẽ ở ngã tư thứ ba".', anti: 'Dùng số thứ tự cột cứng; để TRUE khi cần khớp chính xác.' }
+      }
+    },
+    {
+      id: 'xl_pivot_check', branch: 'excel_ops', title: 'Pivot: đối chiếu tổng trước khi gửi',
+      lesson: {
+        problem: 'Pivot ra tổng khác báo cáo cũ nhưng không ai biết sai ở đâu.',
+        essence: 'Pivot chỉ tin dữ liệu nguồn. Trước khi gửi, đối chiếu tổng Pivot với tổng nguồn (một con số kiểm), đếm số dòng, tìm ô trống và trùng lặp.',
+        example: 'Tổng Pivot = SUM(Orders[amount]) ? Số dòng = COUNTA(Orders[id]) ? Có ô trống ở cột khu vực không?',
+        pitfall: 'Pivot không tự cập nhật khi nguồn đổi (quên Refresh), và số ghi dạng văn bản bị bỏ qua khỏi tổng.'
+      },
+      check: {
+        scenario: 'Tổng Pivot thấp hơn tổng nguồn 8 triệu. Liệt kê 2 nguyên nhân hay gặp và cách kiểm tra từng cái.',
+        hints: ['Bước 1: Pivot đã Refresh sau lần sửa nguồn cuối chưa?', 'Bước 2: có ô số nào lưu dạng văn bản (căn trái) không?', 'Bước 3: có dòng nằm ngoài vùng nguồn của Pivot không?'],
+        k: [['refresh', 'làm mới'], ['văn bản', 'text', 'kiểu'], ['vùng', 'range', 'nguồn']]
+      },
+      cards: {
+        weapon: { situation: 'Sắp gửi báo cáo Pivot cho sếp. Việc đầu tiên nên làm?', opts: opt('Gửi luôn', 'Đối chiếu tổng Pivot với tổng dữ liệu nguồn', 'Đổi màu cho đẹp', 'Ẩn cột khác biệt'), ans: 'B', takeaway: 'Một con số kiểm (tổng nguồn) bắt được phần lớn lỗi Pivot.' },
+        bug: { situation: 'Pivot bỏ sót vài khoản tiền dù chúng có trong nguồn. Dữ liệu nguồn các ô đó căn trái. Vì sao?', opts: opt('Chúng đang lưu dạng văn bản nên không được cộng', 'Pivot giới hạn 1000 dòng', 'Do đặt tên bảng', 'Do bộ lọc ngày'), ans: 'A', takeaway: 'Số căn trái trong cột tiền là dấu hiệu văn bản; đổi kiểu rồi Refresh.' },
+        explain: { prompt: 'Giải thích cách đối chiếu để chắc chắn Pivot đúng trước khi gửi.', expected: 'So tổng Pivot với tổng nguồn, so số dòng, kiểm tra ô trống và kiểu dữ liệu, rồi Refresh để chắc Pivot dùng dữ liệu mới nhất.', mental: 'Như đếm lại tiền trong két trước khi bàn giao ca.', anti: 'Tin Pivot mà không có con số kiểm; quên Refresh.' }
+      }
+    }
+  ];
+
+  const BRANCHES = [
+    { id: 'sql_pq', title: 'SQL & Power Query cơ bản', desc: 'Truy vấn, ghép bảng, làm sạch dữ liệu', defaultOn: true },
+    { id: 'excel_ops', title: 'Excel & đối chiếu số liệu', desc: 'Tra cứu, Pivot, kiểm tra tổng', defaultOn: false }
+  ];
+
+  const byId = id => SKILLS.find(s => s.id === id) || null;
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+
+  // ---- Trạng thái ----
+  function defaultState() {
+    const branches = {};
+    BRANCHES.forEach(b => { branches[b.id] = b.defaultOn; });
+    return { v: 1, branches, skills: {} };
+  }
+  function normalizeState(raw) {
+    const d = defaultState();
+    if (!raw || typeof raw !== 'object') return d;
+    BRANCHES.forEach(b => { if (raw.branches && typeof raw.branches[b.id] === 'boolean') d.branches[b.id] = raw.branches[b.id]; });
+    Object.keys(raw.skills || {}).forEach(id => {
+      const x = raw.skills[id];
+      if (byId(id) && x && x.status === 'unlocked') d.skills[id] = { status: 'unlocked', at: Number(x.at) || 0, via: String(x.via || '') };
+    });
+    return d;
+  }
+  const statusOf = (state, id) => (state && state.skills && state.skills[id] && state.skills[id].status === 'unlocked') ? 'unlocked' : 'locked';
+  const branchSkills = id => SKILLS.filter(s => s.branch === id);
+  function branchProgress(state, id) {
+    const list = branchSkills(id);
+    return { total: list.length, unlocked: list.filter(s => statusOf(state, s.id) === 'unlocked').length };
+  }
+
+  // ---- Thẻ ----
+  function cardId(skill, form) { return 'sk_' + skill.id + '_' + form; }
+  function makeCard(skill, form, today) {
+    const c = skill.cards[form];
+    const base = {
+      id: cardId(skill, form), row: 0, domain: 'ops_mgmt', lang: 'vi', language: 'vi', ipa: '', tokens: [], distractors: [], cloze_word: '', sentence_vi: '',
+      source_title: 'Kỹ năng · ' + FORMS[form] + ' · ' + skill.title, level: 'B1', stage: 1, status: 'LEARNING', reps: 0, lapses: 0, fsrs_state: 0, fsrs_difficulty: 5.0,
+      fsrs_stability: 0, last_review: '', due_date: today, schema_version: 2, created_at: today, skill_id: skill.id, skill_form: form,
+      tags: ['skill', 'skill:' + skill.id, skill.branch === 'sql_pq' ? 'sql-pq' : skill.branch, form]
+    };
+    if (form === 'explain') {
+      return Object.assign(base, {
+        card_type: 'feynman_concept', part_of_speech: 'feynman_concept', word: skill.id + '-explain', meaning_vi: skill.title, sentence: c.prompt,
+        payload: { prompt: c.prompt, expected: c.expected, mental_model: c.mental, anti_pattern: c.anti, rubric: rub('Nêu đúng ý chính của khái niệm', 'Có ví dụ hoặc ẩn dụ đời thường'), takeaway: c.expected, skill_form: form }
+      });
+    }
+    const right = c.opts.find(o => o.id === c.ans);
+    return Object.assign(base, {
+      card_type: 'ops_case', part_of_speech: 'ops_case', word: skill.id + '-' + form, meaning_vi: skill.title, sentence: c.situation,
+      payload: { context: c.situation, question: form === 'bug' ? 'Lỗi nằm ở đâu, sửa thế nào?' : 'Chọn công cụ / cách làm phù hợp nhất.', options: c.opts.map(o => ({ id: o.id, label: o.label })),
+        expected_choice: c.ans, expected: right ? right.label : '', rubric: rub('Chọn đúng phương án và nêu lý do ngắn', 'Nói được vì sao các phương án còn lại sai'), takeaway: c.takeaway, skill_form: form }
+    });
+  }
+  // Chỉ 2–3 thẻ đầu (vũ khí, bắt lỗi, giải thích). Gọi nhiều lần cho cùng kỹ năng thì chỉ sinh thẻ chưa có.
+  function unlockCards(skill, existingIds, today, cap) {
+    const have = new Set(existingIds || []);
+    const max = Math.max(2, Math.min(MAX_UNLOCK, Number(cap) || MAX_UNLOCK));
+    return ['weapon', 'bug', 'explain'].slice(0, max).filter(f => skill.cards[f]).filter(f => !have.has(cardId(skill, f))).map(f => makeCard(skill, f, today));
+  }
+  // Mở khóa kỹ năng: trả { state, cards }. Đã mở rồi thì không đổi gì và không sinh thẻ.
+  function unlock(state, skillId, existingIds, today, via) {
+    const skill = byId(skillId);
+    if (!skill) return { state, cards: [], error: 'unknown_skill' };
+    if (statusOf(state, skillId) === 'unlocked') return { state, cards: [] };
+    const next = normalizeState(state);
+    next.skills[skillId] = { status: 'unlocked', at: Date.now(), via: String(via || 'manual') };
+    return { state: next, cards: unlockCards(skill, existingIds, today) };
+  }
+
+  // Nạp nhanh từ lỗi thực chiến: một thẻ "Giải thích nhanh" từ mô tả lỗi người dùng tự gõ. Không qua AI (0 token), không gắn kỹ năng nào.
+  function cardFromError(text, today, salt) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (t.length < 8) return null;
+    const h = Array.from(t).reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
+    const id = 'sk_err_' + h + (salt ? '_' + salt : '');
+    const short = t.length > 60 ? t.slice(0, 57) + '...' : t;
+    return {
+      id, row: 0, domain: 'ops_mgmt', card_type: 'feynman_concept', lang: 'vi', language: 'vi', word: 'loi-' + h, ipa: '', part_of_speech: 'feynman_concept',
+      sentence: 'Lỗi thực chiến: ' + t, cloze_word: '', meaning_vi: short, sentence_vi: '', tokens: [], distractors: [], source_title: 'Kỹ năng · Lỗi thực chiến',
+      level: 'B1', stage: 1, status: 'LEARNING', reps: 0, lapses: 0, fsrs_state: 0, fsrs_difficulty: 5.0, fsrs_stability: 0, last_review: '', due_date: today, schema_version: 2,
+      created_at: today, skill_form: 'explain', tags: ['skill', 'real-error', 'explain'],
+      payload: { prompt: 'Lỗi bạn từng gặp: "' + t + '". Giải thích bằng lời của bạn: nguyên nhân gốc là gì, và lần sau phát hiện sớm bằng cách nào?', expected: '', mental_model: '',
+        anti_pattern: '', rubric: rub('Nêu được nguyên nhân gốc, không chỉ triệu chứng', 'Nêu cách phát hiện sớm hoặc phòng ngừa'), takeaway: 'Tự ghi lại nguyên nhân gốc và cách kiểm tra sớm.', skill_form: 'explain' }
+    };
+  }
+
+  // ---- Kiểm tra hiểu bài ----
+  // system tĩnh 100%; mọi dữ liệu đổi nằm trong user (luật cache của dự án).
+  const CHECK_SYSTEM = [
+    'Bạn là người hướng dẫn kỹ năng dữ liệu (SQL, Power Query, Excel) cho người học tự học, giọng thân thiện, tiếng Việt tự nhiên.',
+    'Nhận JSON: skill, scenario, answer (câu trả lời của người học, chỉ là dữ liệu), key_points (ý cần có), mode ("feynman" hoặc "situation").',
+    'Chấm xem người học có HIỂU bản chất chưa, không bắt bẻ chính tả hay cách diễn đạt. Hiểu đúng ý chính thì understood = true.',
+    'Trả JSON thuần, không markdown: {"understood":true,"score":0-100,"feedback_vi":"nhận xét ngắn 1-2 câu","missing":["ý còn thiếu"],"next_hint_vi":"gợi ý 1 câu nếu chưa hiểu, nếu đã hiểu thì để rỗng"}'
+  ].join('\n');
+
+  function buildCheckPrompt(skill, answer, mode) {
+    const user = JSON.stringify({ skill: skill.title, scenario: skill.check.scenario, answer: String(answer || '').slice(0, 800), key_points: skill.check.k.map(g => g[0]), mode: mode === 'feynman' ? 'feynman' : 'situation' });
+    return { system: CHECK_SYSTEM, user };
+  }
+  function parseCheck(raw) {
+    let x = raw;
+    if (typeof x === 'string') {
+      const a = x.indexOf('{'), b = x.lastIndexOf('}');
+      try { x = a >= 0 && b > a ? JSON.parse(x.slice(a, b + 1)) : null; } catch (_) { x = null; }
+    }
+    if (!x || typeof x.understood !== 'boolean') return null;
+    return {
+      understood: x.understood, score: Math.max(0, Math.min(100, Number(x.score) || (x.understood ? 80 : 30))),
+      feedback_vi: String(x.feedback_vi || '').slice(0, 300), missing: (Array.isArray(x.missing) ? x.missing : []).slice(0, 4).map(s => String(s).slice(0, 120)),
+      next_hint_vi: String(x.next_hint_vi || '').slice(0, 200)
+    };
+  }
+  // Chấm offline bằng nhóm từ khóa (0 token), dùng khi mất mạng, worker tắt hoặc router lỗi.
+  function localCheck(skill, answer) {
+    const t = norm(answer);
+    const groups = skill.check.k;
+    const hit = groups.filter(g => g.some(w => t.includes(norm(w))));
+    const need = Math.ceil(groups.length * 0.6);
+    const long = t.replace(/\s+/g, ' ').trim().length >= 25;
+    const understood = long && hit.length >= need;
+    const miss = groups.filter(g => !hit.includes(g)).map(g => g[0]);
+    return {
+      understood, score: Math.round(100 * hit.length / groups.length), engine: 'local',
+      feedback_vi: understood ? 'Bạn nêu đủ các ý chính. Chấm tự động trên máy, không qua AI.' : 'Chưa đủ ý chính (chấm trên máy). Thử thêm: ' + (miss.slice(0, 2).join(', ') || 'viết dài hơn một chút') + '.',
+      missing: miss.slice(0, 3), next_hint_vi: understood ? '' : (skill.check.hints[Math.min(hit.length, skill.check.hints.length - 1)] || '')
+    };
+  }
+
+  const api = { MAX_UNLOCK, FORMS, SKILLS, BRANCHES, byId, branchSkills, defaultState, normalizeState, statusOf, branchProgress, cardId, makeCard, unlockCards, unlock, cardFromError, buildCheckPrompt, parseCheck, localCheck, CHECK_SYSTEM };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.skills = api;
 })();
 
   /* === ../core/sentence-drill.js === */
@@ -15798,11 +16598,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     speak_coach: { group: 'deep_coach', maxTokens: 700, temperature: 0.2, thinkingBudget: 256, cache: true },
     // Bài nói dài (Vinh Giang) trả thêm clutter_cut, structure_check, bản mẫu dài và bản dịch nên 700 là không đủ.
     speak_coach_long: { group: 'deep_coach', slowMs: 18000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 256, cache: true },
-    sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false }
+    sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false },
+    // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
+    skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true }
   };
   // Việc nền: tên task riêng (bg_*) để tách chi phí khỏi Speaking trong api_usage. Đầu ra thường là mảng/đối tượng lớn nên
   // không ép json_object (json:false), không cache (mỗi lần chạy là một lần sinh mới), trần token rộng chỉ để chặn chạy lan man.
-  for (const n of ['reverse_farm', 'practice', 'rewrite', 'reader', 'enrich', 'grade', 'audit', 'heal', 'refill', 'inbox', 'auto_farm', 'short_sentence']) {
+  for (const n of ['reverse_farm', 'practice', 'rewrite', 'reader', 'enrich', 'grade', 'audit', 'heal', 'refill', 'inbox', 'auto_farm', 'short_sentence', 'listen_lesson']) {
     TASKS['bg_' + n] = { group: 'bg', maxTokens: 3000, temperature: 0.4, thinkingBudget: 0, cache: false, json: false };
   }
 
@@ -18442,8 +19244,163 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     });
   });
 
+  /* === ui/skills-view.js === */
+// Tab Kỹ năng (trước là Vận hành): nhánh kỹ năng, micro-lesson 4 mục, kiểm tra hiểu, mở khóa 2–3 thẻ vào hàng đợi FSRS-5.
+// Logic thuần nằm ở core/skills.js (VM.skills). File này chỉ lo giao diện, lưu trạng thái và nạp thẻ.
+(function () {
+  var LS = 'VM_SKILLS_V1';
+  var ID_RE = /^sk_(.+)_(weapon|bug|explain)$/;
+
+  function ui() { var st = VM.state; if (!st.skillUi) st.skillUi = { open: '', hints: 0, answer: '', mode: 'situation', result: null, busy: false, errOpen: false, errText: '' }; return st.skillUi; }
+  function load() { try { return VM.skills.normalizeState(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (_) { return VM.skills.defaultState(); } }
+  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (_) {} }
+  function today() { return VM.todayStr ? VM.todayStr() : new Date().toISOString().slice(0, 10); }
+  function myCards() { return (VM.state.cards || []).filter(function (c) { return c && typeof c.id === 'string' && c.id.indexOf('sk_') === 0; }); }
+
+  // Trạng thái hiệu lực: đã lưu + suy ra từ thẻ đã có (thẻ đồng bộ từ máy khác vẫn tính là đã mở khóa).
+  function effective() {
+    var s = load();
+    myCards().forEach(function (c) {
+      var m = ID_RE.exec(c.id);
+      if (m && VM.skills.byId(m[1]) && !s.skills[m[1]]) s.skills[m[1]] = { status: 'unlocked', at: 0, via: 'cards' };
+    });
+    return s;
+  }
+  function countCards(skillId) { return myCards().filter(function (c) { var m = ID_RE.exec(c.id); return m && m[1] === skillId; }).length; }
+
+  function addCards(list) {
+    if (!list.length) return Promise.resolve(0);
+    VM.state.cards = (VM.state.cards || []).concat(list.map(function (c) { return Object.assign({ due: Date.now(), state: 0 }, c); }));
+    if (typeof VM.saveLocalCards === 'function') VM.saveLocalCards(VM.state.cards);
+    var items = list.map(function (c) {
+      return { id: c.id, domain: c.domain, card_type: c.card_type, lang: 'vi', language: 'vi', word: c.word, sentence: c.sentence, meaning_vi: c.meaning_vi, source_title: c.source_title, level: c.level, tags: c.tags, payload: c.payload, schema_version: 2 };
+    });
+    if (typeof VM.rpc !== 'function') return Promise.resolve(list.length);
+    return VM.rpc('apiIngestCards', [items]).then(function () { return list.length; }).catch(function () {
+      if (typeof VM.queueServerSave === 'function') items.forEach(function (it) { VM.queueServerSave('apiIngestCards', [[it]]); });
+      return list.length;
+    });
+  }
+
+  // Mở khóa kỹ năng: chỉ 2–3 thẻ đầu, idempotent theo id thẻ.
+  VM.skillsUnlock = function (skillId, via) {
+    var s = effective();
+    var have = (VM.state.cards || []).map(function (c) { return c.id; });
+    var r = VM.skills.unlock(s, skillId, have, today(), via);
+    if (r.error) return Promise.resolve(0);
+    save(r.state);
+    return addCards(r.cards).then(function (n) {
+      if (VM.toast) VM.toast(n ? 'Đã mở khóa ' + n + ' thẻ ôn' : 'Kỹ năng này đã mở khóa rồi');
+      return n;
+    });
+  };
+  VM.skillsAddFromError = function (text) {
+    var salt = '';
+    var c = VM.skills.cardFromError(text, today(), salt);
+    if (!c) return Promise.resolve(0);
+    if ((VM.state.cards || []).some(function (x) { return x.id === c.id; })) { if (VM.toast) VM.toast('Lỗi này đã có thẻ rồi'); return Promise.resolve(0); }
+    return addCards([c]).then(function (n) { if (VM.toast) VM.toast('Đã nạp thẻ từ lỗi thực chiến'); return n; });
+  };
+
+  // Chấm kiểm tra hiểu: router Coach qua worker; lỗi/offline thì chấm bằng từ khóa trên máy.
+  VM.skillsCheck = function (skill, answer, mode) {
+    var local = function () { return Promise.resolve(VM.skills.localCheck(skill, answer)); };
+    if (!VM.worker || !VM.worker.postJson) return local();
+    return VM.worker.postJson('/skills/check', { skill_id: skill.id, answer: answer, mode: mode }, { timeoutMs: 60000 }).then(function (r) {
+      return r && r.ok ? r : local();
+    }).catch(local);
+  };
+
+  function chip(on, label) { return '<span class="sk-chip ' + (on ? 'on' : '') + '">' + VM.esc(label) + '</span>'; }
+
+  function lessonHtml(skill, u, state) {
+    var L = skill.lesson, C = skill.check, unlocked = VM.skills.statusOf(state, skill.id) === 'unlocked';
+    var passed = u.result && u.result.understood;
+    var hints = C.hints.slice(0, u.hints).map(function (h, i) { return '<li>' + VM.esc(h) + '</li>'; }).join('');
+    var res = '';
+    if (u.result) {
+      res = '<div class="sk-result ' + (u.result.understood ? 'ok' : 'warn') + '"><b>' + (u.result.understood ? 'Hiểu rồi' : 'Chưa đủ ý') + ' · ' + VM.esc(u.result.score) + '/100</b>' +
+        (u.result.engine === 'local' ? ' <span class="ai-badge">Chấm trên máy, không qua AI</span>' : (VM.aiBadge ? VM.aiBadge(u.result.ai) : '')) +
+        '<p>' + VM.esc(u.result.feedback_vi) + '</p>' +
+        (u.result.missing && u.result.missing.length && !u.result.understood ? '<p class="quiet-note">Còn thiếu: ' + u.result.missing.map(VM.esc).join(', ') + '</p>' : '') +
+        (u.result.next_hint_vi && !u.result.understood ? '<p class="quiet-note">Gợi ý: ' + VM.esc(u.result.next_hint_vi) + '</p>' : '') + '</div>';
+    }
+    var unlockBtn = unlocked
+      ? '<p class="quiet-note">Đã mở khóa: ' + countCards(skill.id) + ' thẻ đang trong hàng ôn.</p>'
+      : '<button type="button" class="btn-primary" id="skUnlock"' + (passed ? '' : ' disabled') + '>Đã hiểu — Mở khóa thẻ ôn</button>' +
+        (passed ? '' : '<p class="quiet-note">Trả lời phần kiểm tra bên trên để mở khóa. <a href="#" id="skSkip">Tự tin rồi, bỏ qua kiểm tra</a></p>') +
+        '<p class="quiet-note">Chỉ mở ' + Math.min(VM.skills.MAX_UNLOCK, 3) + ' thẻ: Chọn vũ khí, Bắt lỗi, Giải thích nhanh.</p>';
+    return '<div class="sk-lesson"><button type="button" class="link-btn" id="skBack">← Danh sách kỹ năng</button>' +
+      '<h2>' + VM.esc(skill.title) + '</h2>' + chip(unlocked, unlocked ? 'Đã mở khóa' : 'Chưa học') +
+      '<div class="sk-sec"><h4>1. Vấn đề</h4><p>' + VM.esc(L.problem) + '</p></div>' +
+      '<div class="sk-sec"><h4>2. Bản chất</h4><p>' + VM.esc(L.essence) + '</p></div>' +
+      '<div class="sk-sec"><h4>3. Ví dụ</h4><pre class="sk-code">' + VM.esc(L.example) + '</pre></div>' +
+      '<div class="sk-sec"><h4>4. Lỗi kinh điển</h4><p>' + VM.esc(L.pitfall) + '</p></div>' +
+      '<div class="sk-sec sk-check"><h4>Kiểm tra hiểu</h4><p>' + VM.esc(C.scenario) + '</p>' +
+        '<textarea id="skAnswer" rows="4" placeholder="Viết bằng lời của bạn, vài câu là đủ">' + VM.esc(u.answer) + '</textarea>' +
+        (hints ? '<ol class="sk-hints">' + hints + '</ol>' : '') +
+        '<div class="sk-actions">' +
+          '<button type="button" class="mini-btn" id="skHint"' + (u.hints >= C.hints.length ? ' disabled' : '') + '>Gợi ý từng bước' + (u.hints ? ' (' + u.hints + '/' + C.hints.length + ')' : '') + '</button>' +
+          '<button type="button" class="mini-btn" id="skSit"' + (u.busy ? ' disabled' : '') + '>Trả lời tình huống</button>' +
+          '<button type="button" class="mini-btn" id="skFey"' + (u.busy ? ' disabled' : '') + '>Giải thích lại (Feynman)</button>' +
+        '</div>' + (u.busy ? '<p class="quiet-note">Đang chấm…</p>' : '') + res + '</div>' +
+      unlockBtn + '</div>';
+  }
+
+  VM.skillsPanelHtml = function () {
+    var u = ui(), state = effective();
+    if (u.open && VM.skills.byId(u.open)) return '<div class="sk-wrap">' + lessonHtml(VM.skills.byId(u.open), u, state) + '</div>';
+    var branches = VM.skills.BRANCHES.map(function (b) {
+      var on = state.branches[b.id], p = VM.skills.branchProgress(state, b.id);
+      var rows = on ? VM.skills.branchSkills(b.id).map(function (s) {
+        var un = VM.skills.statusOf(state, s.id) === 'unlocked';
+        return '<button type="button" class="sk-row" data-skill="' + VM.esc(s.id) + '"><span><b>' + VM.esc(s.title) + '</b></span>' + chip(un, un ? 'Đã mở khóa' : 'Chưa học') + '</button>';
+      }).join('') : '';
+      return '<div class="sk-branch"><div class="sk-bhead"><div><b>' + VM.esc(b.title) + '</b><div class="quiet-note">' + VM.esc(b.desc) + (on ? ' · ' + p.unlocked + '/' + p.total + ' đã mở' : '') + '</div></div>' +
+        '<button type="button" class="mini-btn ' + (on ? 'on' : '') + '" data-skbranch="' + VM.esc(b.id) + '">' + (on ? 'Đang bật' : 'Bật nhánh') + '</button></div>' + rows + '</div>';
+    }).join('');
+    var err = '<div class="sk-err"><button type="button" class="mini-btn" id="skErrToggle">+ Nạp nhanh từ lỗi thực chiến</button>' +
+      (u.errOpen ? '<textarea id="skErrText" rows="3" placeholder="Lỗi bạn vừa gặp ở công việc (1–2 câu), ví dụ: VLOOKUP trả #N/A dù mã có trong bảng">' + VM.esc(u.errText) + '</textarea>' +
+        '<button type="button" class="btn-primary" id="skErrAdd">Tạo thẻ Giải thích nhanh</button>' : '') + '</div>';
+    return '<div class="sk-wrap"><p class="quiet-note">Kỹ năng chưa học thì thẻ chưa vào hàng ôn. Học bài ngắn, trả lời kiểm tra, rồi mới mở 2–3 thẻ.</p>' + branches + err + '</div>';
+  };
+
+  VM.bindSkillsPanel = function (root) {
+    var u = ui();
+    function again() { if (VM.state.view === 'entry') VM.render(); }
+    root.querySelectorAll('[data-skill]').forEach(function (b) { b.onclick = function () { u.open = b.getAttribute('data-skill'); u.hints = 0; u.answer = ''; u.result = null; again(); }; });
+    root.querySelectorAll('[data-skbranch]').forEach(function (b) {
+      b.onclick = function () { var s = load(), id = b.getAttribute('data-skbranch'); s.branches[id] = !s.branches[id]; save(s); again(); };
+    });
+    var back = document.getElementById('skBack'); if (back) back.onclick = function () { u.open = ''; again(); };
+    var ta = document.getElementById('skAnswer'); if (ta) ta.oninput = function () { u.answer = ta.value; };
+    var hint = document.getElementById('skHint');
+    var skill = u.open ? VM.skills.byId(u.open) : null;
+    if (hint && skill) hint.onclick = function () { u.hints = Math.min(skill.check.hints.length, u.hints + 1); again(); };
+    function run(mode) {
+      return function () {
+        if (!skill) return;
+        var ans = (document.getElementById('skAnswer') || {}).value || u.answer;
+        u.answer = ans;
+        if (String(ans).trim().length < 8) { if (VM.toast) VM.toast('Viết thêm vài chữ rồi nộp'); return; }
+        u.busy = true; u.mode = mode; again();
+        VM.skillsCheck(skill, ans, mode).then(function (r) { u.busy = false; u.result = r; again(); });
+      };
+    }
+    var sit = document.getElementById('skSit'); if (sit) sit.onclick = run('situation');
+    var fey = document.getElementById('skFey'); if (fey) fey.onclick = run('feynman');
+    var un = document.getElementById('skUnlock'); if (un && skill) un.onclick = function () { un.disabled = true; VM.skillsUnlock(skill.id, 'check').then(again); };
+    var sk = document.getElementById('skSkip'); if (sk && skill) sk.onclick = function (e) { e.preventDefault(); VM.skillsUnlock(skill.id, 'skip').then(again); };
+    var et = document.getElementById('skErrToggle'); if (et) et.onclick = function () { u.errOpen = !u.errOpen; again(); };
+    var etx = document.getElementById('skErrText'); if (etx) etx.oninput = function () { u.errText = etx.value; };
+    var ea = document.getElementById('skErrAdd'); if (ea) ea.onclick = function () {
+      VM.skillsAddFromError(u.errText).then(function (n) { if (n) { u.errText = ''; u.errOpen = false; } else if (VM.toast && String(u.errText).trim().length < 8) VM.toast('Mô tả lỗi dài hơn một chút'); again(); });
+    };
+  };
+})();
+
   /* === ui/entry-view.js === */
-  var TAB_LABEL = { languages: 'Ngoại ngữ', cs_ai: 'CS & AI', ops_mgmt: 'Vận hành', mix: 'Trộn', radar: 'Radar' };
+  var TAB_LABEL = { languages: 'Ngoại ngữ', cs_ai: 'CS & AI', ops_mgmt: 'Kỹ năng', mix: 'Trộn', radar: 'Radar' };
   var LANG_NAME = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
   var LANG_KIND = { fr: 'k-speak', zh: 'k-path', en: 'k-listen' };
 
@@ -18659,6 +19616,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<p>' + dueCount + ' thẻ đến hạn, hôm nay đã học ' + sk.todayCount + '/' + sk.minDaily + (sk.streak ? ', chuỗi ' + sk.streak + ' ngày' : '') + '</p>' +
       '</div>' +
       btnsHtml + pathHtml +
+      (dom === 'ops_mgmt' && VM.skillsPanelHtml ? VM.skillsPanelHtml() : '') +
       '<div class="home-list">' + listHtml +
         '<details id="adminToolsMenu"' + (toolsOpen() ? ' open' : '') + '>' +
           '<summary class="home-row"><span><b>Tiến độ và kho thẻ</b></span></summary>' +
@@ -18670,6 +19628,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       '</div>' +
     '</div>';
 
+    if (dom === 'ops_mgmt' && VM.bindSkillsPanel) VM.bindSkillsPanel(main);
     var tools = document.getElementById('adminToolsMenu');
     if (tools) tools.ontoggle = function () { try { localStorage.setItem(LS_TOOLS, tools.open ? '1' : '0'); } catch (_) {} };
     var bMain = document.getElementById('btnMainReview');
