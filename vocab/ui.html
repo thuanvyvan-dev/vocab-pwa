@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@91">
+<meta name="vocab-ver" content="@92">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -15,7 +15,7 @@
     var light = v === 'light' || (v === 'auto' && mq && mq.matches);
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', light ? '#f6f4ee' : '#080b12');
+    if (m) m.setAttribute('content', light ? '#f5f8fd' : '#080b12');
     try { if (window.parent && window.parent !== window && window.parent.VM_shellTheme) window.parent.VM_shellTheme(light); } catch (e) {}
     return v;
   };
@@ -33,10 +33,10 @@
   }
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #f6f4ee; --card: #ffffff; --card2: #edeae1; --border: #d6d2c5;
-    --text: #1f1d19; --muted: #66625a; --accent: #e09a1f; --accent2: #8a5000;
-    --green: #2c7a3c; --blue: #1d5fa6; --purple: #6a4c9f; --rose: #a3405a;
-    --red: #b3382c; --on-red: #ffffff;
+    --bg: #f5f8fd; --card: #ffffff; --card2: #e8eef8; --border: #cdd8ea;
+    --text: #0f1a30; --muted: #4f5d78; --accent: #ffb300; --accent2: #925400;
+    --green: #087a41; --blue: #1257d6; --purple: #6b3fd4; --rose: #c92463;
+    --red: #cc2b25; --on-red: #ffffff;
   }
   :where(button) { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1141,7 +1141,7 @@ label.btn-primary { display: block; text-align: center; cursor: pointer; }
 
 /* Đường nét rõ: khung, đường kẻ, dải tiêu đề như bảng */
 :root { --line: #41537a; --band: #153a7a; --border: #33415f; }
-:root[data-theme="light"] { --line: #9c9785; --band: #e3dec9; --border: #bdb8a6; }
+:root[data-theme="light"] { --line: #b4c3dc; --band: #d6e4fd; --border: #cdd8ea; }
 .topbar { border-bottom: 1px solid var(--line); }
 .domain-tabs { border-bottom: 1px solid var(--line); gap: 22px; margin-bottom: 20px; }
 .domain-tab { font-weight: 500; margin-bottom: -1px; }
@@ -1200,7 +1200,6 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 
 .home-row { border-left-width: 5px; }
 .k-review { --k: var(--accent); } .k-speak { --k: var(--blue); } .k-listen { --k: var(--green); } .k-conj { --k: var(--purple); } .k-path { --k: var(--rose); }
-:root[data-theme="light"] .k-review { --k: #e09a1f; } :root[data-theme="light"] .k-speak { --k: #1d5fa6; } :root[data-theme="light"] .k-listen { --k: #2c7a3c; } :root[data-theme="light"] .k-conj { --k: #6a4c9f; } :root[data-theme="light"] .k-path { --k: #a3405a; }
 .home-band, .cs-read h3, .cs-inbox > summary, .cs-fold > summary { color: var(--text); }
 .btn-primary { box-shadow: none; }
 
@@ -1392,6 +1391,25 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 .sp-switch + .cs-status:empty { display: none; }
 .sp-switch ~ .cs-result { border-top: 0; padding-top: 0; }
 
+/* Chế độ sáng: cùng bộ xanh navy + vàng với chế độ tối, chỉ đảo nền */
+:root[data-theme="light"] .home-row[class*="k-"] b { color: var(--k); }
+:root[data-theme="light"] .home-row.k-review b { color: var(--accent2); }
+:root[data-theme="light"] .g-btn.forget { color: var(--red); border-color: var(--red); }
+:root[data-theme="light"] .g-btn.hard { color: var(--purple); border-color: var(--purple); }
+:root[data-theme="light"] .g-btn.easy { color: var(--blue); border-color: var(--blue); }
+:root[data-theme="light"] .spar-bubble-user { background: var(--band); border-color: #a9c4f5; }
+:root[data-theme="light"] .sp-switch button[aria-selected="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(15,26,48,.18); }
+:root[data-theme="light"] :is(.code-ln.picked .ln-no, .code-ln.wrong-pick .ln-no) { background: #fff0cc; color: var(--accent2); }
+:root[data-theme="light"] :is(.cs-score-bar.warn, .lg-pa.mid, .tk-nm) { color: var(--accent2); }
+:root[data-theme="light"] :is(.tap-w:hover, .tap-w.active, .neuro-gap-title) { color: var(--text); }
+:root[data-theme="light"] .must-tag { color: var(--rose); }
+:root[data-theme="light"] .toast { background: #16233f; color: #fff; }
+:root[data-theme="light"] .foot-btn.trash-btn.confirming { background: var(--red); color: #fff; }
+:root[data-theme="light"] .mic-btn { color: var(--rose); }
+#btnSparReset.btn-primary { color: #1b1408; }
+:root[data-theme="light"] :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]), :root[data-theme="light"] .g-btn:not(.know) { background-color: var(--card); }
+:root[data-theme="light"] .theme-seg button.on { background: var(--band); }
+
 </style>
 </head>
 <body>
@@ -1415,7 +1433,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@91</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@92</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1472,7 +1490,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@91)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@92)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1513,7 +1531,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@91" };
+  var VM = { APP_VERSION: "@92" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;

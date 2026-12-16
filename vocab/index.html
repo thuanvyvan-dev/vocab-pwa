@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>
 (function () {
-  window.VM_shellTheme = function (light) { document.documentElement.style.setProperty('--shell-bg', light ? '#f6f4ee' : '#080b12'); };
+  window.VM_shellTheme = function (light) { document.documentElement.style.setProperty('--shell-bg', light ? '#f5f8fd' : '#080b12'); };
   var v = 'auto'; try { v = localStorage.getItem('VM_THEME') || 'auto'; } catch (e) {}
   var light = v === 'light' || (v === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
   window.VM_shellTheme(light);
