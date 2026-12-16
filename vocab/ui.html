@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@85">
+<meta name="vocab-ver" content="@86">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1333,7 +1333,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@85</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@86</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1390,7 +1390,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@85)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@86)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1431,7 +1431,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@85" };
+  var VM = { APP_VERSION: "@86" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -15429,12 +15429,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return out;
   }
 
-  function encodeWav16k(samples) {
+  function encodeWav(samples, rate) {
+    var sr = Number(rate) || 16000;
     var b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
     function wr(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
     wr(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); wr(8, 'WAVE'); wr(12, 'fmt ');
     v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
     wr(36, 'data'); v.setUint32(40, samples.length * 2, true);
     for (var i = 0, off = 44; i < samples.length; i++, off += 2) {
       var s = Math.max(-1, Math.min(1, samples[i]));
@@ -15442,6 +15443,33 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
     return new Blob([b], { type: 'audio/wav' });
   }
+  function encodeWav16k(samples) { return encodeWav(samples, 16000); }
+
+  // Số đo để chẩn đoán âm thanh: đỉnh/RMS của bản gốc từ mic, độ khuếch đại đã áp trước khi gửi chấm.
+  function sigStats(buf) {
+    var peak = 0, sum = 0;
+    for (var i = 0; i < buf.length; i++) { var a = buf[i] < 0 ? -buf[i] : buf[i]; if (a > peak) peak = a; sum += buf[i] * buf[i]; }
+    return { peak: peak, rms: buf.length ? Math.sqrt(sum / buf.length) : 0 };
+  }
+
+  // Tải bản ghi vừa thu về máy: bản GỐC từ mic (chưa xử lý) và bản ĐÃ XỬ LÝ (đúng thứ được gửi đi chấm), để so khi nghi âm thanh lỗi.
+  VM.downloadRecording = function () {
+    var st = VM.state;
+    var stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+    var files = [];
+    if (st.audioRawUrl) files.push(['vm-ghi-am-goc-' + stamp + '.wav', st.audioRawUrl]);
+    if (st.audioBlobUrl) files.push(['vm-ghi-am-da-xu-ly-' + stamp + '.wav', st.audioBlobUrl]);
+    if (!files.length) { VM.toast('Chưa có bản ghi để tải'); return; }
+    files.forEach(function (f, i) {
+      setTimeout(function () {
+        var a = document.createElement('a');
+        a.href = f[1]; a.download = f[0];
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 400);
+    });
+    var x = st.audioStats;
+    VM.toast(x ? 'Đã tải 2 file. Gốc: đỉnh ' + x.rawPeak.toFixed(3) + ', RMS ' + x.rawRms.toFixed(4) + ', thu ' + x.rawSec.toFixed(1) + 's. Khuếch đại ×' + x.gain.toFixed(1) : 'Đã tải bản ghi');
+  };
 
   function blobToB64(blob) {
     return new Promise(function (res) {
@@ -15876,9 +15904,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var merged = new Float32Array(len), off = 0;
     s.chunks.forEach(function (c) { merged.set(c, off); off += c.length; });
     var trimmed = VM.trimSilence(downsample(merged, inRate, 16000), 16000, { threshold: 0.008, padSec: 0.25 });
-    var wav = encodeWav16k(normalizeAudioPeak(trimmed));
+    var normed = normalizeAudioPeak(trimmed);
+    var wav = encodeWav16k(normed);
     if (st.audioBlobUrl) { try { URL.revokeObjectURL(st.audioBlobUrl); } catch (_) {} }
     st.audioBlobUrl = URL.createObjectURL(wav);
+    // Bản gốc (đúng tốc độ lấy mẫu của mic, chưa cắt lặng/khuếch đại) chỉ để tải về chẩn đoán.
+    if (st.audioRawUrl) { try { URL.revokeObjectURL(st.audioRawUrl); } catch (_) {} }
+    st.audioRawUrl = URL.createObjectURL(encodeWav(merged, inRate));
+    var sRaw = sigStats(merged), sTrim = sigStats(trimmed), sNorm = sigStats(normed);
+    st.audioStats = { rawPeak: sRaw.peak, rawRms: sRaw.rms, rawSec: merged.length / inRate, gain: sTrim.peak > 0 ? sNorm.peak / sTrim.peak : 1 };
 
     if (!s.useAzure) {
       st.paLoading = true;
@@ -20582,6 +20616,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         ? '<div class="retry-speak-row">' +
             (st.energy !== 'low' ? '<button type="button" class="btn-retry-speak" id="btnShadow">' + (isFluencyRetry ? 'Nói lại' : 'Đọc lại') + '</button>' : '') +
             (st.audioBlobUrl ? '<button type="button" class="btn-play-me" id="btnPlayMe">▶ Giọng bạn</button>' : '') +
+            (st.audioBlobUrl ? '<button type="button" class="btn-play-me" id="btnDlRec" title="Tải bản gốc và bản đã xử lý về máy">⬇ Tải ghi âm</button>' : '') +
           '</div>'
         : '';
 
@@ -20622,6 +20657,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (bru) bru.onclick = function () { VM.setRubyOn(!VM.rubyOn()); VM.render(); };
       var pm = document.getElementById('btnPlayMe');
       if (pm && st.audioBlobUrl) pm.onclick = function () { new Audio(st.audioBlobUrl).play(); };
+      var dlr = document.getElementById('btnDlRec');
+      if (dlr && VM.downloadRecording) dlr.onclick = VM.downloadRecording;
       var bs = document.getElementById('btnShadow');
       if (bs) bs.onclick = function () { VM.toggleRecord(card, true, isFluencyRetry); };
       main.querySelectorAll('[data-pa-word]').forEach(function (el) {
