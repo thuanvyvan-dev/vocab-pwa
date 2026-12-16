@@ -1,40 +1,14 @@
-// Public PWA Shell for VOCAB-MINER (keeps /exec URL strictly in localStorage, never in public repo).
+// SQLite RPC on PC or the local OnePlus bridge.
 (function () {
-  var LS = 'VOCAB_PWA_CFG';
-  function execOf_(v) {
-    var m = String(v || '').match(/macros\/s\/([\w-]{20,})/);
-    return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
-  }
-
-  var cfg = {};
-  try { cfg = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (_) { cfg = {}; }
-
-  var h = location.hash.replace(/^#/, '');
-  if (h) {
-    h.split('&').forEach(function (kv) {
-      var i = kv.indexOf('=');
-      if (i < 0) return;
-      var k = kv.slice(0, i);
-      var v = kv.slice(i + 1);
-      for (var n = 0; n < 3 && /%[0-9a-f]{2}/i.test(v); n++) {
-        try { v = decodeURIComponent(v); } catch (_) { break; }
-      }
-      if (k === 'u') {
-        var ex = execOf_(v);
-        if (ex) cfg.exec = ex;
-      }
-    });
-    try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-
+  var endpoint = 'http://127.0.0.1:17890/learning/rpc';
+  if (location.hostname === '127.0.0.1' && location.port === '8795') endpoint = location.origin+'/exec';
+  if (/^#u=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
   var $ = function (id) { return document.getElementById(id); };
   var UI_CACHE = 'vocab-ui-v1';
   var UI_KEY = location.pathname.replace(/[^/]*$/, '') + '__ui_vocab';
 
   function rpc(fn, args) {
-    if (!cfg.exec) return Promise.reject(new Error('Chưa kết nối Sheet.'));
-    return fetch(cfg.exec, {
+    return fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ type: 'rpc', fn: fn, args: args || [] })
@@ -43,7 +17,7 @@
       .then(function (t) {
         var j;
         try { j = JSON.parse(t); } catch (_) { throw new Error('Máy chủ trả lỗi: ' + String(t).slice(0, 120)); }
-        if (!j.ok) throw new Error(j.e || 'Lỗi máy chủ');
+        if (!j.ok) throw new Error(j.error || j.e || 'Lỗi máy chủ');
         return j.r;
       }, function (e) {
         throw new Error('Mất mạng (' + (e && e.message || e) + ')');
@@ -58,20 +32,7 @@
     s.style.display = 'block';
     $('boot').style.display = 'none';
     $('sMsg').textContent = msg || '';
-    $('sUrl').value = cfg.exec || '';
-    $('sGo').onclick = function () {
-      var u = execOf_($('sUrl').value);
-      if (!u) { $('sMsg').textContent = 'Dán link Web App (.../exec) vào ô trên'; return; }
-      cfg.exec = u;
-      $('sMsg').textContent = '⏳ Đang kết nối…';
-      rpc('apiPing', []).then(function () {
-        try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {}
-        s.style.display = 'none';
-        start();
-      }, function (e) {
-        $('sMsg').textContent = '❌ ' + e.message;
-      });
-    };
+    $('sGo').onclick = function () { location.reload(); };
   }
 
   var SHIM = '(function(){var R=parent.VOCAB_RPC;function mk(s,f,u){return new Proxy({},{get:function(_,p){' +
@@ -91,7 +52,7 @@
   }
 
   function mount(html) {
-    var pre = '<script>window.VOCAB_PWA=' + JSON.stringify({ exec: cfg.exec }) + ';' + SHIM + '<\/script>';
+    var pre = '<script>window.VOCAB_PWA=' + JSON.stringify({ exec: endpoint }) + ';' + SHIM + '<\/script>';
     var i = html.search(/<head[^>]*>/i);
     html = i >= 0 ? html.replace(/<head[^>]*>/i, function (m) { return m + pre; }) : pre + html;
     var f = $('app');
@@ -111,9 +72,6 @@
     return m ? m[1] : '';
   }
 
-  // UI is served statically next to this shell (vocab/ui.html, published from apps-script/Index.html):
-  // faster than Apps Script and deployable without clasp. Data still goes through the /exec RPC.
-  // Falls back to /exec?p=ui if the static copy is missing.
   function getText_(url) {
     return fetch(url, { cache: 'no-store' })
       .then(function (r) {
@@ -126,9 +84,7 @@
       });
   }
   function fetchUi() {
-    return getText_('ui.html?_t=' + Date.now()).catch(function () {
-      return getText_(cfg.exec + '?p=ui&_t=' + Date.now());
-    });
+    return getText_('ui.html?_t=' + Date.now());
   }
 
   // Static JSON data next to the shell (e.g. hsk4.v1.json), cached by the service worker.
@@ -214,6 +170,5 @@
     }
   });
 
-  if (!cfg.exec && location.hostname !== '127.0.0.1') setup();
-  else start();
+  start();
 })();

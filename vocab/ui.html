@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@93">
+<meta name="vocab-ver" content="@94">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1527,7 +1527,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@93</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@94</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1583,8 +1583,8 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
-      <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@93)</button>
+      <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@94)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1625,7 +1625,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@93" };
+  var VM = { APP_VERSION: "@94" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5314,7 +5314,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     polyPickedLines: []
   };
 
+  // An older cached shell may still supply its retired Apps Script URL.
+  if (typeof window !== 'undefined' && window.VOCAB_PWA && /^https:\/\/script\.google\.com/.test(window.VOCAB_PWA.exec)) {
+    window.VOCAB_PWA.exec = 'http' + ':' + '//127.0.0.1:17890/learning/rpc';
+  }
   VM.rpc = function (fn, args) {
+    if (typeof window !== 'undefined' && window.VOCAB_PWA && VM.worker && /\/learning\/rpc$/.test(window.VOCAB_PWA.exec))
+      return VM.worker.postJson('/learning/rpc',{fn:fn,args:args||[]},{timeoutMs:35000}).then(function(r){return r.r;});
     return new Promise(function (resolve, reject) {
       google.script.run
         .withSuccessHandler(resolve)
@@ -8027,7 +8033,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       $('coreNext').onclick=next;
     }
   }
-  // Kết quả học được đẩy lên Google Sheet ngầm sau mỗi thao tác. Chạy trơn tru thì im, chỉ lên tiếng khi kẹt quá 1 phút, mất mạng hoặc lỗi.
+  // Kết quả học được đẩy lên PC ngầm sau mỗi thao tác. Chạy trơn tru thì im, chỉ lên tiếng khi kẹt quá 1 phút, mất mạng hoặc lỗi.
   let stuckTimer=null,lastSync=null;
   function renderSyncBadge(st,stuck){
     if(typeof document==='undefined'||!document.body)return;
@@ -8050,7 +8056,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       document.body.appendChild(b);
     }
     b.style.display='block';
-    b.textContent=state==='offline'?'Mất mạng. '+n+' kết quả học đang giữ ở máy này, có mạng app tự gửi.':n+' kết quả học chưa lên được Google Sheet. Chạm để gửi lại.';
+    b.textContent=state==='offline'?'Mất mạng. '+n+' kết quả học đang giữ ở máy này, có mạng app tự gửi.':n+' kết quả học chưa đồng bộ với PC. Chạm để gửi lại.';
   }
   if(db&&typeof db.onStatus==='function')db.onStatus(renderSyncBadge);
 
@@ -14843,9 +14849,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     let pass, cause = 'recall', feedback = '';
     if (unit.kind === 'sql') {
       const g = sql.grade({ solution: unit.answer }, input);
-      pass = g.ok;
-      cause = g.error ? 'syntax' : 'model';
-      feedback = g.error || g.msg;
+      if (g.ok) return {pass:true,cause:'',score:100,feedback:'Truy vấn chạy đúng và trả đủ kết quả.'};
+      const cause = g.error ? 'syntax' : 'model';
+      const table = unit.answer.match(/\bFROM\s+(\w+)/i)?.[1];
+      const trimmed = input.replace(/\.\s*$/,'');
+      if (table && /^select\b/i.test(trimmed) && !/\bfrom\b/i.test(trimmed) && /\bwhere\b/i.test(trimmed)) {
+        const repaired = trimmed.replace(/\bwhere\b/i,'FROM '+table+' WHERE');
+        if (sql.grade({solution:unit.answer},repaired).ok)
+          return {pass:false,cause,score:80,feedback:'Đúng cột và điều kiện lọc. Thêm FROM '+table+' trước WHERE để chỉ bảng nguồn.'+
+            (trimmed!==input?' Bỏ dấu chấm cuối câu, có thể kết thúc bằng dấu chấm phẩy.':'')};
+      }
+      if (trimmed!==input && sql.grade({solution:unit.answer},trimmed).ok)
+        return {pass:false,cause,score:90,feedback:'Đúng cách truy vấn. Bỏ dấu chấm cuối câu rồi chạy lại.'};
+      return {pass:false,cause,feedback:g.error || g.msg || 'Kiểm tra các cột và điều kiện.',coach:input.length>=5};
     } else if (unit.kind === 'formula' || unit.kind === 'scenario') {
       // Numeric expression, parsed by the existing restricted SQL evaluator. Never run source code.
       const expr = input.replace(/^=/, '').replace(/,/g, '.');
@@ -15368,7 +15384,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     if (!pool.length) {
       VM.toast(dom !== 'languages' && st.lang !== 'all'
         ? ('Chưa có thẻ ' + st.lang.toUpperCase() + ' trong mục này — thử chọn Tất cả hoặc VI!')
-        : 'Chưa có thẻ phù hợp — thử đổi bộ lọc hoặc đồng bộ Sheet!');
+        : 'Chưa có thẻ phù hợp — thử đổi bộ lọc hoặc đồng bộ với PC!');
       return;
     }
 
@@ -15714,6 +15730,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     if (!card) return;
     var now = Date.now();
     var dk = VM.todayKey();
+    var baseAt = Number(card.last_review) || 0;
     var reviewId = mode !== 'master' ? ('rev_' + now + '_' + Math.random().toString(36).slice(2, 7)) : '';
     if (!Array.isArray(st.gradeHistory)) st.gradeHistory = [];
     st.gradeHistory.push({
@@ -15858,7 +15875,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     if (mode !== 'master') {
       VM.pushSyncQueue({
-        review_id: reviewId,
+        review_id: reviewId, mode: mode, baseAt: baseAt,
         card_id: card.id,
         rating: rating,
         reviewed_at: now,
@@ -16095,7 +16112,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var opts = VM.fsrsSettingsOpts ? VM.fsrsSettingsOpts() : undefined;
     var next = VM.FSRS.schedule(VM.migrateCardToFsrs(card, now), rating, now, opts);
     return {
-      review_id: reviewId, card_id: card.id, rating: rating, reviewed_at: now,
+      review_id: reviewId, baseAt: Number(card.last_review)||0, card_id: card.id, rating: rating, reviewed_at: now,
       state: next.state, stability: Number(next.stability.toFixed(4)), difficulty: Number(next.difficulty.toFixed(4)),
       reps: rating === 1 ? 0 : (Number(card.reps) || 0) + 1, lapses: next.lapses, step: next.step,
       interval: Math.max(0, (next.due - now) / 86400000), ease: card.ease || 2.5, status: card.status || 'LEARNING',
@@ -18586,6 +18603,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   // cache:false khi mục đích là câu mới mỗi lần ("Đổi câu khác"), nên không được trả lại kết quả cũ.
   const TASKS = {
     mastery_tree: { group: 'deep_coach', maxTokens: 6400, timeoutMs: 60000, slowMs: 60000, temperature: 0.35, cache: false, excludeGemini: true },
+    sql_coach: { group: 'fast_single', maxTokens: 200, temperature: 0, timeoutMs: 10000, cache: true, excludeGemini: true },
     mastery_judge: { group: 'deep_coach', maxTokens: 650, temperature: 0.1, cache: true, excludeGemini: true },
     hsk_single: { group: 'fast_single', maxTokens: 180, temperature: 0.2, thinkingBudget: 0, cache: true },
     hsk_batch: { group: 'heavy_batch', maxTokens: 1200, temperature: 0.2, thinkingBudget: 0, cache: true },
@@ -19323,7 +19341,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     try { localStorage.setItem(LS_SAVE_QUEUE, JSON.stringify(q)); } catch (_) {}
   }
 
-  // Lưu thẻ xuống máy; và giữ lại thẻ nạp hàng loạt khi Sheet không nhận được, để lần tải sau không mất.
+  // Lưu thẻ xuống máy; và giữ lại thẻ nạp hàng loạt khi PC không nhận được, để lần tải sau không mất.
   VM.saveLocalCards = function () { VM.saveLocal(); };
   VM.queueServerSave = function (fn, args) {
     var q = VM.getSaveQueue();
@@ -19380,6 +19398,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var sent = 0;
     return q.reduce(function (p, item) {
       return p.then(function () {
+        if (!item.payload.id) item.payload.id = item.localId;
         return (item.fn === 'apiIngestCards' ? VM.rpc(item.fn, [[item.payload]]) : VM.rpc('apiAddManualCard', [item.payload])).then(function () { sent++; sentIds[item.localId] = true; }, function () {});
       });
     }, Promise.resolve()).then(function () {
@@ -19409,7 +19428,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM.toast('Đã lưu "' + payload.word + '" — có ngay trong lượt ôn');
     return VM.flushSaveQueue().then(function (r) {
       if (r.left) {
-        VM.toast('Đã lưu "' + payload.word + '" trên máy — sẽ đẩy lên Sheet khi có mạng');
+        VM.toast('Đã lưu "' + payload.word + '" trên máy — sẽ đẩy lên PC khi có mạng');
         return { status: 'queued' };
       }
       if (typeof VM.bootstrap === 'function') VM.bootstrap(false, true);
@@ -19484,7 +19503,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         var q = VM.getSaveQueue();
         items.forEach(function (it, i) { q.push({ localId: 'local_hsk_' + now + '_' + i, payload: it, at: now }); });
         setSaveQueue(q);
-        VM.toast('Đã lưu ' + items.length + ' từ HSK4 trên máy — sẽ đẩy lên Sheet khi có mạng');
+        VM.toast('Đã lưu ' + items.length + ' từ HSK4 trên máy — sẽ đẩy lên PC khi có mạng');
         return { added: 0, queued: items.length };
       });
     });
@@ -20692,7 +20711,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (res && res.ok === true && Array.isArray(res.items)) return res;
         throw new Error('bridge_unavailable');
       }).catch(function () {
-        return Promise.resolve(VM.rpc('apiGradeRubric', [reqPayload])).then(function (r) { return r && r.ok ? Object.assign({ ai: 'Google Sheet · ' + ((st.settings || {}).llm_model || 'LLM tùy chọn') }, r) : r; });
+        return Promise.resolve(VM.rpc('apiGradeRubric', [reqPayload])).then(function (r) { return r && r.ok ? Object.assign({ ai: 'PC · ' + ((st.settings || {}).llm_model || 'LLM tùy chọn') }, r) : r; });
       });
     } else {
       try {
@@ -20855,7 +20874,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       VM.saveLocal();
       VM.saveSession();
       message = saved && saved.ok ? 'Đã cập nhật lời giải' + (result.ai ? ' bằng ' + result.ai : '') + (st.revealed ? '.' : '. Lật thẻ để xem.') :
-        'Chỉ cập nhật trên máy này. Chưa tìm thấy thẻ trên Sheet.';
+        'Chỉ cập nhật trên máy này. Chưa tìm thấy thẻ trên PC.';
     } catch (err) {
       if (err.name === 'AbortError') message = 'AI trả lời quá lâu. Thử lại sau.';
       if (err.message === 'old_bridge') message = 'Cần cập nhật và khởi động lại worker để viết lại lời giải.';
@@ -21262,7 +21281,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   function cu() { var st = VM.state; if (!st.caseUi) st.caseUi = { open: '', sql: '', hints: 0, tries: 0, out: null, peek: false }; return st.caseUi; }
   function load() { try { var s = JSON.parse(localStorage.getItem(LS) || 'null'); return s && s.solved ? s : { solved: {} }; } catch (_) { return { solved: {} }; } }
-  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (_) {} }
+  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); if (VM.syncAchievements) VM.syncAchievements(); } catch (_) {} }
   function fmt(v) {
     if (v === null || v === undefined) return '<span class="cv-null">NULL</span>';
     if (typeof v === 'number') return VM.esc(Math.abs(v) >= 10000 ? v.toLocaleString('vi-VN') : String(v));
@@ -21422,7 +21441,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   function ui() { var st = VM.state; if (!st.skillUi) st.skillUi = { open: '', hints: 0, answer: '', mode: 'situation', result: null, busy: false, errOpen: false, errText: '' }; return st.skillUi; }
   function load() { try { return VM.skills.normalizeState(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (_) { return VM.skills.defaultState(); } }
-  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (_) {} }
+  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); if (VM.syncAchievements) VM.syncAchievements(); } catch (_) {} }
   function today() { return VM.todayStr ? VM.todayStr() : new Date().toISOString().slice(0, 10); }
   function myCards() { return (VM.state.cards || []).filter(function (c) { return c && typeof c.id === 'string' && c.id.indexOf('sk_') === 0; }); }
 
@@ -21624,14 +21643,16 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const audio = u.kind === 'language', voice = session.voice;
     const speak = voice === 'role' || voice === 'shadow';
     const code = u.kind === 'sql' || u.kind === 'code';
-    const label = speak?'Máy nghe được':code?'Lời giải':u.kind==='language'?'Câu nghe được':
+    const label = speak?'Máy nghe được':u.kind==='sql'?'SQL hoặc cách làm bằng lời':code?'Lời giải':u.kind==='language'?'Câu nghe được':
       ['formula','scenario'].includes(u.kind)?'Nhập số hoặc biểu thức':'Câu trả lời';
     const steps = u.lesson ? u.lesson.split(/\s*→\s*|(?<=[.!?])\s+/u).filter(Boolean) : [];
     const lesson = steps.length>1 ? '<ol class="um-lesson">'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>' :
       (u.lesson?'<p class="um-lesson">'+esc(u.lesson)+'</p>':'');
     return lesson+
       '<h2>'+esc(u.prompt)+'</h2>'+
-      (u.kind==='sql'?sqlHelp():'')+
+      (u.kind==='sql'?sqlHelp()+
+        '<details><summary>Gợi ý cách bắt đầu</summary><p>Muốn xem cột nào? Lấy từ bảng nào? Giữ những dòng nào?</p>'+
+        '<pre>SELECT …\nFROM …\nWHERE …</pre><p>Có thể viết cách làm bằng lời để nhận góp ý. Chạy thử chỉ kiểm tra SQL trên máy.</p></details>':'')+
       (session.exchange?'<blockquote>'+esc(session.exchange.first)+'</blockquote><h3>'+esc(session.exchange.question)+'</h3>':'')+
       (audio?'<div class="um-actions"><button type="button" id="um-audio">▷ Nghe</button><button type="button" id="um-slow">Chậm 0,75×</button></div>':'')+
       (voice==='shadow'?'<p lang="'+esc(u.lang)+'">'+esc(u.answer)+'</p><b>Nhại lại câu vừa nghe.</b>':'')+
@@ -21715,7 +21736,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const card = n ? null : getCard();
     function advance(retry) {
       if (!retry) s.index++;
-      Object.assign(s,{id:crypto.randomUUID(),draft:'',exchange:null,voice:'',start:Date.now(),result:null,dictation:'',shadow:''});
+      Object.assign(s,{id:crypto.randomUUID(),draft:retry && u.kind==='sql'?s.draft:'',exchange:null,voice:'',start:Date.now(),result:null,dictation:'',shadow:''});
       store(s);
       play();
     }
@@ -21730,10 +21751,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const variant = E.flow(state,item.stage,item.offset);
     const showResult = result => {
       VM.stopMasteryPlayer();
-      const tryAgain = item.mode==='learn' && state.stage===item.stage && !state.passed;
+      const tryAgain = (u.kind==='sql' && !result.pass) || item.mode==='learn' && state.stage===item.stage && !state.passed;
       step.innerHTML = '<span class="um-kicker">'+(result.pass?'Đạt':'Cần luyện lại')+'</span><h2>'+
         (result.proof?'Đã lưu bằng chứng thành thạo':result.pass?'Hoàn thành chặng':esc(labels[result.cause]))+'</h2>'+
+        (u.kind==='sql' && result.score!=null?'<strong>'+result.score+'/100 · '+(result.pass?'SQL đúng':'Điểm ý tưởng')+'</strong>':'')+
         '<p>'+esc(result.feedback)+'</p>'+VM.aiBadge(result.ai)+
+        (u.kind==='sql'?'<details open><summary>SQL mẫu</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.answer.replace(/ (FROM|WHERE|GROUP BY|HAVING|ORDER BY|LEFT JOIN|JOIN) /gi,'\n$1 '))+'</pre></details>':'')+
         (card?'<p>'+esc(card.word)+' · '+esc(card.meaning_vi)+'</p>':'')+
         (result.pass?'<p>Nắm vững · '+pct(result.before)+' → '+pct(result.after)+'</p>':
           '<p>Đã ghi lỗi. Lần ôn tới sẽ tập trung vào phần này.</p>')+
@@ -21777,7 +21800,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const remaining = () => variant.sec - Math.floor((Date.now()-s.start)/1000);
     const clock = () => {
       if (!step.isConnected) { VM.stopMasteryPlayer(); return; }
-      if (!submit.disabled) $('um-clock').textContent = remaining()>0 ? remaining()+'s' : 'Hết giờ';
+      if (!submit.disabled) $('um-clock').textContent = remaining()>0 ? remaining()+'s' : u.kind==='sql'?'Tự luyện':'Hết giờ';
       if (micTick) micTick();
     };
     clock();
@@ -21791,7 +21814,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       answer.readOnly = true;
       const sent = Date.now();
       try {
-        let grade = remaining()<=0 ? {pass:false,cause:'recall',feedback:'Hết thời gian. Thử lại với nhịp chậm hơn.'} : C.localGrade(u,value);
+        let grade = remaining()<=0 && u.kind!=='sql' ? {pass:false,cause:'recall',feedback:'Hết thời gian. Thử lại với nhịp chậm hơn.'} : C.localGrade(u,value);
+        if (grade && 'coach' in grade && grade.coach && value.length<=2000) {
+          msg.textContent='Đang đọc cách làm…';
+          try {
+            const tip=await VM.worker.postJson('/mastery/evaluate',{kind:'sql',prompt:u.prompt,answer:value,rubric:u.answer});
+            grade={...grade,score:tip.score,feedback:tip.feedback,ai:tip.ai};
+          } catch (_) { grade.feedback='Chưa có nhận xét AI. '+grade.feedback; }
+        }
         if (!grade) {
           msg.textContent='Đang chấm lập luận…';
           grade = await VM.worker.postJson('/mastery/evaluate',{kind:u.kind, prompt:u.prompt, answer:value,
@@ -21814,6 +21844,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         const event = { id:s.id, at:Date.now(), node:item.node, stage:item.stage, mode:item.mode, target:item.target,
           offset:item.offset, sec:variant.sec, prompt:u.prompt, pass:grade.pass,cause:grade.cause,feedback:grade.feedback,
           answer:[s.dictation,s.shadow,s.exchange?.first,s.exchange?.question,value].filter(Boolean).join('\n'),ai:grade.ai || '' };
+        if (u.kind==='sql' && grade.score!=null) Object.assign(event,{sqlScore:grade.score});
         let review = null;
         if (card) {
           const latest = getCard();
@@ -22273,7 +22304,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var skillsHtml = dom === 'ops_mgmt' && VM.skillsPanelHtml ? VM.skillsPanelHtml() : '';
     var focusCase = dom === 'ops_mgmt' && VM.sqlCaseOpen && VM.sqlCaseOpen();
     main.innerHTML = '<div class="entry-wrap">' +
-      (st.serverOld ? '<div class="server-old">Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
+      (st.serverOld ? '<div class="server-old">Hãy cập nhật Alaya trên PC rồi đồng bộ lại.</div>' : '') +
       domainTabsHtml + skillsHtml +
       '<div class="entry-rest"' + (focusCase ? ' hidden' : '') + '>' +
       '<div class="home-head">' +
@@ -23077,7 +23108,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '<button type="button" class="foot-btn flag-btn" id="btnFlag" style="width:100%;padding:8px 10px;font-size:12.5px;">' +
               (siblings.length ? ('Viết lại câu ví dụ khác (' + (1 + siblings.length) + ' thẻ chung câu)') : 'Viết lại câu ví dụ khác') +
             '</button>' +
-            '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Gắn cờ lên Sheet để Worker AI thay câu mới và chuyển sang thẻ tiếp</div>' +
+            '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Gắn cờ lên PC để Worker AI thay câu mới và chuyển sang thẻ tiếp</div>' +
           '</div>' +
           '<div class="qf-chips">' + VM.QUICK_FIX_ISSUES.map(function (it) {
             var on = qfIssues.indexOf(it.id) >= 0;
@@ -23682,6 +23713,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var ease = Number(d.ease) || 2.5;
       var interval = Number(d.interval) || 0;
       var lastWrong = Number(d.last_wrong) || 0;
+      var before = {reps:reps,lapses:lapses,ease:ease,interval:interval,due:Number(d.due)||0};
 
       if (isFast) {
         reps += 1;
@@ -23716,7 +23748,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var tk = VM.todayKey();
       st.dailyCounts[tk] = (st.dailyCounts[tk] || 0) + 1;
       VM.pushDrillSyncQueue({
-        review_id: 'dr_' + now + '_' + d.id,
+        review_id: 'dr_' + now + '_' + d.id + '_' + Math.random().toString(36).slice(2), fast: isFast, before: before,
         id: d.id,
         correct: isCorrect,
         reps: d.reps,
@@ -23816,7 +23848,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '</div>' +
           '</button>';
         }).join('') + '</div>'
-      : '<div style="font-size:12.5px;color:var(--muted);line-height:1.5;">Chưa có câu Drill nào trong Sheet. Hãy bấm <b>Chia động từ 216 mẫu</b> để luyện ngay hoặc dán JSON từ NotebookLM tại <code>127.0.0.1:17890/import</code>.</div>';
+      : '<div style="font-size:12.5px;color:var(--muted);line-height:1.5;">Chưa có câu Drill nào trong PC. Hãy bấm <b>Chia động từ 216 mẫu</b> để luyện ngay hoặc dán JSON từ NotebookLM tại <code>127.0.0.1:17890/import</code>.</div>';
 
     var statsFor = function (code) {
       var all = st.cards.filter(function (c) { return c.lang === code && c.status !== 'FLAGGED'; });
@@ -23833,7 +23865,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var refillLangLabel = st.drillLang === 'all' ? 'HSK/FR' : st.drillLang.toUpperCase();
     var refillLabel = st.pendingRefills > 0
       ? ('Worker đang đẻ đề mới (' + st.pendingRefills + ' hàng đợi)...')
-      : ('Tự đẻ 15 câu ' + refillLangLabel + ' mới vào Sheet (không cần mở tab)');
+      : ('Tự đẻ 15 câu ' + refillLangLabel + ' mới vào PC (không cần mở tab)');
 
     host.innerHTML =
       dlangHtml +
@@ -24351,16 +24383,16 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var auditAllHtml = (flagged.length || aa.total)
       ? '<div class="box" style="border:1px solid rgba(56,189,248,.35);">' +
           '<h3 style="margin-bottom:6px;">Nâng cấp TẤT CẢ tự động (không cần duyệt Diff)</h3>' +
-          '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + (aa.aiEngine ? 'AI: <b>' + VM.esc(aa.aiEngine) + '</b>. ' : '') + 'Ghi thẳng từng lô 15 thẻ lên Sheet (giữ nguyên SRS), thoát app vẫn chạy ngầm không mất.</div>' +
+          '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + (aa.aiEngine ? 'AI: <b>' + VM.esc(aa.aiEngine) + '</b>. ' : '') + 'Ghi thẳng từng lô 15 thẻ lên PC (giữ nguyên SRS), thoát app vẫn chạy ngầm không mất.</div>' +
           (aa.running
             ? '<div style="margin-bottom:8px;">' +
                 '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Đang xử lý lô ' + (aa.batchIndex || 1) + '/' + (aa.batchTotal || 1) + '</span><b>' + (aa.done || 0) + '/' + (aa.total || 0) + ' (' + aaPct + '%)</b></div>' +
                 '<div style="height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + aaPct + '%;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width .3s;"></div></div>' +
-                '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Đã lưu Sheet: <b style="color:var(--green);">' + (aa.updated || 0) + '</b> · Lỗi/bỏ qua: <b>' + (aa.failed || 0) + '</b></div>' +
+                '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Đã lưu PC: <b style="color:var(--green);">' + (aa.updated || 0) + '</b> · Lỗi/bỏ qua: <b>' + (aa.failed || 0) + '</b></div>' +
               '</div>' +
               '<button class="btn-sec" id="btnStopAuditAll" style="width:100%;padding:9px;font-size:12px;">Tạm dừng sau lô hiện tại</button>'
             : (aa.total && aa.done
-                ? '<div style="font-size:12px;background:rgba(34,197,94,.12);padding:8px 10px;border-radius:8px;margin-bottom:8px;">Lần chạy gần nhất: đã xử lý <b>' + aa.done + '/' + aa.total + '</b> · Lưu Sheet: <b style="color:var(--green);">' + (aa.updated || 0) + '</b> · Lỗi: <b>' + (aa.failed || 0) + '</b>' + (aa.lastError ? (' (' + VM.esc(aa.lastError) + ')') : '') + '</div>'
+                ? '<div style="font-size:12px;background:rgba(34,197,94,.12);padding:8px 10px;border-radius:8px;margin-bottom:8px;">Lần chạy gần nhất: đã xử lý <b>' + aa.done + '/' + aa.total + '</b> · Lưu PC: <b style="color:var(--green);">' + (aa.updated || 0) + '</b> · Lỗi: <b>' + (aa.failed || 0) + '</b>' + (aa.lastError ? (' (' + VM.esc(aa.lastError) + ')') : '') + '</div>'
                 : '') +
               (flagged.length
                 ? '<button class="btn-primary" id="btnRunAuditAll" style="width:100%;padding:12px;font-size:13px;">Tự động nâng cấp TẤT CẢ (' + flagged.length + ' thẻ)</button>'
@@ -26041,7 +26073,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   // background=true: silent refresh after a save/import — never changes the current screen.
   function bootstrap(showToast, background) {
     var st = VM.state;
-    VM.flushSyncQueue().then(function () { return VM.flushSaveQueue(); }).then(function () { return VM.rpc('apiBootstrap', []); }).then(function (data) {
+    if (bootstrap.pending) return;
+    bootstrap.pending = true;
+    Promise.resolve().then(function () { return VM.flushSaveQueue(); }).then(function () { return VM.flushSyncQueue(); }).then(function () { return VM.rpc('apiBootstrap', []); }).then(function (data) {
       if (!data) return;
       st.cards = VM.mergePendingLocalCards(VM.unstickSavedCards(data.cards || []));
       if (VM.rehydrateStarterCards) VM.rehydrateStarterCards(st.cards);
@@ -26067,10 +26101,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       VM.saveLocal();
       VM.fillSettingsDrawer();
       VM.render();
-      if (showToast) VM.toast('Đã đồng bộ Sheet');
+      if (showToast) VM.toast('Đã đồng bộ với PC');
       VM.runHskRetag().then(function (n) { if (n && st.view === 'entry') VM.render(); });
       if (VM.pollRepairQueueOnce) VM.pollRepairQueueOnce().then(function (n) { if (n) VM.render(); });
-    }).catch(function (e) { if (showToast) VM.toast('Offline: ' + (e && e.message || e)); });
+    }).catch(function (e) { if (showToast) VM.toast('Offline: ' + (e && e.message || e)); }).finally(function () { bootstrap.pending = false; });
   }
   VM.bootstrap = bootstrap;
   // Server functions this UI needs (Code.gs SERVER_VERSION_). Bump both together.
@@ -26334,10 +26368,16 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (unlockIn && unlockIn.value !== '') ns.sparring_unlock_cards = String(Math.max(0, parseInt(unlockIn.value, 10) || 50));
     var proSel = document.getElementById('setProHud');
     if (proSel && VM.progressive) VM.progressive.setProHud(proSel.value !== '0');
+    var original = {};
+    Object.keys(ns).forEach(function (k) {
+      original[k] = VM.state.settings[k];
+      if (String(ns[k]) === String(original[k])) delete ns[k];
+    });
     VM.state.settings = Object.assign(VM.state.settings, ns);
     VM.saveLocal();
     if (VM.aiClient) VM.aiClient.pushKeys();
-    VM.rpc('apiSaveSettings', [ns]).then(function () { VM.toast('Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); });
+    VM.rpc('apiSaveSettings', [ns, original]).then(function () { VM.toast('Đã lưu cài đặt'); document.getElementById('drawerSet').classList.remove('open'); })
+      .catch(function (e) { Object.assign(VM.state.settings,original); VM.saveLocal(); VM.toast('Chưa lưu trên PC. '+e.message); });
   };
   var btnResetOnb = document.getElementById('btnResetOnb');
   if (btnResetOnb) btnResetOnb.onclick = function () {
@@ -26420,7 +26460,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   var bUpd = document.getElementById('btnUpdateApp');
   if (bUpd) bUpd.onclick = triggerAppUpdate;
   document.getElementById('btnSyncNow').onclick = function () { bootstrap(true); };
-  document.getElementById('btnTestNotify').onclick = function () { VM.rpc('apiTestNotify', []).then(function () { VM.toast('Đã gửi thông báo thử!'); }); };
+  document.getElementById('btnTestNotify').onclick = function () { VM.rpc('apiTestNotify', []).then(function () { VM.toast('Đã gửi thông báo thử!'); }).catch(function(e){VM.toast(e.message);}); };
   document.getElementById('btnExportCsv').onclick = function () {
     VM.rpc('apiExportCsv', []).then(function (csv) {
       var a = document.createElement('a');
@@ -26446,6 +26486,32 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM._userNavigatedToEntry = true;
   }
   VM.render();
+  var syncingProgress = false;
+  VM.syncAchievements = function () {
+    if (syncingProgress) return;
+    var keys = {skills:'VM_SKILLS_V1',solved:'VM_SQLCASE_V1'};
+    function read(k) { try { return JSON.parse(localStorage.getItem(keys[k]) || '{}') || {}; } catch (_) { return {}; } }
+    syncingProgress = true;
+    VM.rpc('apiAchievements',[{skills:read('skills').skills,solved:read('solved').solved}]).then(function (remote) {
+      Object.keys(keys).forEach(function (k) {
+        var local = read(k);
+        local[k] = Object.assign({},remote[k],local[k]);
+        localStorage.setItem(keys[k],JSON.stringify(local));
+      });
+    }).catch(function () {}).finally(function () { syncingProgress = false; });
+  };
+  function resumeSync() {
+    if (document.hidden) return;
+    VM.syncAchievements();
+    VM.flushSyncQueue();
+    if (VM.state.view === 'entry' && !document.querySelector('#um-player,textarea:focus,input:focus,.drawer.open')) bootstrap(false,true);
+  }
+  if (window.VOCAB_PWA) {
+    VM.syncAchievements();
+    window.addEventListener('online',resumeSync);
+    document.addEventListener('visibilitychange',resumeSync);
+    setInterval(resumeSync,60000);
+  }
   bootstrap(false);
   if (VM.startRepairPoller) VM.startRepairPoller();
   VM.loadZhDict().then(function (d) { if (d) VM.render(); });
