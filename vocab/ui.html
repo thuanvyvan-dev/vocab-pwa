@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@83">
+<meta name="vocab-ver" content="@84">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1023,6 +1023,7 @@ summary.home-row::-webkit-details-marker { display: none; }
 .cs-result > summary i { font-style: normal; font-size: 13px; color: var(--accent2); }
 .cs-result h4, .cs-sum h4 { margin: 14px 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .cs-native-txt { font-size: 17px; line-height: 1.5; }
+.ai-badge { display: inline-block; padding: 2px 8px; border: 1px solid var(--border); border-radius: 99px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .cs-badge { font-size: 13px; color: var(--muted); }
 .cs-kaizen-spotlight { background: none; border: 0; padding: 0; color: var(--text); font-size: 14px; }
 .coach-fix-item, .coach-fix-item[class*="kind-"] { background: none; border: 0; border-radius: 0; padding: 6px 0; }
@@ -1293,7 +1294,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@83</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@84</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1350,7 +1351,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@83)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@84)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1391,7 +1392,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@83" };
+  var VM = { APP_VERSION: "@84" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7328,6 +7329,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         body:JSON.stringify(body)});
       const result=await resp.json();
       if(!resp.ok||!result.ok)throw Error('ai');
+      this.lastAi=result.ai||'';
       return body.task?V.parseTechnical(body.task,result.rows):result.rows;
     }
     grade(item,user_answer,signal){
@@ -7343,7 +7345,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         const result=await this.ask({task:'project',targets},signal);
         const done=await this.db.rpc('apiCoreReserve',[keys,lease,'commit']);
         if(!done?.ok)throw Error('cooldown');
-        const project={id:id('project'),keys,until:done.until,...result};
+        const project={id:id('project'),keys,until:done.until,...result,ai:this.lastAi};
         await this.db.write(['Temp'],get=>{
           const store=get('Temp');
           store.put(project);
@@ -7378,7 +7380,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if(!items.length)throw Error('duplicate');
         const done=await db.rpc('apiCoreReserve',[items.map(x=>x.node_key),lease,'commit']);
         if(!done?.ok)throw Error('cooldown');
-        const batch={id:id('batch'),subject,kind,test,test_id:test?id('test'):'',items,cursor:0,until:done.until};
+        const batch={id:id('batch'),subject,kind,test,test_id:test?id('test'):'',items,cursor:0,until:done.until,ai:this.lastAi};
         await db.saveBatch(batch);
         return batch;
       }finally{db.rpc('apiCoreReserve',[[],lease,'release']).catch(()=>{});}
@@ -7445,7 +7447,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     try{
       const p=saved||await VM.aiAdapter.project(ctrl.signal);
       if(token!==generation)return;
-      show(back()+'<h3>Dự án nhỏ, 1–2 giờ</h3><div class="lp-text">'+esc(p.project)+'</div><p>Chỉ xác nhận từng mục sau khi làm thật.</p>'+applyForm(p.keys));
+      show(back()+'<h3>Dự án nhỏ, 1–2 giờ</h3><div class="lp-text">'+esc(p.project)+'</div>'+(VM.aiBadge?VM.aiBadge(p.ai):'')+'<p>Chỉ xác nhận từng mục sau khi làm thật.</p>'+applyForm(p.keys));
       $('coreBack').onclick=home;bindApply(p.keys);
     }catch(e){if(token===generation)failure(e.message==='cooldown'?'Phần này vừa luyện, đang nghỉ 2 ngày.':'Chưa tạo được dự án nhỏ. Kiểm tra Worker.');}
     finally{busy=false;controller=null;clearTimeout(timer);}
@@ -7598,7 +7600,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     const rubric=self&&item.rubric_criteria,token=++generation;
     let locked=false,grade;
     if(db&&db.touchCheckpoint)db.touchCheckpoint('core',{paused:false,batch_id:batch.id,subject:batch.subject||subject,cursor:batch.cursor,total:batch.items.length}).catch(()=>{});
-    show(back()+'<p>'+(batch.test?'Kiểm tra':'Luyện tập')+' · '+(batch.cursor+1)+'/'+batch.items.length+'</p>'+
+    show(back()+'<p>'+(batch.test?'Kiểm tra':'Luyện tập')+' · '+(batch.cursor+1)+'/'+batch.items.length+(VM.aiBadge?VM.aiBadge(batch.ai):'')+'</p>'+
       '<div class="lp-text">'+(rubric?esc(item.context)+'<br><br>':'')+esc(item.sentence)+'</div>' + (self?'<textarea maxlength="5000" id="coreAnswer" placeholder="Viết cách xử lý và lý do"></textarea>':'<input id="coreAnswer" placeholder="'+(tech?'A, B hoặc C':'Điền vào chỗ trống')+'" autocomplete="off" autocorrect="off" spellcheck="false">')+''+
       action('coreCheck',rubric?'Chấm chuẩn quốc tế':self?'Đối chiếu lời giải':'Kiểm tra đáp án','lp-focus')+'<div class="lp-top">'+action('coreSkip','Bỏ qua')+action('coreFlag','Báo lỗi')+'</div><div id="coreResult"></div>');
     $('coreBack').onclick=()=>{controller?.abort();if(db&&db.touchCheckpoint)db.touchCheckpoint('core',{paused:true}).catch(()=>{});home();};
@@ -7643,7 +7645,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const next=()=>batch.cursor<batch.items.length?question(batch):home();
       if(grade&&mode==='answer'){
         $('coreCheck').remove();$('coreSkip').remove();$('coreFlag').remove();
-        $('coreResult').innerHTML='<h3>Điểm '+grade.score+'/'+grade.max_score+(grade.passed?' · Đạt':' · Chưa đạt')+'</h3><p>'+esc(grade.critique_vi)+
+        $('coreResult').innerHTML='<h3>Điểm '+grade.score+'/'+grade.max_score+(grade.passed?' · Đạt':' · Chưa đạt')+'</h3>'+(VM.aiBadge?VM.aiBadge(VM.aiAdapter.lastAi):'')+'<p>'+esc(grade.critique_vi)+
           '</p><b>Lỗ hổng tư duy</b><ul>'+grade.blind_spots.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>'+
           (grade.blind_spots.length?'':'<p>Chưa phát hiện.</p>')+
           '<details><summary>Tiêu chí và gợi ý trả lời</summary><ul>'+item.rubric_criteria.map(s=>'<li>'+esc(s)+'</li>').join('')+
@@ -9122,6 +9124,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     });
   }
 
+  function aiBadge(label) { return VM.aiBadge ? VM.aiBadge(label) : ''; }
+
   async function workerJson(path, body) {
     if (body && typeof VM !== 'undefined' && typeof VM.workerPost === 'function') {
       return VM.workerPost(path, body);
@@ -9284,7 +9288,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           continue;
         }
         var data = await resp.json();
-        return extractJsonSafe(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+        var parsed = extractJsonSafe(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+        if (parsed && typeof parsed === 'object') parsed.ai = 'Groq · ' + GROQ_MODELS[i].replace('openai/', '');
+        return parsed;
       } catch (err) { lastErr = err; } finally { clearTimeout(tid); }
     }
     throw lastErr;
@@ -9795,11 +9801,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var rMode = reviewModes[it.id] || 'full';
       var sessAud = sessionAudioMap[it.id] || null;
       var mainScore = c.score !== undefined ? c.score : (d ? d.overall_delivery_score : 0);
-      var engBadge = it.stt_engine === 'groq-whisper'
-        ? ' <span class="cs-badge">Groq</span>'
-        : (it.stt_engine === 'local-whisper'
-          ? ' <span class="cs-badge">RX 6800</span>'
-          : '');
       var delivBadge = d ? (' <span class="cs-badge">Delivery ' + esc(d.overall_delivery_score) + '</span>') : '';
 
       var modeBar = '<div class="review-mode-bar">' +
@@ -9879,7 +9880,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return '<details class="cs-result" data-item="' + esc(it.id) + '"' + (itemOpen[it.id] ? ' open' : '') + '>' +
         '<summary><b class="sc-' + (isNaN(Number(mainScore)) ? 'na' : Number(mainScore) >= 80 ? 'ok' : Number(mainScore) >= 60 ? 'mid' : 'low') + '">' + esc(mainScore) + '</b><span>' + esc(heard.length > 64 ? heard.slice(0, 64) + '…' : heard) + '</span>' +
           (!it.acked ? '<i>mới</i>' : '') + '</summary>' +
-        mainHtml +
+        mainHtml + ((it.ai || it.stt_engine) ? '<p class="cs-note">' + aiBadge(it.ai) + (VM.sttBadge ? VM.sttBadge(it.stt_engine) : '') + '</p>' : '') +
         (it.mode !== 'long_form' && c.target_used === false ? '<p class="cs-note">Chưa dùng được cụm yêu cầu.</p>' : '') +
         '<div class="cs-links">' +
           (c.native_upgrade ? '<button type="button" data-sq-play="' + esc(it.id) + '">Nghe mẫu</button>' : '') +
@@ -9890,7 +9891,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '</div>' + savePicker +
         '<details class="cs-fold" data-detail="' + esc(it.id) + '"' + (itemOpen['d:' + it.id] ? ' open' : '') + '><summary>Phân tích kỹ</summary>' +
           modeBar + bodyHtml +
-          '<p class="quiet-note vm-pro-only">' + delivBadge + engBadge +
+          '<p class="quiet-note vm-pro-only">' + delivBadge +
             (fireCounts[it.id] ? ' Tự xanh ' + fireCounts[it.id] + ' thẻ FSRS.' : '') +
             (it.quest_audit || c.quest_audit || []).filter(function (q) { return q.opportunity_occurred; }).map(function (q) {
               return ' ' + (q.passed ? 'Né bẫy' : 'Tái phạm') + ': ' + esc(q.code) + '.';
@@ -9996,7 +9997,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             '<div class="cs-links">' +
               '<button type="button" data-spar-play="' + idx + '">Nghe lại</button>' +
               '<button type="button" data-spar-slow="' + idx + '">Chậm hơn</button>' +
-              '<button type="button" data-spar-eye="' + idx + '">' + (h.revealed ? 'Ẩn chữ' : 'Hiện chữ') + '</button>' +
+              '<button type="button" data-spar-eye="' + idx + '">' + (h.revealed ? 'Ẩn chữ' : 'Hiện chữ') + '</button>' + aiBadge(h.ai) +
             '</div>' +
             (h.offline && idx === lastAi && !spar.summary ? '<p class="cs-note">Câu hỏi có sẵn vì chưa gọi được AI' + (groqErr ? ' (Groq: ' + esc(groqErr) + ')' : '') + '. Cứ nói tiếp, lượt sau app tự gọi lại AI.</p>' : '') +
             (h.hint && idx === lastAi && !spar.summary ? '<p class="cs-note">Gợi ý: ' + esc(h.hint) + '</p>' : '') +
@@ -10014,7 +10015,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           var sUpg = (sm.natural_upgrades || []).map(function (u) {
             return '<div class="coach-fix-item"><small>' + esc(u.context_vi) + '</small><div><b>' + esc(u.native) + '</b></div><div class="coach-fix-why">' + esc(u.native_vi) + '</div></div>';
           }).join('');
-          sumHtml = '<section class="cs-sum"><h3>Tổng kết <span>' + esc(sm.overall_score) + '/100</span></h3>' +
+          sumHtml = '<section class="cs-sum"><h3>Tổng kết <span>' + esc(sm.overall_score) + '/100</span></h3>' + aiBadge(sm.ai) +
             (focus ? '<h4>Luyện lại một cụm</h4><p><span class="ans-wrong">' + esc(focus.said) + '</span> → <span class="ans-right">' + esc(focus.fix) +
               '</span></p><p class="cs-note">' + esc(focus.reason_vi) + ' Cụm này sẽ quay lại ở buổi sau.</p>' : '') +
             (sm.strengths_vi ? '<h4>Làm tốt</h4><p>' + esc(sm.strengths_vi) + '</p>' : '') +
@@ -10502,7 +10503,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       async function viaWorker() {
         var res = await sparringWorker('/sparring/turn', payload);
         if (!res || !res.ok || !res.turn) throw new Error((res && res.error) || 'sparring_turn_failed');
-        return VM.sparring.normalizeTurn(res.turn, payload);
+        return Object.assign(VM.sparring.normalizeTurn(res.turn, payload), { ai: res.ai || '' });
       }
       var gk = lsGet('VM_GROQ_KEY', '');
       var workerErr = null;
@@ -10511,7 +10512,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
       try {
         var parts = VM.sparring.buildTurnParts(payload);
-        var turn = VM.sparring.normalizeTurn(await callGroqSparringLlm(parts.system + '\n' + parts.user, gk), payload);
+        var raw = await callGroqSparringLlm(parts.system + '\n' + parts.user, gk);
+        var turn = Object.assign(VM.sparring.normalizeTurn(raw, payload), { ai: raw.ai });
         groqErr = '';
         return turn;
       } catch (err) { groqErr = err && err.name === 'AbortError' ? 'quá lâu' : String(err && err.message || err); }
@@ -10536,7 +10538,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
       var res = await sparringWorker('/sparring/summary', payload);
       if (!res || !res.ok || !res.summary) throw new Error((res && res.error) || 'sparring_summary_failed');
-      return res.summary;
+      return Object.assign({ ai: res.ai || '' }, res.summary);
     }
 
     var SUMMARY_LATER = 'Đã lưu buổi nói. App tự tổng kết khi kết nối lại.';
@@ -10661,6 +10663,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           vi: turnData.ai_reply_vi || '',
           reading: turnData.ai_reading || '',
           hint: turnData.follow_up_hint_vi || '',
+          ai: turnData.offline ? '' : turnData.ai || '',
           offline: Boolean(turnData.offline),
           revealed: lsGet(LS_SPAR_TEXT, '1') !== '0'
         });
@@ -10963,7 +10966,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }).join('');
     return '<div class="pa-box" style="margin-top:10px;">' +
       '<div class="pa-top"><span class="pa-score ' + colorCls + '">' + esc(pa.overall) + '/100</span>' +
-      '<span class="cs-badge">' + esc(pa.engine || 'pronunciada') + '</span></div>' +
+      (VM.sttBadge ? VM.sttBadge(pa.engine || 'pronunciada') : '') + '</div>' +
       '<div class="pa-metrics m4">' +
         '<div><b>' + esc(pa.accuracy) + '</b><small>Chính xác</small></div>' +
         '<div><b>' + esc(pa.fluency) + '</b><small>Lưu loát</small></div>' +
@@ -11716,7 +11719,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var cards = weakCards(ctx.lang), key = slotKey(ctx.lang, cards);
     var variants = cards.length ? readSlots(key) : [];
     if (!variants) {
-      variants = ok(await ctx.post('/drill/slot-variants', { lang: ctx.lang, cards: cards.map(function (c) { return { id: c.id, chunk: c.word, sentence: c.sentence }; }) })).variants || [];
+      variants = ok(await ctx.post('/drill/slot-variants', { lang: ctx.lang, cards: cards.map(function (c) { return { id: c.id, chunk: c.word, sentence: c.sentence }; }) }));
+      var ai = variants.ai || '';
+      variants = (variants.variants || []).map(function (v) { return Object.assign({ ai: ai }, v); });
       if (!variants.length) throw new Error('AI chưa viết được câu mới từ các thẻ này.');
       variants = variants.filter(function (v) { return VM.sentenceDrill.usable(ctx.lang, v.variant.sentence, v.chunk); });
       if (!variants.length) throw new Error('AI viết câu dài quá, bỏ qua.');
@@ -11724,7 +11729,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }
     return variants.map(function (v) {
       var vi = v.variant.vi;
-      return { id: 'slot-' + v.id, text: v.variant.sentence, learnText: v.chunk, fresh: true,
+      return { id: 'slot-' + v.id, text: v.variant.sentence, learnText: v.chunk, fresh: true, ai: v.ai,
         html: vi ? sayHtml(vi, v.chunk, 'Câu mới') : '<h2 class="cs-topic">' + esc(v.frame) + '</h2><p>Nói lại câu này với <b>' + esc(v.variant.slot_word) + '</b></p>' };
     });
   }
@@ -11745,14 +11750,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function readShort() { try { return JSON.parse(localStorage.getItem(LS_SHORT) || '{}') || {}; } catch (_) { return {}; } }
   function saveShort(list) {
     var all = readShort();
-    list.forEach(function (x) { all[x.id] = { s: x.sentence, w: x.used, vi: x.vi }; });
+    list.forEach(function (x) { all[x.id] = { s: x.sentence, w: x.used, vi: x.vi, ai: x.ai }; });
     var keys = Object.keys(all);
     keys.slice(0, Math.max(0, keys.length - SHORT_KEEP)).forEach(function (k) { delete all[k]; });
     try { localStorage.setItem(LS_SHORT, JSON.stringify(all)); } catch (_) {}
   }
   function cardOk(c) { return c.sentence && c.sentence_vi && VM.sentenceDrill.usable(c.lang, c.sentence, c.word); }
   function shortItem(c, x) {
-    return { id: 'short-' + c.id, text: x.s, learnText: c.word, used: x.w, html: sayHtml(x.vi, c.word, 'Câu ngắn viết cho thẻ này') };
+    return { id: 'short-' + c.id, text: x.s, learnText: c.word, used: x.w, ai: x.ai, html: sayHtml(x.vi, c.word, 'Câu ngắn viết cho thẻ này') };
   }
   // Câu luyện được ngay: câu trên thẻ nếu ngắn và tự nhiên, không thì câu ngắn đã viết từ trước.
   function cardItems(lang) {
@@ -11766,8 +11771,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var saved = readShort();
     var need = weakCards(ctx.lang, 8, true).filter(function (c) { return !cardOk(c) && !saved[c.id]; }).slice(0, 4);
     if (!need.length) return [];
-    var list = ok(await ctx.post('/drill/short-sentence', { lang: ctx.lang, cards: need.map(function (c) { return { id: c.id, word: c.word, meaning_vi: c.meaning_vi }; }) })).items || [];
-    saveShort(list);
+    var res = ok(await ctx.post('/drill/short-sentence', { lang: ctx.lang, cards: need.map(function (c) { return { id: c.id, word: c.word, meaning_vi: c.meaning_vi }; }) }));
+    saveShort((res.items || []).map(function (x) { return Object.assign({ ai: res.ai || '' }, x); }));
     saved = readShort();
     return need.filter(function (c) { return saved[c.id]; }).map(function (c) { return shortItem(c, saved[c.id]); });
   }
@@ -11852,7 +11857,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (S.phase === 'load' || S.phase === 'new') body = '<p class="cs-wait">Đang tạo câu mới từ các thẻ này…</p>' + readFirst(ctx.lang);
       else if (S.phase === 'empty') body = '<p class="cs-note">' + esc(S.err) + '</p><div class="cs-links"><button type="button" data-vd="reload">Thử lại</button></div>' + readFirst(ctx.lang);
       else {
-        body = stepsHtml() + '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Luyện câu với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>Câu ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html;
+        body = stepsHtml() + '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Luyện câu với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>Câu ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html + (VM.aiBadge && it.ai ? '<p class="cs-note">' + VM.aiBadge(it.ai) + '</p>' : '');
         var other = S.items.length > 1 ? '<button type="button" data-vd="next">Đổi câu khác</button>' : '';
         if (S.phase === 'ready' && S.frame && !S.peek) body += frameHtml(it, ctx.lang);
         if (S.phase === 'ready' && S.peek) body += '<p>Câu mẫu: <b>' + esc(it.text) + '</b></p>';
@@ -14855,6 +14860,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok || !j.coach) throw new Error((j && j.error) || 'Coach error');
+      if (j.ai) j.coach.ai = j.ai;
       if (VM.setCachedSpeakCoach) VM.setCachedSpeakCoach(card.id, said, j.coach);
       var head = st.queue && st.queue[0];
       if (head && String(head.id) !== String(card.id)) return j.coach;
@@ -15819,7 +15825,19 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   const GEMINI_DEFAULTS = { light: 'gemini-2.5-flash-lite', strong: 'gemini-2.5-flash' };
   const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
-  const api = { TASK_ROUTING, TASKS, TIMEOUT_MS, LATENCY_MODELS, SLOW_MS, HEDGE_MS, DEMOTE_MS, COOLDOWN_MS, FAIL_LIMIT, TIER_KIND, kindOf, GEMINI_DEFAULTS, GROQ_MODELS };
+  // Tên hiện cho người dùng: tầng nào và model nào vừa trả lời.
+  const MODEL_NAMES = { 'gpt-6-luna': 'GPT-6 Luna', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' };
+  function aiLabel(tier, model) {
+    const t = String(tier || ''), m = String(model || '').replace(/^openai\//, '');
+    if (t === 'cache') return 'Kết quả đã lưu';
+    if (t.startsWith('kapi:')) return MODEL_NAMES[m || t.slice(5)] || m || t.slice(5);
+    if (t === 'groq') return 'Groq' + (m ? ' · ' + m : '');
+    if (t === 'ollama') return m || 'RX 6800';
+    if (t.startsWith('gemini')) return 'Gemini' + (m ? ' · ' + m.replace(/^gemini-/, '') : '');
+    return m || (t === 'cli' ? 'CLI trên máy tính' : 'LLM tùy chọn');
+  }
+
+  const api = { aiLabel, TASK_ROUTING, TASKS, TIMEOUT_MS, LATENCY_MODELS, SLOW_MS, HEDGE_MS, DEMOTE_MS, COOLDOWN_MS, FAIL_LIMIT, TIER_KIND, kindOf, GEMINI_DEFAULTS, GROQ_MODELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.aiTaskConfig = api;
 })();
@@ -15909,12 +15927,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         const out = await tiers[name].run({ ...req, task: taskName, tier: name, signal: ctl && ctl.signal });
         // Tầng có thể trả chuỗi, hoặc { text, usage, model } để ghi nhận token.
         const text = typeof out === 'string' ? out : out.text;
+        const model = typeof out === 'string' ? '' : (out.model || '');
         usage = typeof out === 'string' ? null : (out.usage || null);
         if (req.validate) req.validate(text); // sai định dạng: sang tầng sau, không phạt tầng này
         fails.set(name, 0);
         observe(name, taskName, now() - t0);
-        report({ tier: name, task: taskName, ok: true, ms: now() - t0, usage, model: typeof out === 'string' ? '' : out.model });
-        return { text, tier: name };
+        report({ tier: name, task: taskName, ok: true, ms: now() - t0, usage, model });
+        return { text, tier: name, model };
       } catch (err) {
         const lost = Boolean(ctl && ctl.signal.aborted); // thua cuộc đua hedge, không phải lỗi của tầng
         const msg = lost ? 'đã hủy: model khác trả lời trước' : String(err && err.message || err);
@@ -16093,7 +16112,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   async function groq(o) {
     let last;
     for (const model of cfg.GROQ_MODELS) {
-      try { return await openaiCompat({ ...o, model, url: GROQ_URL, name: 'Groq' }); }
+      try { const text = await openaiCompat({ ...o, model, url: GROQ_URL, name: 'Groq' }); if (o.onModel) o.onModel(model); return text; }
       catch (err) { last = err; if (err.status === 401 || err.status === 403) break; }
     }
     throw last;
@@ -16184,6 +16203,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   }
   function doFetch(u, i) { return fetch(u, i); }
 
+  // Nhãn model vừa trả lời, dùng chung cho mọi màn. Không biết thì không hiện, không đoán.
+  VM.aiBadge = function (label) { return label ? ' <span class="ai-badge">AI: ' + VM.esc(label) + '</span>' : ''; };
+  var STT_NAMES = { 'groq-whisper': 'Groq · Whisper', 'local-whisper': 'RX 6800 · Whisper', pronunciada: 'Pronunciada trên máy tính', azure: 'Azure' };
+  VM.sttBadge = function (engine) { return engine ? ' <span class="ai-badge">Nghe: ' + VM.esc(STT_NAMES[engine] || engine) + '</span>' : ''; };
+
   // Cache IndexedDB; không có IndexedDB thì dùng bộ nhớ tạm.
   var TTL = 30 * 24 * 3600 * 1000;
   function createCache() {
@@ -16233,14 +16257,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (!j || !j.ok) throw new Error((j && j.error) || 'Worker unavailable');
-          return JSON.stringify(j.items ? { items: j.items } : j.item);
+          return { text: JSON.stringify(j.items ? { items: j.items } : j.item), model: j.ai || '' };
         });
     };
   }
   function viaApi(fn, getArgs) {
     return function (req) {
-      var a = getArgs();
-      return fn(Object.assign({ fetch: doFetch, task: req.task, system: req.system, user: req.user, timeoutMs: req.task === 'hsk_single' ? 12000 : 30000 }, a));
+      var a = getArgs(), used = a.model || '';
+      return fn(Object.assign({ onModel: function (m) { used = m; }, fetch: doFetch, task: req.task, system: req.system, user: req.user, timeoutMs: req.task === 'hsk_single' ? 12000 : 30000 }, a)).then(function (text) { return { text: text, model: used }; });
     };
   }
 
@@ -16264,7 +16288,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return router.run('hsk_single', {
       lang: 'zh', system: p.system, user: p.user, word: word, level: level(lv),
       validate: function (t) { prompts.parseHskSingle(t, word); }
-    }).then(function (r) { return prompts.parseHskSingle(r.text, word); });
+    }).then(function (r) { return Object.assign(prompts.parseHskSingle(r.text, word), { ai: cfg.aiLabel(r.tier, r.model) }); });
   }
   // Cả lô: đúng 1 lần gọi (Gemini Light → CLI → Groq → Ollama). Từ nào thiếu thì trả {word, error} để nơi gọi xử lý.
   function hskBatch(words, lv) {
@@ -16274,7 +16298,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       validate: function (t) { prompts.parseHskBatch(t, p.words); }
     }).then(function (r) {
       var got = {};
-      prompts.parseHskBatch(r.text, p.words).forEach(function (it) { got[it.word] = it; });
+      prompts.parseHskBatch(r.text, p.words).forEach(function (it) { it.ai = cfg.aiLabel(r.tier, r.model); got[it.word] = it; });
       return p.words.map(function (w) { return got[w] || { word: w, error: 'thiếu trong kết quả' }; });
     });
   }
@@ -17857,7 +17881,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (res && res.ok === true && Array.isArray(res.items)) return res;
         throw new Error('bridge_unavailable');
       }).catch(function () {
-        return VM.rpc('apiGradeRubric', [reqPayload]);
+        return Promise.resolve(VM.rpc('apiGradeRubric', [reqPayload])).then(function (r) { return r && r.ok ? Object.assign({ ai: 'Google Sheet · ' + ((st.settings || {}).llm_model || 'LLM tùy chọn') }, r) : r; });
       });
     } else {
       try {
@@ -17894,7 +17918,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         '<span class="ai-rb-txt">' + VM.esc((it && (names[String(it.id)] || it.criterion || it.id)) || '') +
         (it && it.note ? ' — <i>' + VM.esc(it.note) + '</i>' : '') + '</span></div>';
     }).join('') +
-    (res.gap ? '<div class="ai-rb-gap">Lỗ hổng tư duy: ' + VM.esc(res.gap) + '</div>' : '') +
+    (res.gap ? '<div class="ai-rb-gap">Lỗ hổng tư duy: ' + VM.esc(res.gap) + '</div>' : '') + (VM.aiBadge ? VM.aiBadge(res.ai) : '') +
     '</div>';
   }
 
@@ -18019,7 +18043,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       });
       VM.saveLocal();
       VM.saveSession();
-      message = saved && saved.ok ? 'Đã cập nhật lời giải' + (st.revealed ? '.' : '. Lật thẻ để xem.') :
+      message = saved && saved.ok ? 'Đã cập nhật lời giải' + (result.ai ? ' bằng ' + result.ai : '') + (st.revealed ? '.' : '. Lật thẻ để xem.') :
         'Chỉ cập nhật trên máy này. Chưa tìm thấy thẻ trên Sheet.';
     } catch (err) {
       if (err.name === 'AbortError') message = 'AI trả lời quá lâu. Thử lại sau.';
@@ -18811,7 +18835,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         });
         if (added && VM.saveLocalCards) VM.saveLocalCards(st.cards);
         else if (added && VM.saveLocal) VM.saveLocal();
-        VM.toast('Đã farm thêm ' + (res.added || added || list.length) + ' thẻ mới!');
+        VM.toast('Đã farm thêm ' + (res.added || added || list.length) + ' thẻ mới!' + (res.ai ? ' AI: ' + res.ai : ''));
         if (st.view === 'entry') VM.render();
       }).catch(function () {
         bbf.disabled = false;
@@ -18925,7 +18949,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
               ' <button type="button" class="mini-btn" id="btnHskSpeak">Nghe</button></div>' +
             (shown && !meaning ? '<div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:8px;">' + (meaningState[cur.w] === 'loading' ? 'Đang tra nghĩa…' : 'Chưa có nghĩa cho từ này (HSK 1–3 chưa có sẵn). Bấm "Xin câu ví dụ" khi Worker AI bật.') + '</div>' : '') +
             (shown && meaning ? '<div style="text-align:center;font-size:15px;color:var(--green);font-weight:700;margin-bottom:8px;">' + VM.esc(meaning) + '</div>' : '') +
-            (sent ? '<div style="background:var(--bg);padding:10px;border-radius:10px;font-size:14px;margin-bottom:10px;"><div class="lang-zh">' + VM.esc(sent) + '</div>' + (sentVi ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">' + VM.esc(sentVi) + '</div>' : '') + '</div>'
+            (sent ? '<div style="background:var(--bg);padding:10px;border-radius:10px;font-size:14px;margin-bottom:10px;"><div class="lang-zh">' + VM.esc(sent) + '</div>' + (sentVi ? '<div style="font-size:12px;color:var(--muted);margin-top:4px;">' + VM.esc(sentVi) + '</div>' : '') + (ex && ex.sentence && VM.aiBadge ? VM.aiBadge(ex.ai) : '') + '</div>'
               : '<div style="text-align:center;margin-bottom:10px;"><button type="button" class="mini-btn" id="btnHskGenSent">Xin câu ví dụ (Worker AI)</button></div>') +
             '<div style="display:flex;gap:8px;margin-top:10px;">' +
               '<button type="button" class="btn-sec" id="btnHskKnown" style="flex:1;padding:12px;font-size:14px;border-color:#22c55e;color:var(--green);"><b>1</b> ✓ Biết rồi</button>' +
@@ -19338,6 +19362,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           '<b>Phản xạ ngữ cảnh: <span style="color:' + (co.score >= 75 ? '#4ade80' : '#fbbf24') + ';">' + co.score + '/100</span></b>' +
           '<span class="pill-tag">' + (co.target_used ? 'Đúng từ mục tiêu' : 'Chưa dùng đúng từ') + '</span>' +
         '</div>' +
+        (VM.aiBadge ? VM.aiBadge(co.ai) : '') +
         renderCoachHeardBox(heardTxt, co.intended_vi) +
         '<div style="font-size:13px;margin-bottom:6px;">' + VM.esc(co.naturalness_vi) + '</div>' +
         fixesHtml +
@@ -20692,7 +20717,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var auditAllHtml = (flagged.length || aa.total)
       ? '<div class="box" style="border:1px solid rgba(56,189,248,.35);">' +
           '<h3 style="margin-bottom:6px;">Nâng cấp TẤT CẢ tự động (không cần duyệt Diff)</h3>' +
-          '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">AI xử lý: <b>agy (Gemini)</b> → dự phòng <b>claude (Haiku)</b>. Ghi thẳng từng lô 15 thẻ lên Sheet (giữ nguyên SRS), thoát app vẫn chạy ngầm không mất.</div>' +
+          '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + (aa.aiEngine ? 'AI: <b>' + VM.esc(aa.aiEngine) + '</b>. ' : '') + 'Ghi thẳng từng lô 15 thẻ lên Sheet (giữ nguyên SRS), thoát app vẫn chạy ngầm không mất.</div>' +
           (aa.running
             ? '<div style="margin-bottom:8px;">' +
                 '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Đang xử lý lô ' + (aa.batchIndex || 1) + '/' + (aa.batchTotal || 1) + '</span><b>' + (aa.done || 0) + '/' + (aa.total || 0) + ' (' + aaPct + '%)</b></div>' +
@@ -20878,7 +20903,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         st.auditBusy = false;
         st.auditProposals = bRes.proposals.map(function (p) { return normalizeProposal(p, origById[String(p.id)]); }).filter(Boolean);
         VM.renderAuditDrawer();
-        VM.toast('AI cục bộ đã sửa ' + st.auditProposals.length + ' thẻ — xem Diff View!');
+        VM.toast((bRes.ai || 'AI') + ' đã sửa ' + st.auditProposals.length + ' thẻ — xem Diff View!');
       }).catch(function () {
         if (tId) clearTimeout(tId);
         VM.rpc('apiQueueAuditBatch', [payload]).then(function (res) {
@@ -21516,7 +21541,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       '<div class="rd-tools"><button type="button" class="mini-btn" id="rdAnno"' + (R.busy ? ' disabled' : '') + '>Tô cụm bài dán</button></div></details>' +
       '<div class="rd-legend"><span>Chưa chạm = chưa đánh giá<br>1 chạm Quên · 2 Chưa biết · 3 Bỏ màu</span>' +
         (R.text ? '<button type="button" class="mini-btn" id="rdDone">Dừng &amp; tổng kết</button>' : '') + '</div>' +
-      (R.text ? '<div class="src-tag">' + esc(R.byline) + '</div>' : '') +
+      (R.text ? '<div class="src-tag">' + esc(R.byline) + (VM.aiBadge ? VM.aiBadge(R.ai) : '') + '</div>' : '') +
       (R.title ? '<h3>' + esc(R.title) + '</h3>' : '') +
       '<div class="rd-canvas" id="rdCanvas">' + (R.text ? renderCanvas() : '<span style="opacity:.6">Chưa có bài. Nhờ AI tạo hoặc dán bài vào.</span>') + '</div>' +
       '<div class="rd-bar" id="rdBar">' + barHtml() + '</div>';
@@ -21630,6 +21655,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     R.origin = label || 'Bài tự dán';
     R.byline = R.origin + (seeds && seeds.size ? ' · Từ gợi ý từ ' + (source || 'các lần đọc trước') : '');
     $('readerHost').scrollTop = 0;
+    R.ai = res.ai || '';
     R.title = res.title || '';
     R.text = String(res.text || '');
     R.chunks = Array.isArray(res.chunks) ? res.chunks : [];
@@ -21681,7 +21707,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     applyResult({ title: '', text: text, chunks: [] }, null, pastedSource);
     render();
     callBridge('/reader/annotate', { text: text, lang: R.lang, level: R.level })
-      .then(function (res) { R.chunks = Array.isArray(res.chunks) ? res.chunks : []; })
+      .then(function (res) { R.chunks = Array.isArray(res.chunks) ? res.chunks : []; R.ai = res.ai || ''; })
       .catch(function () { if (VM.toast) VM.toast('Bridge offline — chạm từ để tra cục bộ'); })
       .then(function () { R.busy = false; render(); });
   }
