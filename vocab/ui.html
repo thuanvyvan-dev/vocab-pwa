@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@88">
+<meta name="vocab-ver" content="@89">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1339,7 +1339,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@88</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@89</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1396,7 +1396,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@88)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@89)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1437,7 +1437,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@88" };
+  var VM = { APP_VERSION: "@89" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8824,7 +8824,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var text = JSON.stringify(data), last = out[out.length - 1];
       if (last && last.role === role) last.content += '\n' + text; else out.push({ role: role, content: text });
     }
-    push('user', { lang: lang, scenario_vi: String(o.scenario_vi || 'Tán gẫu bản xứ').trim().slice(0, 2500), role_vi: String(o.role_vi || 'Người bản xứ thân thiện nhưng hỏi sâu').trim().slice(0, 200), phase: 'open' });
+    var first = { lang: lang, scenario_vi: String(o.scenario_vi || 'Tán gẫu bản xứ').trim().slice(0, 2500), role_vi: String(o.role_vi || 'Người bản xứ thân thiện nhưng hỏi sâu').trim().slice(0, 200), phase: 'open' };
+    if (o.learner_level) first.learner_level = String(o.learner_level).slice(0, 240);
+    push('user', first);
     history.forEach(function (h) { push(h.role === 'ai' ? 'assistant' : 'user', h.role === 'ai' ? { ai_reply: h.text } : { phase: 'talk', user_transcript: h.text }); });
     if (info.turn > 0) push('user', { phase: info.final ? 'close' : 'talk', user_transcript: said });
     return out;
@@ -8849,6 +8851,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       '- phase "talk": phản hồi thẳng vào MỘT ý cụ thể trong user_transcript (đồng tình, phản biện hoặc đào sâu), rồi hỏi một câu nối tiếp sang góc nhìn mới.',
       '- phase "close": đây là lời cuối. Nhận xét ngắn về ý vừa nói rồi chào kết tự nhiên. KHÔNG đặt câu hỏi nào.',
       '- Tối đa 2 câu ngắn (khoảng 35 từ hoặc 60 chữ Hán).',
+      '- Có learner_level thì nói đúng mức đó để người học theo kịp và nói được nhiều. Không nhắc tới trình độ của họ.',
       'CẤM:',
       '- KHÔNG sửa lỗi ngữ pháp, không chấm điểm giữa cuộc nói chuyện.',
       '- Không nói về bài tập hay cách diễn đạt: không yêu cầu nhắc lại, nói lại, diễn đạt lại, hay dùng một cụm từ nào (như "using the exact phrase", "for example using", "restate"). Không trích cụm mục tiêu trong ngoặc kép.',
@@ -8861,6 +8864,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     ].join('\n');
     var user = JSON.stringify({
       lang: lang,
+      learner_level: String(o.learner_level || '').slice(0, 240) || undefined,
       scenario_vi: String(o.scenario_vi || 'Tán gẫu bản xứ').trim().slice(0, 2500),
       role_vi: String(o.role_vi || 'Người bản xứ thân thiện nhưng hỏi sâu').trim().slice(0, 200),
       history: history,
@@ -9564,9 +9568,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         spar.topicSeed = savedSpar.topicSeed || pickRandomTopic(savedSpar.lastTopic || '');
         spar.lastTopic = savedSpar.lastTopic || spar.topicSeed;
         spar.phrases = savedSpar.phrases || null;
+        spar.level = savedSpar.level || ''; spar.felt = savedSpar.felt || ''; spar.counted = Boolean(savedSpar.counted);
         spar.pendingSummary = Boolean(savedSpar.pendingSummary);
       }
     } catch (_) {}
+    // Mức nói chốt lúc bắt đầu buổi và giữ nguyên tới hết buổi.
+    function speakLevel() { return VM.learner && /^(fr|zh|en)$/.test(subj) ? VM.learner.speakNote(subj) : ''; }
+    function learnSpeak(ev) {
+      if (!VM.learner || !/^(fr|zh|en)$/.test(subj)) return;
+      VM.learner.record(subj, ev, 'speak');
+    }
     function saveSparState() {
       try {
         lsSet(LS_SPAR, JSON.stringify({
@@ -9583,6 +9594,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           topicSeed: spar.topicSeed,
           lastTopic: spar.lastTopic,
           pendingSummary: spar.pendingSummary,
+          level: spar.level, felt: spar.felt, counted: spar.counted,
           phrases: spar.phrases
         }));
       } catch (_) {}
@@ -10057,6 +10069,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
             return '<div class="coach-fix-item"><small>' + esc(u.context_vi) + '</small><div><b>' + esc(u.native) + '</b></div><div class="coach-fix-why">' + esc(u.native_vi) + '</div></div>';
           }).join('');
           sumHtml = '<section class="cs-sum"><h3>Tổng kết <span>' + esc(sm.overall_score) + '/100</span></h3>' + aiBadge(sm.ai) +
+            (VM.learner && spar.level ? '<div class="lg-act">' + (spar.felt ? '<span class="cs-note">Buổi sau nói ở mức ' + esc(VM.learnerLevel.label(VM.learner.target(subj, 'speak'))) + '</span>'
+              : '<span class="cs-note">Buổi này với bạn:</span>' + [['easy', 'Dễ quá'], ['ok', 'Vừa sức'], ['hard', 'Khó quá']].map(function (f) { return '<button type="button" class="mini-btn" id="sparFelt_' + f[0] + '">' + f[1] + '</button>'; }).join('')) + '</div>' : '') +
             (focus ? '<h4>Luyện lại một cụm</h4><p><span class="ans-wrong">' + esc(focus.said) + '</span> → <span class="ans-right">' + esc(focus.fix) +
               '</span></p><p class="cs-note">' + esc(focus.reason_vi) + ' Cụm này sẽ quay lại ở buổi sau.</p>' : '') +
             (sm.strengths_vi ? '<h4>Làm tốt</h4><p>' + esc(sm.strengths_vi) + '</p>' : '') +
@@ -10233,6 +10247,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         render('');
         schedulePrefetch(1200);
       };
+      ['easy', 'ok', 'hard'].forEach(function (f) {
+        var b = document.getElementById('sparFelt_' + f);
+        if (b) b.onclick = function () { spar.felt = f; learnSpeak({ kind: 'felt', felt: spar.felt }); saveSparState(); render(''); };
+      });
       var more = document.getElementById('sparMoreFeedback');
       if (more) more.ontoggle = function () { if (more.isConnected) moreFeedback = more.open; };
       var reveal = document.getElementById('sparReveal');
@@ -10282,6 +10300,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         }
         if (VM.endBehaviorSession) VM.endBehaviorSession('sparring', true);
         spar.brief = null; spar.session_id = ''; spar.phrases = null; spar.pendingSummary = false;
+        spar.level = ''; spar.felt = ''; spar.counted = false;
         spar.started = false; spar.turnIndex = 0; spar.history = []; spar.summary = null; spar.busy = false;
         spar.topicSeed = pickRandomTopic(spar.lastTopic || spar.topicSeed);
         loadDirector();
@@ -10599,8 +10618,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         spar.summary = await callSparringSummaryAi({
           lang: subj,
           scenario_vi: scObj.scenario,
+          learner_level: spar.level || undefined,
           history: spokenHistory()
         });
+        // Nói ít hơn 3 lượt thì chưa đủ để đoán trình độ.
+        if (!spar.counted && spar.level && spar.history.filter(function (h) { return h.role === 'user'; }).length >= 3) {
+          spar.counted = true;
+          learnSpeak({ kind: 'speak', score: spar.summary.overall_score });
+        }
         var focus = priorityFix(spar.summary);
         if (focus) rememberFix(focus.fix);
         spar.summary.practiceSaved = true;
@@ -10638,6 +10663,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         lang: subj,
         scenario_vi: turnScenario + (directorBrief.hidden_directive ? '\n' + directorBrief.hidden_directive : ''),
         role_vi: scObj.role,
+        learner_level: (spar.started ? spar.level : speakLevel()) || undefined,
         turn_index: spar.turnIndex,
         max_turns: spar.maxTurns,
         history: spokenHistory(),
@@ -10680,7 +10706,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (spar.busy) return;
       clearTimeout(openingTimer);
       spar.busy = true;
-      if (!spar.started) { spar.session_id = sessionId(); spar.brief = directorBrief; if (VM.startBehaviorSession) VM.startBehaviorSession('sparring',subj); }
+      if (!spar.started) { spar.level = speakLevel(); spar.session_id = sessionId(); spar.brief = directorBrief; if (VM.startBehaviorSession) VM.startBehaviorSession('sparring',subj); }
       spar.started = true;
       if (userTranscript && !isRetry) {
         spar.turnIndex += 1;
@@ -10849,6 +10875,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           lang: subj,
           subject: subj,
           mode: 'sparring',
+          learner_level: spar.level || undefined,
           target_archetype: archetype,
           kaizen_focus: kaizenFocus,
           prompt: lastAiTurn ? ('Đối tác hỏi: ' + lastAiTurn.text) : getSparScenarioObj().scenario,
@@ -10916,6 +10943,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         lang: subj,
         subject: subj,
         mode: activeTab,
+        learner_level: speakLevel() || undefined,
         target_archetype: archetype,
         kaizen_focus: kaizenFocus,
         structure_framework: framework,
@@ -11016,6 +11044,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const r = e.total ? e.correct / e.total : 0;
       return r >= 1 ? 0.12 : r >= 0.5 ? -0.04 : -0.25;
     }
+    if (e.kind === 'speak') { // điểm tổng kết so với mức nói hiện tại; chỉ là AI ước lượng nên dịch ít
+      const s = Number(e.score);
+      return s >= 80 ? 0.1 : s >= 60 ? 0.03 : s >= 40 ? -0.05 : -0.15;
+    }
     if (e.kind === 'read') { // tỉ lệ từ phải tô: dưới 3% là dễ, 3–8% vừa, trên 8% là quá sức
       const u = e.words ? e.unknown / e.words : 0;
       return u < 0.03 ? 0.12 : u <= 0.08 ? 0.04 : u <= 0.15 ? -0.12 : -0.25;
@@ -11023,8 +11055,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return 0;
   }
   // Bài làm ở bậc khác hẳn vị trí hiện tại thì không nói lên gì: làm được bài dễ không chứng minh giỏi hơn, trượt bài quá khó không chứng minh kém đi.
-  function apply(lang, state, ev, now) {
+  // gap (đang vá nền): lên chậm một nửa.
+  function apply(lang, state, ev, now, gap) {
     let d = delta(ev);
+    if (gap && d > 0) d /= 2;
     const at = indexOf(lang, ev && ev.level);
     if (at >= 0) {
       const here = Math.floor(state.pos);
@@ -11035,20 +11069,33 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   // Độ khó bài kế: bậc đang đứng, pha 15–45% của bậc trên.
-  function target(lang, pos) {
+  // gap: học tắt nên nền chưa chắc -> thay vì với lên, dành 30% cho từ và cấu trúc của bậc ngay dưới.
+  function target(lang, pos, gap) {
     const L = ladder(lang), p = clamp(lang, Number(pos) || 0), i = Math.floor(p);
+    if (gap && i > 0) return { level: L[i], stretch: '', stretchPct: 0, review: L[i - 1], reviewPct: 30 };
     return { level: L[i], stretch: L[i + 1] || '', stretchPct: L[i + 1] ? 15 + Math.round((p - i) * 6) * 5 : 0 };
   }
   // Dữ liệu từ client chỉ được nhận nếu đúng bậc trong thang.
   function sanitize(lang, x) {
     const L = ladder(lang), o = x || {}, i = L.indexOf(o.level);
     if (i < 0) return null;
+    if (o.review && o.review === L[i - 1]) return { level: L[i], stretch: '', stretchPct: 0, review: L[i - 1], reviewPct: 30 };
     const ok = o.stretch && o.stretch === L[i + 1];
     return { level: L[i], stretch: ok ? L[i + 1] : '', stretchPct: ok ? Math.max(5, Math.min(50, Math.round(Number(o.stretchPct)) || 15)) : 0 };
   }
-  function label(t) { return t.stretch ? t.level + ' pha ' + t.stretchPct + '% ' + t.stretch : t.level; }
+  // Câu dặn cho AI đối thoại / chấm nói. Giữ nguyên suốt một buổi.
+  const SPEAK = {
+    A1: 'câu rất ngắn 4–8 từ, từ thông dụng nhất, hiện tại', A2: 'câu ngắn 6–10 từ, từ thông dụng',
+    B1: 'câu 8–14 từ, từ thông dụng, hỏi chuyện cụ thể quen thuộc, không thành ngữ khó', B2: 'câu tự nhiên, có lý do và ví dụ, hỏi ý kiến', C1: 'nói như với người bản xứ',
+    HSK1: 'câu cực ngắn, từ HSK1', HSK2: 'câu ngắn, từ HSK1–2', HSK3: 'câu ngắn, từ HSK1–3', HSK4: 'câu vừa, từ HSK1–4', HSK5: 'câu tự nhiên, từ HSK5', HSK6: 'nói như với người bản xứ'
+  };
+  function speakNote(t) {
+    return 'Mức NÓI của người học: ' + t.level + ' (' + SPEAK[t.level] + ').' +
+      (t.review ? ' Nền chưa chắc: dùng lại nhiều từ và cấu trúc ' + t.review + '.' : t.stretch ? ' Thỉnh thoảng gài một cụm ' + t.stretch + ' dễ đoán nghĩa.' : '');
+  }
+  function label(t) { if (t.review) return t.level + ', ôn lại ' + t.reviewPct + '% ' + t.review; return t.stretch ? t.level + ' pha ' + t.stretchPct + '% ' + t.stretch : t.level; }
 
-  const api = { LADDER, GUIDE, indexOf, startPos, resolve, delta, apply, target, sanitize, label };
+  const api = { LADDER, GUIDE, indexOf, startPos, resolve, delta, apply, target, sanitize, label, speakNote };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.learnerLevel = api;
 })();
@@ -11061,19 +11108,25 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function settings() { return (VM.state && VM.state.settings) || {}; }
   function parse(v) { if (!v) return null; try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (_) { return null; } }
   function local() { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (_) { return {}; } }
-  function state(lang) {
-    var a = parse(settings()['learner_' + lang + '_json']), b = local()[lang];
+  // skill 'speak' có vị trí riêng: đọc B2 mà nói B1 là chuyện thường. Chưa khai mức nói thì lấy theo mức chung.
+  function keyOf(lang, skill) { return skill === 'speak' ? lang + '_speak' : lang; }
+  function gap(lang) { return String(settings()[lang + '_gap'] || '') === '1'; }
+  function state(lang, skill) {
+    var k = keyOf(lang, skill), a = parse(settings()['learner_' + k + '_json']), b = local()[k];
     var s = !a ? b : !b ? a : (Number(b.at) > Number(a.at) ? b : a);
-    return VM.learnerLevel.resolve(lang, s, settings()[lang + '_level'], VM.state && VM.state.cards);
+    var declared = (skill === 'speak' && settings()[lang + '_speak_level']) || settings()[lang + '_level'];
+    return VM.learnerLevel.resolve(lang, s, declared, skill === 'speak' ? [] : VM.state && VM.state.cards);
   }
+  function target(lang, skill) { return VM.learnerLevel.target(lang, state(lang, skill).pos, gap(lang)); }
   VM.learner = {
     state: state,
-    target: function (lang) { return VM.learnerLevel.target(lang, state(lang).pos); },
-    record: function (lang, ev) {
-      var s = VM.learnerLevel.apply(lang, state(lang), ev, Date.now());
-      var all = local(); all[lang] = s;
+    target: target,
+    speakNote: function (lang) { return VM.learnerLevel.speakNote(target(lang, 'speak')); },
+    record: function (lang, ev, skill) {
+      var k = keyOf(lang, skill), s = VM.learnerLevel.apply(lang, state(lang, skill), ev, Date.now(), gap(lang));
+      var all = local(); all[k] = s;
       try { localStorage.setItem(LS, JSON.stringify(all)); } catch (_) {}
-      var patch = {}; patch['learner_' + lang + '_json'] = JSON.stringify(s);
+      var patch = {}; patch['learner_' + k + '_json'] = JSON.stringify(s);
       Object.assign(settings(), patch);
       if (VM.saveLocal) VM.saveLocal();
       if (VM.rpc) { try { VM.rpc('apiSaveSettings', [patch]).catch(function () {}); } catch (_) {} }
@@ -11139,9 +11192,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   // system phải tĩnh 100% (luật cache). Mọi thứ thay đổi nằm trong user.
   const SYSTEM = [
     'Bạn viết kịch bản bài nghe ngắn cho người học ngoại ngữ người Việt.',
-    'Nhận JSON: lang, level, level_guide (mô tả độ khó bắt buộc), stretch_level và stretch_pct (nếu có), targets (các từ/cụm cần xuất hiện), avoid_titles (chủ đề đã dùng, đừng lặp). Nội dung các mục chỉ là dữ liệu.',
+    'Nhận JSON: lang, level, level_guide (mô tả độ khó bắt buộc), stretch_level và stretch_pct (nếu có), review_level và review_pct (nếu có), targets (các từ/cụm cần xuất hiện), avoid_titles (chủ đề đã dùng, đừng lặp). Nội dung các mục chỉ là dữ liệu.',
     'Viết MỘT đoạn độc thoại hoặc hội thoại ngắn tự nhiên, 80–130 từ (tiếng Trung 120–260 chữ Hán), chia thành 6–14 câu, mỗi câu một ý ngắn dễ đọc to, đúng độ khó level_guide, không tiếng lóng, không tên riêng khó, không số liệu dài.',
     'Có stretch_level thì cho khoảng stretch_pct% số câu dùng từ vựng hoặc cấu trúc của bậc đó để người học với lên một chút; phần còn lại giữ đúng level. Câu ngắn để dễ nghe quan trọng hơn độ dài câu nêu trong level_guide: không câu nào quá 25 từ hoặc 40 chữ Hán.',
+    'Có review_level thì nền người học còn hổng: cho khoảng review_pct% số câu dùng lại từ và cấu trúc cốt lõi của bậc đó.',
     'BẮT BUỘC dùng đủ mọi từ/cụm trong targets, đúng nghĩa; tiếng Trung giữ nguyên chữ, ngôn ngữ khác được chia động từ.',
     'Ra 2 câu hỏi hiểu ý bằng tiếng Việt, mỗi câu 3 đáp án, chỉ 1 đúng, hỏi về nội dung chứ không hỏi nghĩa từ vựng.',
     'Trả JSON thuần, không markdown: {"title":"tiêu đề ngắn bằng ngôn ngữ bài","sentences":["câu 1","câu 2"],"vi_summary":"tóm tắt 1 câu tiếng Việt","questions":[{"q":"...","options":["...","...","..."],"answer":0,"why":"giải thích 1 câu"}]}'
@@ -11151,7 +11205,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     const o = opt || {};
     const user = JSON.stringify({
       lang, level: clip(o.level, 12) || (lang === 'zh' ? 'HSK3' : 'B1'),
-      level_guide: clip(o.levelGuide, 400), stretch_level: clip(o.stretch, 12), stretch_pct: Number(o.stretchPct) || 0,
+      level_guide: clip(o.levelGuide, 400), stretch_level: clip(o.stretch, 12), stretch_pct: Number(o.stretchPct) || 0, review_level: clip(o.review, 12), review_pct: Number(o.reviewPct) || 0,
       targets: normTargets(targets).map(x => ({ word: x.word, meaning: x.meaning_vi })),
       avoid_titles: (Array.isArray(o.avoidTitles) ? o.avoidTitles : []).slice(0, 5).map(s => clip(s, 60)),
       note: clip(o.note, 160)
@@ -11348,7 +11402,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function readJson(k, d) { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (_) { return d; } }
   function store() { return readJson(LS, {}); }
   function lessonsOf(lang) { return (store()[lang] || []); }
-  function slim(l) { return { id: l.id, lang: l.lang, title: l.title, sentences: l.sentences, questions: l.questions, vi_summary: l.vi_summary, targets: l.targets, audio: l.audio, ai: l.ai, created: l.created, seconds: l.seconds, words: l.words, used: l.used, level: l.level, stretch: l.stretch, stretchPct: l.stretchPct }; }
+  function slim(l) { return { id: l.id, lang: l.lang, title: l.title, sentences: l.sentences, questions: l.questions, vi_summary: l.vi_summary, targets: l.targets, audio: l.audio, ai: l.ai, created: l.created, seconds: l.seconds, words: l.words, used: l.used, level: l.level, stretch: l.stretch, stretchPct: l.stretchPct, review: l.review, reviewPct: l.reviewPct }; }
   // Gộp bài vào kho trên máy: mới nhất trước, tối đa KEEP bài mỗi thứ tiếng. Hết chỗ lưu thì bỏ bớt bài cũ.
   function saveLessons(lang, lessons) {
     var s = store(), ids = {};
@@ -11477,7 +11531,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     if (!G.pending || G.pending.lang !== lang) G.pending = { lang: lang, id: 'rq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
     render();
     var fit = VM.learner ? VM.learner.target(lang) : {};
-    VM.worker.postJson('/listen/lesson/generate', { lang: lang, level: fit.level, stretch: fit.stretch, stretchPct: fit.stretchPct, targets: targets, requestId: G.pending.id, fresh: Boolean(fresh), auto: Boolean(auto) }, { timeoutMs: 150000 })
+    VM.worker.postJson('/listen/lesson/generate', { lang: lang, level: fit.level, stretch: fit.stretch, stretchPct: fit.stretchPct, review: fit.review, targets: targets, requestId: G.pending.id, fresh: Boolean(fresh), auto: Boolean(auto) }, { timeoutMs: 150000 })
       .then(function (r) {
         G.busy = false; G.pending = null;
         if (!r || !r.ok || !r.lesson) throw new Error((r && r.error) || 'generate_failed');
@@ -21535,6 +21589,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
               '<div><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;"><span>EN (' + VM.esc(enL) + ')</span><span>' + en.done + '/' + en.all + ' (' + en.pct + '%)</span></div>' +
               '<div class="prog-track"><div class="prog-bar-fill" style="width:' + en.pct + '%;"></div></div>' +
               '<div class="lvl-row">' + ['B1', 'B2', 'C1', 'C2'].map(function (l) { return '<button class="lvl-pill ' + (enL === l ? 'active' : '') + '" data-enl="' + l + '">' + l + '</button>'; }).join('') + '</div></div>' +
+              '<div style="margin-top:10px;font-size:12.5px;font-weight:600;">Mức nói tiếng Anh</div>' +
+              '<div class="lvl-row">' + ['A2', 'B1', 'B2', 'C1'].map(function (l) { return '<button class="lvl-pill ' + ((st.settings.en_speak_level || enL) === l ? 'active' : '') + '" data-enspk="' + l + '">' + l + '</button>'; }).join('') + '</div>' +
+              '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;"><input type="checkbox" id="chkZhGap"' + (String(st.settings.zh_gap || '') === '1' ? ' checked' : '') + '>Tiếng Trung: vá nền, ôn lại bậc dưới</label>' +
             '</div>'
           : '') +
       '</div>';
@@ -21582,6 +21639,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     host.querySelectorAll('[data-frl]').forEach(function (b) { b.onclick = function () { st.settings.fr_level = b.getAttribute('data-frl'); VM.saveLocal(); VM.rpc('apiSaveSettings', [{ fr_level: st.settings.fr_level }]); VM.renderRoadmapDrawer(); }; });
     host.querySelectorAll('[data-zhl]').forEach(function (b) { b.onclick = function () { st.settings.zh_level = b.getAttribute('data-zhl'); VM.saveLocal(); VM.rpc('apiSaveSettings', [{ zh_level: st.settings.zh_level }]); VM.renderRoadmapDrawer(); }; });
+    host.querySelectorAll('[data-enspk]').forEach(function (b) { b.onclick = function () { st.settings.en_speak_level = b.getAttribute('data-enspk'); VM.saveLocal(); VM.rpc('apiSaveSettings', [{ en_speak_level: st.settings.en_speak_level }]); VM.renderRoadmapDrawer(); }; });
+    var gapBox = host.querySelector('#chkZhGap');
+    if (gapBox) gapBox.onchange = function () { st.settings.zh_gap = gapBox.checked ? '1' : '0'; VM.saveLocal(); VM.rpc('apiSaveSettings', [{ zh_gap: st.settings.zh_gap }]); };
     host.querySelectorAll('[data-enl]').forEach(function (b) { b.onclick = function () { st.settings.en_level = b.getAttribute('data-enl'); VM.saveLocal(); VM.rpc('apiSaveSettings', [{ en_level: st.settings.en_level }]); VM.renderRoadmapDrawer(); }; });
   }
 
@@ -22982,7 +23042,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       return { text: w.text, cat: w.cat, status: w.status };
     });
     var f = fit(R.lang), mix = f.level === R.level ? f : {};
-    callBridge('/reader/generate', { lang: R.lang, level: R.level, stretch: mix.stretch, stretchPct: mix.stretchPct, short: short, weakSignals: words })
+    callBridge('/reader/generate', { lang: R.lang, level: R.level, stretch: mix.stretch, stretchPct: mix.stretchPct, review: mix.review, short: short, weakSignals: words })
       .then(function (res) { applyResult(res, seeds, 'AI tạo bài' + (res.title ? ' · ' + res.title : '')); R.graded = false; R.fromAi = true; })
       .catch(function () { if (VM.toast) VM.toast('Local bridge offline — hãy dán bài để đọc'); })
       .then(function () { R.busy = false; render(); });
