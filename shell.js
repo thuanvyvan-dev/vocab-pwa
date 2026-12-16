@@ -33,6 +33,7 @@
   var UI_KEY = location.pathname.replace(/[^/]*$/, '') + '__ui_vocab';
 
   function rpc(fn, args) {
+    if (!cfg.exec) return Promise.reject(new Error('Chưa kết nối Sheet.'));
     return fetch(cfg.exec, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -213,6 +214,6 @@
     }
   });
 
-  if (!cfg.exec) setup();
+  if (!cfg.exec && location.hostname !== '127.0.0.1') setup();
   else start();
 })();

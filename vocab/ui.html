@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@92">
+<meta name="vocab-ver" content="@93">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1410,6 +1410,100 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 :root[data-theme="light"] :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]), :root[data-theme="light"] .g-btn:not(.know) { background-color: var(--card); }
 :root[data-theme="light"] .theme-seg button.on { background: var(--band); }
 
+/* Vụ án dữ liệu (tab Kỹ năng) */
+.cv-hero { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+.cv-hero h3 { margin: 0; font-size: 18px; }
+.cv-dots { display: flex; gap: 6px; }
+.cv-dot { width: 26px; height: 6px; border-radius: 3px; background: var(--line); }
+.cv-dot.on { background: var(--green); }
+.cv-clues summary, .sk-theory > summary, .cv-data > summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.cv-clues ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
+.sk-theory { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.sk-theory[open] > summary { margin-bottom: 10px; }
+.cv-screen { display: flex; flex-direction: column; gap: 10px; }
+.cv-screen h2 { margin: 0; }
+.cv-story, .cv-task { margin: 0; line-height: 1.65; }
+.cv-sch { margin-top: 6px; }
+.cv-sch summary { font-size: 13px; line-height: 2; }
+.cv-col, .cv-key { font: 12px ui-monospace, Consolas, monospace; padding: 3px 8px; margin: 2px 4px 2px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card2); color: var(--text); cursor: pointer; }
+.cv-sql { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: 14px/1.5 ui-monospace, Consolas, monospace; tab-size: 2; resize: vertical; }
+.cv-keys { display: flex; flex-wrap: wrap; }
+.cv-tw { overflow-x: auto; margin-top: 6px; }
+.cv-t { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.cv-t th, .cv-t td { padding: 5px 10px; border: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.cv-t th { background: var(--card2); color: var(--muted); font-weight: 600; }
+.cv-null { color: var(--muted); font-style: italic; }
+.sk-result.warn { border-left-color: var(--red); }
+
+/* Hôm nay */
+body[data-mastery="true"] .app { max-width: 996px; }
+body[data-mastery="true"] #langPills { display: none; }
+body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font-size: 12px; letter-spacing: .19em; color: var(--muted); font-weight: 800; }
+.um { line-height: 1.48; min-width: 0; overflow-wrap: anywhere; font-size: 15px; color: var(--text); }
+.um :is(h1,h2,h3,p,figure,blockquote,pre) { margin: 0 0 14px; }
+.um h1 { font-size: clamp(24px,4vw,32px); line-height: 1.17; letter-spacing: -.035em; }
+.um h2 { font-size: 19px; line-height: 1.35; }
+.um p, .um small, .um label, .um figcaption { color: var(--muted); }
+.um :is(button,select,textarea) { min-height: 42px; padding: 9px 13px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.um :is(button,select,textarea):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.um button:disabled { cursor: default; }
+.um-columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,354px),1fr)); gap: 24px; }
+.um-columns > *, .um-tree li > div { min-width: 0; }
+.um-head,.um-line,.um-stats,.um-actions,.um nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.um-head,.um-line { justify-content: space-between; margin-bottom: 16px; }
+.um-head { margin: -6px 0 18px; }
+.um-stats,.um-line { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.um-stats b { color: var(--text); }
+.um-head button { color: var(--accent2); }
+.um-hero, #um-step { padding: clamp(16px,3vw,26px); border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
+.um-hero { background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--blue) 12%, transparent),transparent 72%),var(--card); }
+.um .um-kicker { display: inline-block; text-transform: uppercase; font-size: 11px; letter-spacing: .11em; color: var(--accent2); font-weight: 800; }
+.um-mix { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 20px 0 8px; }
+.um-mix span { font-size: 13px; color: var(--muted); border-top: 2px solid var(--blue); padding: 9px 0 0; }
+.um-mix span:nth-child(2) { border-color: var(--rose); }
+.um-mix span:last-child { border-color: var(--accent); }
+.um-mix b { display: block; color: var(--text); font-size: 23px; }
+.um .um-primary { width: 100%; font-size: 16px; font-weight: 750; color: #101626; background: var(--accent); padding: 14px; border: 0; margin: 14px 0 0; }
+.um .um-primary:disabled { background: var(--card2); color: var(--muted); }
+.um-status { display: block; margin: 12px 0 0; }
+.um nav { gap: 5px; margin-bottom: 14px; }
+.um nav button { border: 0; flex: 1 0 auto; background: transparent; padding: 6px 9px; color: var(--muted); }
+.um nav button[aria-pressed="true"] { color: var(--text); background: var(--card2); }
+.um select,.um textarea { display: block; width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); margin: 6px 0 14px; font-size: 16px; }
+.um textarea { font-weight: 400; line-height: 1.5; resize: vertical; }
+.um-tree { padding: 0; margin: 16px 0 0; list-style: none; }
+.um-tree li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; position: relative; padding-bottom: 12px; }
+.um-tree li:not(:last-child)::before { position: absolute; content: ""; top: 28px; bottom: -28px; left: 14px; width: 2px; background: var(--border); }
+.um-tree li > span { z-index: 1; margin-top: 16px; height: 30px; line-height: 28px; font-weight: 750; text-align: center; border: 1px solid var(--border); border-radius: 50%; background: var(--card); }
+.um-tree li > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); gap: 8px; }
+.um .um-node { text-align: left; background: var(--card); border: 1px solid var(--accent); color: var(--text); }
+.um .um-node.won { border-color: var(--green); }
+.um .um-node:disabled { border-color: var(--border); color: var(--muted); opacity: 1; }
+.um-node small { display: block; margin-top: 4px; font-weight: 400; }
+.um .um-radar { text-align: center; }
+.um-radar svg { max-width: 260px; width: 100%; }
+.um table { width: 100%; text-align: left; font-size: 13px; border-collapse: collapse; }
+.um caption { text-align: left; font-weight: 700; margin: 8px 0; }
+.um :is(th,td) { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+.um details { padding: 10px 0; margin-bottom: 12px; }
+.um summary { cursor: pointer; color: var(--blue); padding: 6px 0; }
+.um pre, .um .um-code { font: 14px/1.6 Consolas,monospace; white-space: pre-wrap; }
+.um-scroll { overflow: auto; white-space: nowrap; max-height: 210px; }
+.um-modal { width: min(92vw,440px); border: 1px solid var(--border); border-radius: 18px; padding: 22px; background: var(--card); overscroll-behavior: contain; }
+.um-modal::backdrop { overflow: hidden; overscroll-behavior: contain; background: #020612bb; }
+#um-player { width: 100%; max-width: 660px; margin: 0 auto; padding: 6px 0 28px; }
+#um-player progress { display: block; width: 100%; height: 7px; accent-color: var(--accent); margin-bottom: 16px; }
+#um-player form { margin-top: 20px; }
+#um-player .um-lesson,#um-player blockquote { padding: 14px; border-left: 3px solid var(--blue); color: var(--text); background: var(--card2); white-space: pre-line; }
+#um-player label { display: block; margin-top: 18px; }
+#um-player h2 { white-space: pre-line; }
+#um-player .um-lesson { margin: 10px 0 20px; list-style-position: inside; }
+#um-player .um-lesson li + li { margin-top: 8px; }
+#um-player .um-lesson li::marker { font-weight: 700; color: var(--blue); }
+#um-later,#um-new,#um-record { width: 100%; margin-top: 10px; }
+#um-msg:not(:empty) { margin-top: 12px; color: var(--accent2); }
+@media (pointer: coarse) { .um button { min-height: 46px; } }
+
 </style>
 </head>
 <body>
@@ -1433,7 +1527,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@92</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@93</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1490,7 +1584,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ Google Sheet ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@92)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@93)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1531,7 +1625,7 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@92" };
+  var VM = { APP_VERSION: "@93" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -6394,7 +6488,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var BASE_URL = 'http' + ':' + '//127.0.0.1:17890';
   var HEALTH_TTL_MS = 8000;
   // AI trên máy tính thử lần lượt nhiều engine, một bài thường mất 30–60 giây.
-  var AI_ROUTE = /^\/(?:drill|sparring|skills|listen\/lesson)\//;
+  var AI_ROUTE = /^\/(?:drill|sparring|skills|mastery|listen\/lesson)\//;
   var AI_TIMEOUT_MS = 150000;
 
   function createWorkerClient(deps) {
@@ -13078,6 +13172,615 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   else VM.skills = api;
 })();
 
+  /* === ../core/sql-lite.js === */
+// Máy SQL nhỏ chạy ngay trên máy cho "Vụ án dữ liệu": SELECT, WHERE, JOIN/LEFT JOIN, GROUP BY, HAVING, ORDER BY, LIMIT.
+// Thuần local, 0 token, không mạng, không AI. Dùng chung cho test (require) và PWA (VM.sqlLite). Chỉ đọc dữ liệu, không có lệnh ghi.
+// db = { tables: { ten_bang: { cols: ['a','b'], rows: [[1,'x'], ...] } } }
+(function () {
+  'use strict';
+  const MAX_JOIN_ROWS = 20000;
+  const MAX_OUT_ROWS = 500;
+  const KEYWORDS = new Set(['select', 'distinct', 'from', 'where', 'group', 'by', 'having', 'order', 'limit', 'as', 'join', 'inner', 'left', 'outer', 'on', 'and', 'or', 'not', 'is', 'null', 'in', 'like', 'between', 'asc', 'desc']);
+  const CLAUSES = ['select', 'from', 'where', 'group', 'having', 'order', 'limit', 'join', 'inner', 'left'];
+  const AGGS = ['count', 'sum', 'avg', 'min', 'max'];
+  const FUNCS = ['round', 'upper', 'lower', 'length', 'coalesce', 'abs'];
+
+  class SqlError extends Error { constructor(msg) { super(msg); this.name = 'SqlError'; } }
+  const fail = m => { throw new SqlError(m); };
+
+  // Khoảng cách soạn thảo có hoán vị liền kề: "form" và "from" chỉ cách 1.
+  function dist(a, b) {
+    const d = [];
+    for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        const c = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  }
+  function nearest(word, list) {
+    const w = String(word).toLowerCase();
+    if (w.length < 3) return '';
+    let best = '', bd = 99;
+    list.forEach(x => {
+      if (x === w) return;
+      const d = dist(w, x);
+      if (d < bd) { bd = d; best = x; }
+    });
+    const lim = w.length <= 5 ? 1 : 2;
+    return bd <= lim ? best : '';
+  }
+
+  // ---- Tách từ ----
+  function tokenize(sql) {
+    const out = [];
+    const n = sql.length;
+    let i = 0;
+    while (i < n) {
+      const ch = sql[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '-' && sql[i + 1] === '-') { while (i < n && sql[i] !== '\n') i++; continue; }
+      const s = i;
+      if (/[A-Za-z_]/.test(ch)) {
+        while (i < n && /[A-Za-z0-9_]/.test(sql[i])) i++;
+        out.push({ t: 'id', v: sql.slice(s, i).toLowerCase(), s, e: i });
+        continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        while (i < n && /[0-9]/.test(sql[i])) i++;
+        if (sql[i] === '.' && /[0-9]/.test(sql[i + 1] || '')) { i++; while (i < n && /[0-9]/.test(sql[i])) i++; }
+        out.push({ t: 'num', v: Number(sql.slice(s, i)), s, e: i });
+        continue;
+      }
+      if (ch === "'") {
+        let str = '';
+        i++;
+        for (;;) {
+          if (i >= n) fail('Chữ trong dấu nháy đơn chưa được đóng. Nhớ đóng bằng dấu \' ở cuối.');
+          if (sql[i] === "'") { if (sql[i + 1] === "'") { str += "'"; i += 2; continue; } i++; break; }
+          str += sql[i++];
+        }
+        out.push({ t: 'str', v: str, s, e: i });
+        continue;
+      }
+      if (ch === '"' || ch === '`') fail('Chữ phải nằm trong dấu nháy ĐƠN, ví dụ \'Hùng\'. Dấu nháy kép không dùng được ở đây.');
+      const two = sql.slice(i, i + 2);
+      if (two === '<=' || two === '>=' || two === '<>' || two === '!=') { out.push({ t: 'sym', v: two, s, e: i + 2 }); i += 2; continue; }
+      if ('=<>+-*/,().;'.indexOf(ch) >= 0) { out.push({ t: 'sym', v: ch, s, e: i + 1 }); i++; continue; }
+      fail('Ký tự lạ "' + ch + '" trong câu lệnh.');
+    }
+    return out;
+  }
+
+  // ---- Phân tích cú pháp ----
+  function parse(sql) {
+    const toks = tokenize(sql);
+    let p = 0;
+    const isKw = (w, o) => { const t = toks[p + (o || 0)]; return !!t && t.t === 'id' && t.v === w; };
+    const isSym = (s, o) => { const t = toks[p + (o || 0)]; return !!t && t.t === 'sym' && t.v === s; };
+    const eatKw = w => (isKw(w) ? (p++, true) : false);
+    const eatSym = s => (isSym(s) ? (p++, true) : false);
+
+    function unexpected(need) {
+      const t = toks[p];
+      if (!t) fail('Câu lệnh kết thúc quá sớm' + (need ? ': ' + need : '') + '.');
+      const shown = sql.slice(t.s, t.e);
+      const near = t.t === 'id' ? nearest(t.v, CLAUSES.concat(['and', 'or', 'between', 'like'])) : '';
+      fail('Chưa hiểu "' + shown + '"' + (need ? ' (' + need + ')' : '') + '.' + (near ? ' Ý bạn là ' + near.toUpperCase() + '?' : ''));
+    }
+    const expectKw = (w, need) => { if (!eatKw(w)) unexpected(need || 'cần ' + w.toUpperCase()); };
+    const expectSym = (s, need) => { if (!eatSym(s)) unexpected(need || 'cần "' + s + '"'); };
+    function ident(need) {
+      const t = toks[p];
+      if (!t || t.t !== 'id' || KEYWORDS.has(t.v)) unexpected(need);
+      p++;
+      return t.v;
+    }
+    // Tên bí danh không có AS: bỏ qua nếu trông giống gõ nhầm từ khóa (WHER, FORM...) để báo lỗi đúng chỗ.
+    function optAlias() {
+      if (eatKw('as')) return ident('cần tên bí danh sau AS');
+      const t = toks[p];
+      if (t && t.t === 'id' && !KEYWORDS.has(t.v) && !nearest(t.v, CLAUSES)) { p++; return t.v; }
+      return null;
+    }
+
+    function parseExpr() { return parseOr(); }
+    function parseOr() { let l = parseAnd(); while (eatKw('or')) l = { k: 'bin', op: 'or', l, r: parseAnd() }; return l; }
+    function parseAnd() { let l = parseNot(); while (eatKw('and')) l = { k: 'bin', op: 'and', l, r: parseNot() }; return l; }
+    function parseNot() { if (eatKw('not')) return { k: 'not', x: parseNot() }; return parseCmp(); }
+    function parseCmp() {
+      let l = parseAdd();
+      for (;;) {
+        const t = toks[p];
+        if (t && t.t === 'sym' && ['=', '<>', '!=', '<', '>', '<=', '>='].indexOf(t.v) >= 0) {
+          p++;
+          l = { k: 'bin', op: t.v === '!=' ? '<>' : t.v, l, r: parseAdd() };
+          continue;
+        }
+        if (eatKw('is')) { const neg = eatKw('not'); expectKw('null', 'sau IS phải là NULL hoặc NOT NULL'); l = { k: 'isnull', x: l, neg }; continue; }
+        let neg = false;
+        if (isKw('not') && (isKw('in', 1) || isKw('like', 1) || isKw('between', 1))) { p++; neg = true; }
+        if (eatKw('in')) {
+          expectSym('(', 'IN cần danh sách trong ngoặc');
+          const list = [parseExpr()];
+          while (eatSym(',')) list.push(parseExpr());
+          expectSym(')', 'thiếu ngoặc đóng của IN');
+          l = { k: 'in', x: l, list, neg };
+          continue;
+        }
+        if (eatKw('like')) { l = { k: 'like', x: l, pat: parseAdd(), neg }; continue; }
+        if (eatKw('between')) { const lo = parseAdd(); expectKw('and', 'BETWEEN a AND b'); const hi = parseAdd(); l = { k: 'between', x: l, lo, hi, neg }; continue; }
+        break;
+      }
+      return l;
+    }
+    function parseAdd() {
+      let l = parseMul();
+      for (;;) {
+        if (isSym('+') || isSym('-')) { const op = toks[p++].v; l = { k: 'bin', op, l, r: parseMul() }; } else break;
+      }
+      return l;
+    }
+    function parseMul() {
+      let l = parseUnary();
+      for (;;) {
+        if (isSym('*') || isSym('/')) { const op = toks[p++].v; l = { k: 'bin', op, l, r: parseUnary() }; } else break;
+      }
+      return l;
+    }
+    function parseUnary() { if (eatSym('-')) return { k: 'neg', x: parseUnary() }; return parsePrimary(); }
+    function parsePrimary() {
+      const t = toks[p];
+      if (!t) unexpected('thiếu một giá trị hoặc tên cột');
+      if (t.t === 'num') { p++; return { k: 'lit', v: t.v }; }
+      if (t.t === 'str') { p++; return { k: 'lit', v: t.v }; }
+      if (eatSym('(')) { const e = parseExpr(); expectSym(')', 'thiếu ngoặc đóng'); return e; }
+      if (t.t === 'id' && t.v === 'null') { p++; return { k: 'lit', v: null }; }
+      if (t.t === 'id' && isSym('(', 1)) {
+        const name = t.v;
+        p += 2;
+        if (AGGS.indexOf(name) >= 0) {
+          if (name === 'count' && eatSym('*')) { expectSym(')'); return { k: 'agg', fn: 'count', star: true }; }
+          const distinct = eatKw('distinct');
+          const arg = parseExpr();
+          expectSym(')', 'thiếu ngoặc đóng của ' + name.toUpperCase());
+          return { k: 'agg', fn: name, distinct, arg };
+        }
+        if (FUNCS.indexOf(name) >= 0) {
+          const args = [];
+          if (!isSym(')')) { args.push(parseExpr()); while (eatSym(',')) args.push(parseExpr()); }
+          expectSym(')', 'thiếu ngoặc đóng của ' + name.toUpperCase());
+          return { k: 'fn', name, args };
+        }
+        const near = nearest(name, AGGS.concat(FUNCS));
+        fail('Chưa có hàm "' + name.toUpperCase() + '".' + (near ? ' Ý bạn là ' + near.toUpperCase() + '?' : ' Các hàm dùng được: ' + AGGS.concat(FUNCS).join(', ').toUpperCase() + '.'));
+      }
+      if (t.t === 'id' && !KEYWORDS.has(t.v)) {
+        p++;
+        if (eatSym('.')) { const c = ident('cần tên cột sau dấu chấm'); return { k: 'col', table: t.v, name: c }; }
+        return { k: 'col', table: null, name: t.v };
+      }
+      unexpected('cần một giá trị hoặc tên cột');
+    }
+
+    function tableRef() {
+      const name = ident('cần tên bảng');
+      return { name, alias: optAlias() || name };
+    }
+
+    expectKw('select', 'câu lệnh phải bắt đầu bằng SELECT');
+    const q = { distinct: false, items: [], from: null, joins: [], where: null, group: [], having: null, order: [], limit: null };
+    q.distinct = eatKw('distinct');
+    for (;;) {
+      if (isSym('*')) { p++; q.items.push({ star: true, table: null }); } else if (toks[p] && toks[p].t === 'id' && isSym('.', 1) && isSym('*', 2)) {
+        q.items.push({ star: true, table: toks[p].v }); p += 3;
+      } else {
+        const a = p;
+        const expr = parseExpr();
+        const text = sql.slice(toks[a].s, toks[p - 1].e);
+        q.items.push({ expr, alias: optAlias(), text });
+      }
+      if (!eatSym(',')) break;
+    }
+    if (!isKw('from')) unexpected('sau danh sách cột phải là FROM');
+    p++;
+    q.from = tableRef();
+    for (;;) {
+      let kind = null;
+      if (isKw('left')) { p++; eatKw('outer'); expectKw('join', 'LEFT phải đi kèm JOIN'); kind = 'left'; } else if (isKw('inner')) { p++; expectKw('join', 'INNER phải đi kèm JOIN'); kind = 'inner'; } else if (eatKw('join')) kind = 'inner';
+      if (!kind) break;
+      const ref = tableRef();
+      if (!isKw('on')) fail('JOIN cần mệnh đề ON để nói hai bảng khớp nhau ở cột nào, ví dụ: ON a.ma = b.ma.');
+      p++;
+      q.joins.push({ kind, ref, on: parseExpr() });
+    }
+    if (eatKw('where')) q.where = parseExpr();
+    if (isKw('group')) { p++; expectKw('by', 'GROUP BY'); q.group.push(parseExpr()); while (eatSym(',')) q.group.push(parseExpr()); }
+    if (eatKw('having')) q.having = parseExpr();
+    if (isKw('order')) {
+      p++; expectKw('by', 'ORDER BY');
+      do { const e = parseExpr(); const desc = eatKw('desc'); if (!desc) eatKw('asc'); q.order.push({ expr: e, desc }); } while (eatSym(','));
+    }
+    if (eatKw('limit')) { const t = toks[p]; if (!t || t.t !== 'num') unexpected('LIMIT cần một con số'); p++; q.limit = t.v; }
+    eatSym(';');
+    if (p < toks.length) unexpected('phần này không thuộc câu lệnh, kiểm tra thứ tự SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY');
+    return q;
+  }
+
+  // ---- Giải nghĩa cột ----
+  function resolveCol(n, sources) {
+    if (n.table) {
+      const si = sources.findIndex(s => s.alias === n.table);
+      if (si < 0) fail('Không có bảng "' + n.table + '" trong FROM. Đang có: ' + sources.map(s => s.alias).join(', ') + '.');
+      const ci = sources[si].table.cols.indexOf(n.name);
+      if (ci < 0) {
+        const near = nearest(n.name, sources[si].table.cols);
+        fail('Bảng "' + n.table + '" không có cột "' + n.name + '".' + (near ? ' Ý bạn là ' + near + '?' : ' Các cột: ' + sources[si].table.cols.join(', ') + '.'));
+      }
+      return { k: 'col', si, ci, name: n.name };
+    }
+    const hits = [];
+    sources.forEach((s, si) => { const ci = s.table.cols.indexOf(n.name); if (ci >= 0) hits.push({ si, ci }); });
+    if (hits.length === 1) return { k: 'col', si: hits[0].si, ci: hits[0].ci, name: n.name };
+    if (hits.length > 1) fail('Cột "' + n.name + '" có ở nhiều bảng nên chưa rõ lấy bảng nào. Ghi rõ dạng ten_bang.' + n.name + '.');
+    const all = [];
+    sources.forEach(s => s.table.cols.forEach(c => all.push(c)));
+    const near = nearest(n.name, all);
+    fail('Không có cột "' + n.name + '".' + (near ? ' Ý bạn là ' + near + '?' : ' Các cột đang có: ' + all.join(', ') + '.'));
+  }
+
+  function analyze(n, sources, opt) {
+    const a = x => analyze(x, sources, opt);
+    switch (n.k) {
+      case 'lit': return n;
+      case 'col': return resolveCol(n, sources);
+      case 'bin': return { k: 'bin', op: n.op, l: a(n.l), r: a(n.r) };
+      case 'not': return { k: 'not', x: a(n.x) };
+      case 'neg': return { k: 'neg', x: a(n.x) };
+      case 'isnull': return { k: 'isnull', x: a(n.x), neg: n.neg };
+      case 'in': return { k: 'in', x: a(n.x), list: n.list.map(a), neg: n.neg };
+      case 'like': return { k: 'like', x: a(n.x), pat: a(n.pat), neg: n.neg };
+      case 'between': return { k: 'between', x: a(n.x), lo: a(n.lo), hi: a(n.hi), neg: n.neg };
+      case 'fn': return { k: 'fn', name: n.name, args: n.args.map(a) };
+      case 'agg':
+        if (opt.noAgg) fail('Hàm gộp (SUM, COUNT, AVG...) không dùng được trong ' + opt.noAgg + ' vì nó lọc từng dòng, trước khi gom nhóm. Muốn lọc theo kết quả gộp thì dùng HAVING.');
+        if (opt.inAgg) fail('Không đặt hàm gộp bên trong một hàm gộp khác.');
+        return n.star ? n : { k: 'agg', fn: n.fn, distinct: !!n.distinct, arg: analyze(n.arg, sources, Object.assign({}, opt, { inAgg: true })) };
+      default: return n;
+    }
+  }
+  function hasAgg(n) {
+    if (!n || typeof n !== 'object') return false;
+    if (n.k === 'agg') return true;
+    return Object.keys(n).some(k => { const v = n[k]; return Array.isArray(v) ? v.some(hasAgg) : (v && typeof v === 'object' ? hasAgg(v) : false); });
+  }
+
+  // ---- Tính giá trị ----
+  const isNum = v => typeof v === 'number';
+  function cmp(a, b) {
+    if (isNum(a) && isNum(b)) return a < b ? -1 : a > b ? 1 : 0;
+    const x = String(a), y = String(b);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+  const truthy = v => v === true;
+  function ev(n, c) {
+    if (c.grp && n.k !== 'lit' && n.k !== 'agg' && c.allowed.has(JSON.stringify(n))) return ev(n, { row: c.grp[0], grp: null });
+    switch (n.k) {
+      case 'lit': return n.v;
+      case 'col':
+        if (c.grp) fail('Cột "' + n.name + '" nằm ngoài hàm gộp nên phải có mặt trong GROUP BY (hoặc bọc bằng SUM, COUNT, MAX...).');
+        return c.row[n.si] ? c.row[n.si][n.ci] : null;
+      case 'neg': { const v = ev(n.x, c); return v === null ? null : -v; }
+      case 'not': { const v = ev(n.x, c); return v === null ? null : !v; }
+      case 'isnull': { const v = ev(n.x, c) === null; return n.neg ? !v : v; }
+      case 'bin': {
+        if (n.op === 'and') { const l = ev(n.l, c), r = ev(n.r, c); return (l === false || r === false) ? false : (l === null || r === null) ? null : true; }
+        if (n.op === 'or') { const l = ev(n.l, c), r = ev(n.r, c); return (l === true || r === true) ? true : (l === null || r === null) ? null : false; }
+        const l = ev(n.l, c), r = ev(n.r, c);
+        if (l === null || r === null) return null;
+        switch (n.op) {
+          case '=': return cmp(l, r) === 0;
+          case '<>': return cmp(l, r) !== 0;
+          case '<': return cmp(l, r) < 0;
+          case '>': return cmp(l, r) > 0;
+          case '<=': return cmp(l, r) <= 0;
+          case '>=': return cmp(l, r) >= 0;
+          default: {
+            if (!isNum(l) || !isNum(r)) fail('Phép ' + n.op + ' chỉ tính được trên số.');
+            if (n.op === '+') return l + r;
+            if (n.op === '-') return l - r;
+            if (n.op === '*') return l * r;
+            return r === 0 ? null : l / r;
+          }
+        }
+      }
+      case 'in': {
+        const v = ev(n.x, c);
+        if (v === null) return null;
+        let sawNull = false, hit = false;
+        n.list.forEach(e => { const x = ev(e, c); if (x === null) sawNull = true; else if (cmp(v, x) === 0) hit = true; });
+        const r = hit ? true : sawNull ? null : false;
+        return r === null ? null : (n.neg ? !r : r);
+      }
+      case 'between': {
+        const v = ev(n.x, c), lo = ev(n.lo, c), hi = ev(n.hi, c);
+        if (v === null || lo === null || hi === null) return null;
+        const r = cmp(v, lo) >= 0 && cmp(v, hi) <= 0;
+        return n.neg ? !r : r;
+      }
+      case 'like': {
+        const v = ev(n.x, c), pat = ev(n.pat, c);
+        if (v === null || pat === null) return null;
+        const rx = new RegExp('^' + String(pat).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'is');
+        const r = rx.test(String(v));
+        return n.neg ? !r : r;
+      }
+      case 'fn': {
+        const args = n.args.map(x => ev(x, c));
+        if (n.name === 'coalesce') { const f = args.find(x => x !== null); return f === undefined ? null : f; }
+        if (args.some(x => x === null)) return null;
+        if (n.name === 'upper') return String(args[0]).toUpperCase();
+        if (n.name === 'lower') return String(args[0]).toLowerCase();
+        if (n.name === 'length') return String(args[0]).length;
+        if (n.name === 'abs') return Math.abs(args[0]);
+        const f = Math.pow(10, args[1] || 0);
+        return Math.round(args[0] * f) / f;
+      }
+      case 'agg': {
+        const rows = c.grp || [];
+        if (n.star) return rows.length;
+        let vals = rows.map(r => ev(n.arg, { row: r, grp: null })).filter(v => v !== null);
+        if (n.distinct) vals = Array.from(new Set(vals));
+        if (n.fn === 'count') return vals.length;
+        if (!vals.length) return null;
+        if (n.fn === 'min') return vals.reduce((a, b) => (cmp(b, a) < 0 ? b : a));
+        if (n.fn === 'max') return vals.reduce((a, b) => (cmp(b, a) > 0 ? b : a));
+        if (vals.some(v => !isNum(v))) fail(n.fn.toUpperCase() + ' chỉ tính được trên cột số.');
+        const sum = vals.reduce((a, b) => a + b, 0);
+        return n.fn === 'sum' ? sum : sum / vals.length;
+      }
+      default: return null;
+    }
+  }
+
+  // ---- Chạy ----
+  function run(sql, db) {
+    const q = parse(String(sql || ''));
+    const tables = (db && db.tables) || {};
+    const getTable = ref => {
+      const t = tables[ref.name];
+      if (!t) {
+        const near = nearest(ref.name, Object.keys(tables));
+        fail('Không có bảng "' + ref.name + '".' + (near ? ' Ý bạn là ' + near + '?' : ' Các bảng đang có: ' + Object.keys(tables).join(', ') + '.'));
+      }
+      return { alias: ref.alias, table: t };
+    };
+    const sources = [getTable(q.from)];
+    let rows = sources[0].table.rows.map(r => [r]);
+    q.joins.forEach(j => {
+      const src = getTable(j.ref);
+      if (sources.some(s => s.alias === src.alias)) fail('Bảng "' + src.alias + '" xuất hiện hai lần, hãy đặt bí danh khác cho một bảng.');
+      sources.push(src);
+      const on = analyze(j.on, sources, { noAgg: 'ON' });
+      const next = [];
+      rows.forEach(l => {
+        let matched = false;
+        src.table.rows.forEach(r => {
+          if (truthy(ev(on, { row: l.concat([r]), grp: null }))) { matched = true; next.push(l.concat([r])); }
+        });
+        if (!matched && j.kind === 'left') next.push(l.concat([null]));
+        if (next.length > MAX_JOIN_ROWS) fail('Ghép bảng ra hơn ' + MAX_JOIN_ROWS + ' dòng. Kiểm tra lại điều kiện ON, có thể nó chưa nối đúng cột.');
+      });
+      rows = next;
+    });
+    if (q.where) {
+      const w = analyze(q.where, sources, { noAgg: 'WHERE' });
+      rows = rows.filter(r => truthy(ev(w, { row: r, grp: null })));
+    }
+
+    // Cột đầu ra
+    const items = [];
+    q.items.forEach(it => {
+      if (it.star) {
+        sources.forEach((s, si) => {
+          if (it.table && it.table !== s.alias) return;
+          s.table.cols.forEach((name, ci) => items.push({ expr: { k: 'col', si, ci, name }, name }));
+        });
+        if (it.table && !sources.some(s => s.alias === it.table)) fail('Không có bảng "' + it.table + '" trong FROM.');
+      } else {
+        const expr = analyze(it.expr, sources, {});
+        items.push({ expr, name: it.alias || (expr.k === 'col' ? expr.name : it.text) });
+      }
+    });
+    const group = q.group.map(g => analyze(g, sources, { noAgg: 'GROUP BY' }));
+    const having = q.having ? analyze(q.having, sources, {}) : null;
+    const order = q.order.map(o => {
+      const e = o.expr;
+      if (e.k === 'lit' && isNum(e.v)) {
+        if (e.v < 1 || e.v > items.length) fail('ORDER BY ' + e.v + ' vượt quá số cột (' + items.length + ').');
+        return { pos: e.v - 1, desc: o.desc };
+      }
+      if (e.k === 'col' && !e.table) {
+        const i = items.findIndex(x => x.name === e.name);
+        if (i >= 0) return { pos: i, desc: o.desc };
+      }
+      return { expr: analyze(e, sources, {}), desc: o.desc };
+    });
+    const grouped = group.length > 0 || items.some(i => hasAgg(i.expr)) || hasAgg(having) || order.some(o => o.expr && hasAgg(o.expr));
+    if (grouped && q.items.some(i => i.star)) fail('SELECT * không đi cùng GROUP BY hay hàm gộp. Hãy liệt kê từng cột.');
+    if (having && !grouped) fail('HAVING dùng để lọc nhóm, cần có GROUP BY hoặc hàm gộp như COUNT, SUM.');
+
+    let recs; // mỗi dòng: { out: [...], ctx }
+    if (grouped) {
+      const allowed = new Set(group.map(g => JSON.stringify(g)));
+      const map = new Map();
+      rows.forEach(r => {
+        const key = JSON.stringify(group.map(g => ev(g, { row: r, grp: null })));
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(r);
+      });
+      if (!group.length && !map.size) map.set('', []);
+      recs = [];
+      map.forEach(grp => {
+        const ctx = { row: null, grp, allowed };
+        if (having && !truthy(ev(having, ctx))) return;
+        recs.push({ out: items.map(i => ev(i.expr, ctx)), ctx });
+      });
+    } else {
+      recs = rows.map(r => { const ctx = { row: r, grp: null }; return { out: items.map(i => ev(i.expr, ctx)), ctx }; });
+    }
+    if (order.length) {
+      const keyed = recs.map((rec, idx) => ({ rec, idx, keys: order.map(o => (o.expr ? ev(o.expr, rec.ctx) : rec.out[o.pos])) }));
+      keyed.sort((x, y) => {
+        for (let i = 0; i < order.length; i++) {
+          const a = x.keys[i], b = y.keys[i];
+          let d = a === null ? (b === null ? 0 : -1) : b === null ? 1 : cmp(a, b);
+          if (order[i].desc) d = -d;
+          if (d) return d;
+        }
+        return x.idx - y.idx;
+      });
+      recs = keyed.map(k => k.rec);
+    }
+    let out = recs.map(r => r.out);
+    if (q.distinct) {
+      const seen = new Set();
+      out = out.filter(r => { const k = JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; });
+    }
+    if (q.limit !== null) out = out.slice(0, q.limit);
+    const total = out.length;
+    return { columns: items.map(i => i.name), rows: out.slice(0, MAX_OUT_ROWS), total };
+  }
+
+  // So kết quả người học với đáp án: so theo vị trí cột, bỏ qua tên cột; chỉ so thứ tự khi đáp án có ORDER BY.
+  const norm = v => (isNum(v) ? Math.round(v * 1e6) / 1e6 : v);
+  function sameResult(actual, expected, ordered) {
+    if (actual.columns.length !== expected.columns.length) {
+      return { ok: false, reason: 'cols', msg: 'Kết quả của bạn có ' + actual.columns.length + ' cột, vụ này cần ' + expected.columns.length + ' cột.' };
+    }
+    const keys = r => r.map(x => JSON.stringify(x.map(norm)));
+    const a = keys(actual.rows), b = keys(expected.rows);
+    const count = list => list.reduce((m, k) => m.set(k, (m.get(k) || 0) + 1), new Map());
+    const ca = count(a), cb = count(b);
+    let extra = 0, missing = 0;
+    ca.forEach((n, k) => { extra += Math.max(0, n - (cb.get(k) || 0)); });
+    cb.forEach((n, k) => { missing += Math.max(0, n - (ca.get(k) || 0)); });
+    if (extra || missing) {
+      const parts = [];
+      if (extra) parts.push('thừa ' + extra + ' dòng');
+      if (missing) parts.push('thiếu ' + missing + ' dòng');
+      return { ok: false, reason: 'rows', extra, missing, msg: 'Chưa khớp: ' + parts.join(', ') + '.' };
+    }
+    if (ordered && a.join('|') !== b.join('|')) return { ok: false, reason: 'order', msg: 'Đúng các dòng rồi nhưng thứ tự chưa đúng, thử thêm ORDER BY.' };
+    return { ok: true, msg: '' };
+  }
+
+  const api = { run, parse, tokenize, sameResult, SqlError, MAX_JOIN_ROWS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.sqlLite = api;
+})();
+
+  /* === ../core/sql-cases.js === */
+// "Vụ án dữ liệu": chuỗi 4 ca ngắn (~5 phút) trên kho hàng giả, gõ SQL thật và thấy kết quả ngay. Không AI, 0 token.
+// Mỗi ca có lời giải (solution) chạy bằng chính máy SQL để lấy đáp án, nên đổi dữ liệu không làm lệch đáp án.
+// Giàn giáo giảm dần: ca 1 gần như điền chỗ trống, ca 4 tự viết hết. Giải xong ca nào thì mở khóa thẻ ôn của kỹ năng tương ứng.
+(function () {
+  'use strict';
+  const S = typeof module !== 'undefined' && module.exports ? require('./sql-lite') : VM.sqlLite;
+
+  const DB = {
+    tables: {
+      hang_hoa: {
+        cols: ['ma', 'ten', 'don_gia'],
+        rows: [['SON-01', 'Sơn nước trắng 18L', 850000], ['SON-07', 'Sơn chống thấm 5L', 420000], ['XM-02', 'Xi măng PC40', 95000], ['GACH-03', 'Gạch men 60x60', 210000],
+          ['KEO-04', 'Keo dán gạch', 130000], ['VIT-05', 'Vít bắn tôn (hộp)', 60000], ['BON-06', 'Bồn nước 1000L', 3200000]]
+      },
+      nhap_kho: {
+        cols: ['id', 'ma', 'so_luong', 'ngay'],
+        rows: [['N1', 'SON-01', 60, '2026-12-01'], ['N2', 'XM-02', 200, '2026-12-01'], ['N3', 'GACH-03', 120, '2026-12-01'], ['N4', 'KEO-04', 80, '2026-12-02'],
+          ['N5', 'VIT-05', 150, '2026-12-02'], ['N6', 'BON-06', 6, '2026-12-03'], ['N7', 'SON-01', 40, '2026-12-08']]
+      },
+      xuat_kho: {
+        cols: ['id', 'ma', 'so_luong', 'ngay', 'gio', 'nguoi'],
+        rows: [['X1', 'SON-01', 20, '2026-12-02', 9, 'Lan'], ['X2', 'XM-02', 80, '2026-12-02', 10, 'Hùng'], ['X3', 'GACH-03', 40, '2026-12-03', 14, 'Lan'],
+          ['X4', 'KEO-04', 25, '2026-12-04', 8, 'Minh'], ['X5', 'XM-02', 70, '2026-12-05', 15, 'Hùng'], ['X6', 'SON-07', 40, '2026-12-09', 23, 'Hùng'],
+          ['X7', 'BON-06', 2, '2026-12-07', 11, 'Lan'], ['X8', 'VIT-05', 30, '2026-12-09', 22, 'Minh'], ['X9', 'SON-01', 25, '2026-12-10', 16, 'Minh'],
+          ['X10', 'GACH-03', 50, '2026-12-11', 13, 'Hùng'], ['X11', 'KEO-04', 30, '2026-12-12', 9, 'Lan']]
+      }
+    }
+  };
+
+  // skill = kỹ năng ở tab Kỹ năng được mở khóa thẻ ôn khi giải xong ca này.
+  const CASES = [
+    {
+      id: 'kho1', skill: 'sql_select_where', title: 'Ai xuất hàng lúc nửa đêm?',
+      story: 'Chú Tư thủ kho gọi lúc 7 giờ sáng: "Kho Bình Dương lệch số, có 40 thùng sơn không cánh mà bay. Chú nghi có ai xuất hàng ngoài giờ." Bạn mở sổ xuất kho, cả tuần có 11 phiếu. Chỉ cần lọc ra những phiếu xuất từ 22 giờ trở đi.',
+      task: 'Lấy các phiếu xuất kho từ 22 giờ trở đi. Lấy 4 cột: id, nguoi, ma, so_luong.',
+      starter: 'SELECT id, nguoi, ma, so_luong\nFROM xuat_kho\nWHERE ',
+      hints: ['Cột gio là số nguyên (giờ trong ngày). "Từ 22 giờ trở đi" nghĩa là gio lớn hơn hoặc bằng 22.', 'Điền nốt dòng WHERE: WHERE gio >= 22'],
+      solution: 'SELECT id, nguoi, ma, so_luong FROM xuat_kho WHERE gio >= 22',
+      reveal: 'Có hai phiếu ban đêm: Hùng xuất 40 lô SON-07 lúc 23 giờ, Minh xuất 30 hộp vít lúc 22 giờ. Lô SON-07 trùng đúng số 40 mà chú Tư nói.',
+      lesson: 'WHERE lọc DÒNG, SELECT chọn CỘT.'
+    },
+    {
+      id: 'kho2', skill: 'sql_join', title: 'SON-07 là hàng gì, đáng bao nhiêu?',
+      story: 'Phiếu chỉ ghi mã SON-07 chứ không ghi tên hay giá. Tên và đơn giá nằm ở bảng hang_hoa, nên phải ghép hai bảng lại bằng cột mã hàng.',
+      task: 'Với các phiếu xuất từ 22 giờ trở đi, lấy 3 cột: tên hàng (ten), số lượng (so_luong) và giá trị (so_luong * don_gia, đặt tên gia_tri).',
+      starter: 'SELECT h.ten, x.so_luong, x.so_luong * h.don_gia AS gia_tri\nFROM xuat_kho x\nJOIN hang_hoa h ON ',
+      hints: ['JOIN cần nói hai bảng khớp nhau ở cột nào: cột ma của cả hai bảng.', 'ON x.ma = h.ma rồi thêm dòng WHERE x.gio >= 22'],
+      solution: 'SELECT h.ten, x.so_luong, x.so_luong * h.don_gia AS gia_tri FROM xuat_kho x JOIN hang_hoa h ON x.ma = h.ma WHERE x.gio >= 22',
+      reveal: 'Lô Sơn chống thấm 5L, 40 thùng, trị giá 16.800.000 đồng, xuất lúc 23 giờ. Không nhỏ, đáng để điều tra tiếp.',
+      lesson: 'JOIN nối hai bảng qua cột chung, ON nói cột nào khớp.'
+    },
+    {
+      id: 'kho3', skill: 'sql_group_by', title: 'Hùng có phải đầu mối không?',
+      story: 'Chú Tư nghi Hùng vì tên anh ấy ở phiếu SON-07. Trước khi kết luận, hãy xem từng người đã xuất tổng cộng bao nhiêu trong tuần. Chỉ quan tâm người xuất trên 100 đơn vị.',
+      task: 'Tính tổng số lượng xuất của từng người, chỉ giữ người có tổng trên 100. Lấy 2 cột: nguoi và tong (tổng so_luong).',
+      starter: 'SELECT nguoi, SUM(so_luong) AS tong\nFROM xuat_kho\n',
+      hints: ['Gom theo từng người bằng GROUP BY nguoi.', 'Lọc theo kết quả gộp thì dùng HAVING chứ không dùng WHERE: HAVING SUM(so_luong) > 100'],
+      solution: 'SELECT nguoi, SUM(so_luong) AS tong FROM xuat_kho GROUP BY nguoi HAVING SUM(so_luong) > 100',
+      reveal: 'Chỉ Hùng vượt 100, tổng 240. Nhưng 200 trong đó là xi măng và gạch xuất ban ngày, vì anh ấy phụ trách vật liệu thô. Chỉ lô sơn chống thấm là bất thường. Chưa thể kết luận Hùng lấy trộm.',
+      lesson: 'GROUP BY gom nhóm, HAVING lọc nhóm sau khi gom.'
+    },
+    {
+      id: 'kho4', skill: 'sql_null', title: 'Lô hàng chưa từng được nhập',
+      story: 'Một ý nghĩ chợt đến: nếu SON-07 chưa bao giờ được nhập kho thì tồn kho sẽ báo âm, và cả kho tưởng là mất hàng. Phải tìm những phiếu xuất mà mã hàng đó KHÔNG có dòng nhập nào tương ứng. Lần này tự viết hết, chỉ có sơ đồ bảng để nhìn.',
+      task: 'Tìm các phiếu xuất kho có mã hàng chưa từng được nhập. Lấy 3 cột: id, ma, so_luong của phiếu xuất.',
+      starter: '',
+      hints: ['Giữ trọn bảng xuất kho rồi nối với bảng nhập qua cột ma: dùng LEFT JOIN từ xuat_kho.', 'Phiếu nào không có dòng nhập thì cột bên bảng nhập là NULL. Lọc bằng WHERE n.id IS NULL (không dùng = NULL).'],
+      solution: 'SELECT x.id, x.ma, x.so_luong FROM xuat_kho x LEFT JOIN nhap_kho n ON n.ma = x.ma WHERE n.id IS NULL',
+      reveal: 'Phiếu X6: SON-07 xuất 40 nhưng chưa có phiếu nhập nào. Không ai lấy trộm cả, chỉ là lô hàng này về kho mà không ai nhập sổ. Vụ án khép lại, và bạn vừa dùng SQL để tìm ra một lỗ hổng quy trình.',
+      lesson: 'LEFT JOIN giữ trọn bảng trái, dòng không khớp thành NULL, rồi lọc IS NULL để tìm "cái bị thiếu".'
+    }
+  ];
+
+  const byId = id => CASES.find(c => c.id === id) || null;
+  const expected = c => S.run(c.solution, DB);
+  // Chấm một câu SQL của người học: { ok, msg, result?, error? }
+  function grade(c, sql) {
+    let res;
+    try { res = S.run(sql, DB); } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+    const exp = expected(c);
+    const ordered = /\border\s+by\b/i.test(c.solution);
+    const v = S.sameResult(res, exp, ordered);
+    return { ok: v.ok, msg: v.msg, result: res };
+  }
+  function run(sql) { return S.run(sql, DB); }
+  function schema() {
+    return Object.keys(DB.tables).map(n => ({ name: n, cols: DB.tables[n].cols.slice(), rows: DB.tables[n].rows.length }));
+  }
+  // Ca kế tiếp chưa giải; null nếu đã giải hết.
+  function nextCase(solved) { return CASES.find(c => !(solved && solved[c.id])) || null; }
+
+  const api = { DB, CASES, byId, grade, run, schema, nextCase, expected };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.sqlCases = api;
+})();
+
   /* === ../core/sentence-drill.js === */
 // Luyện câu: chọn câu vừa sức và gợi ý khung. Thuần local, dùng chung cho worker (require) và PWA (VM.sentenceDrill).
 (function () {
@@ -13836,6 +14539,533 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       due: Number(c.due) || t
     };
   };
+
+  /* === ../core/mastery-engine.js === */
+// @ts-check
+/* Pure projection shared by the PWA and SQLite. Times are UTC milliseconds. */
+(function () {
+  'use strict';
+  const fsrs = typeof module !== 'undefined' && module.exports ? require('../worker/fsrs') : VM.FSRS;
+  const DAY = 86400000;
+  const prior = { initial: .12, learn: .18, guess: .2, slip: .1 };
+  const causes = ['phonetic', 'syntax', 'model', 'calculation', 'recall', 'assumption', 'transfer'];
+  const threshold = .15;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const day = t => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+
+  function bkt(p, pass, params = prior) {
+    const { learn, guess, slip } = params;
+    const known = p * (pass ? 1 - slip : slip);
+    const unknown = (1 - p) * (pass ? guess : 1 - guess);
+    const posterior = known / (known + unknown);
+    return posterior + (1 - posterior) * learn;
+  }
+  function retention(card, now) {
+    return card && card.last_review ? fsrs.forgettingCurve(Math.max(0, now - card.last_review) / DAY, card.stability) : 0;
+  }
+  const predict = (theta, b) => 1 / (1 + Math.exp(b - theta));
+  const baseline = [0, 75, 150, 180, 240];
+
+  // Explanatory 1PL: doubling the time limit reduces item difficulty by one logit.
+  // Search actual timed variants, never clip a prediction or show hints in a capstone.
+  function flow(state, stage, offset = 0) {
+    const theta = state.theta;
+    const item = state.difficulty[stage - 1] + offset;
+    const base = baseline[stage];
+    let best;
+    for (let sec = Math.ceil(base / 4); sec <= base * 4; sec++) {
+      const b = item - Math.log2(sec / base);
+      const p = predict(theta, b);
+      if (p < .75 || p > .85) continue;
+      const cost = Math.abs(p - .8) + .065 * Math.abs(Math.log2(sec / base));
+      if (!best || cost < best.cost) best = { p, b, sec, cost };
+    }
+    if (!best) throw Error('Không có biến thể vừa sức.');
+    return best;
+  }
+
+  function fresh(params = prior) {
+    return { params, p: params.initial, stage: 1, passed: false, theta: 1.4,
+      difficulty: [0, .18, .36, .54], memory: null, attempts: 0, credit: 0, last: 0 };
+  }
+  function unlocked(node, states) {
+    return node.parents.every(k => states[k] && states[k].passed);
+  }
+  function progress(nodes, states) {
+    return nodes.length ? nodes.reduce((v, n) => v + (states[n.id].passed ? 1 : (states[n.id].stage - 1) / 4), 0) / nodes.length : 0;
+  }
+
+  function ancestors(n, nodes) {
+    const seen = new Set();
+    const visit = node => {
+      for (const k of node.parents) {
+        if (seen.has(k)) continue;
+        seen.add(k);
+        visit(nodes[k]);
+      }
+    };
+    visit(n);
+    return seen;
+  }
+
+  // Only graded evidence changes mastery. Practice and reviews cannot bypass a stage.
+  function apply(model, e) {
+    const { nodes, states, ledger, proofs } = model;
+    const n = nodes[e.node];
+    const card = e.node.startsWith('card:');
+    if (!card && (!n || !unlocked(n, states))) throw Error('Chưa mở kỹ năng.');
+    const s = states[e.node] || (states[e.node] = fresh());
+    if (e.stage > s.stage && !card) throw Error('Chưa qua chặng trước.');
+    const at = Math.max(s.last, e.at);
+    const before = s.p;
+    const i = e.stage - 1;
+    const predicted = predict(s.theta, s.difficulty[i] + e.offset - Math.log2(e.sec / baseline[e.stage]));
+    const delta = Number(e.pass) - predicted;
+    s.theta = clamp(s.theta + .22 * delta, .75, 2.2);
+    s.difficulty[i] = clamp(s.difficulty[i] - .1 * delta, -.35, 1);
+    s.p = bkt(before, e.pass, s.params);
+    s.memory = card ? e.memory : fsrs.schedule(s.memory || {}, e.pass ? 3 : 1, at);
+    s.attempts++;
+    s.last = at;
+    const key = e.node + '/' + e.stage + '/';
+    if (!e.pass) {
+      const id = key + e.cause;
+      const prev = ledger[id];
+      ledger[id] = { id, node: e.node, stage: e.stage, cause: e.cause,
+        score: Math.min(1, (prev ? prev.score : 0) + .6), due: at + 60000,
+        errors: (prev ? prev.errors : 0) + 1, clean: 0, feedback: e.feedback, prompt: e.prompt, wrong: e.answer };
+    } else {
+      const err = ledger[key + e.target];
+      if (err && err.score >= threshold && at >= err.due) {
+        err.score *= .45;
+        err.due = at + (++err.clean === 1 ? 10 * 60000 : DAY);
+      }
+      if (!card && !s.passed && e.stage === s.stage && e.mode === 'learn') {
+        if (s.stage < 4) s.stage++;
+        else if (s.p >= .8) {
+          s.passed = true;
+          proofs[e.id] = { ...e, before, after: s.p, title: n.title, tier: n.tier, domain: n.domain };
+          for (const id of ancestors(n, nodes)) {
+            const parent = states[id];
+            const gain = .08 * (1 - parent.p);
+            parent.p += gain;
+            parent.credit += gain;
+          }
+        }
+      }
+    }
+    const stats = model.stats;
+    if (stats.today !== day(at)) { stats.today = day(at); stats.combo = 0; }
+    stats.combo = e.pass ? stats.combo + 1 : 0;
+    stats.xp += e.pass ? 10 * multiplier(stats.combo) : 0;
+    // Sheet daily_counts already includes the linked card reviews.
+    if (!card) stats.days[stats.today] = (stats.days[stats.today] || 0) + 1;
+    return { before, after: s.p, predicted };
+  }
+  function multiplier(combo) { return 1 + Math.min(3, Math.floor(combo / 3)); }
+  // Reconstruct only observations we can identify. A missing history is not a string of failures.
+  function legacyStates(cards, logs) {
+    const states = Object.create(null);
+    for (const c of cards) {
+      if (!c.last_review && !c.stability) continue;
+      const s = fresh();
+      s.memory = Object.fromEntries(['state','stability','difficulty','reps','lapses','step','last_review','due','interval','ease']
+        .map(k=>[k,Number(c[k]) || 0]));
+      s.last = s.memory.last_review;
+      states['card:'+c.id] = s;
+    }
+    const seen = new Set();
+    for (const row of logs.slice().sort((a,b)=>a.reviewed_at-b.reviewed_at)) {
+      const s = states['card:'+row.card_id];
+      if (!s || !row.review_id || row.event_type!=='REVIEW' || seen.has(row.review_id) || ![1,2,3,4].includes(+row.rating)) continue;
+      seen.add(row.review_id);
+      s.p = bkt(s.p,+row.rating>1);
+      s.attempts++;
+    }
+    return states;
+  }
+  function project(domains, events, baselineStates = {}) {
+    const model = { domains, nodes: Object.create(null), states: Object.create(null), ledger: Object.create(null),
+      proofs: Object.create(null), stats: { combo: 0, xp: 0, days: {}, today: '' } };
+    for (const [id,state] of Object.entries(baselineStates)) {
+      model.states[id] = { ...state, difficulty:state.difficulty.slice() };
+    }
+    for (const d of domains) for (const n of d.nodes) {
+      if (model.nodes[n.id]) throw Error('Trùng kỹ năng.');
+      model.nodes[n.id] = { ...n, domain: d.id };
+      model.states[n.id] = fresh(n.params);
+    }
+    for (const e of events) apply(model, e);
+    return model;
+  }
+
+  function quest(model, cards, now, preferred) {
+    const { ledger, nodes, states } = model;
+    const plan = [];
+    const seen = new Set();
+    let seconds = 0;
+    const byCard = new Map(cards.filter(c => c.status === 'LEARNING' && (!c.card_type || c.card_type==='lang_cloze') &&
+      c.word && c.meaning_vi && !c.is_nsfw).map(c => ['card:' + c.id, c]));
+    function add(node, stage, mode, err = null) {
+      if (seen.has(node)) return;
+      const isCard = byCard.has(node);
+      const s = states[node] || fresh();
+      const recall = isCard ? retention(byCard.get(node),now) : retention(s.memory,now);
+      const offset = mode==='learn' ? 0 : .25 - .25*recall - .2*s.p;
+      const variant = flow(s, stage, offset);
+      if (seconds && seconds + variant.sec > 900) return;
+      plan.push({ node, stage, mode, target: err ? err.cause : '', offset, ...variant });
+      seen.add(node);
+      seconds += variant.sec;
+    }
+    const available = Object.values(nodes).filter(n => unlocked(n, states));
+    const candidate = available.filter(n => !states[n.id].passed).sort((a,b) =>
+      Number(b.domain === preferred) - Number(a.domain === preferred) ||
+      states[b.id].last - states[a.id].last || a.tier - b.tier || states[a.id].p - states[b.id].p)[0];
+    const mistakes = Object.values(ledger).filter(x => x.score >= threshold && x.due <= now && (nodes[x.node] || byCard.has(x.node)))
+      .sort((a,b) => b.score - a.score || a.due - b.due);
+    const reviews = [...available.filter(n => states[n.id].passed).map(n => ({ id:n.id, memory:states[n.id].memory })),
+      ...Array.from(byCard, ([id, memory]) => ({ id, memory }))]
+      .filter(x => x.memory && x.memory.last_review && x.memory.due <= now)
+      .sort((a,b) => retention(a.memory, now) - retention(b.memory, now));
+    const repair = x => add(x.node, x.stage, 'repair', x);
+    const review = x => add(x.id, nodes[x.id] ? 2 : 1, 'review');
+    if (mistakes.length) repair(mistakes.shift());
+    if (reviews.length) review(reviews.shift());
+    if (candidate) {
+      // One new branch per quest. Recompute difficulty after every response.
+      for (let stage = states[candidate.id].stage; stage <= 4; stage++) {
+        const existing = plan.find(x => x.node === candidate.id && x.stage === stage);
+        if (existing) { existing.mode = 'learn'; continue; }
+        seen.delete(candidate.id);
+        add(candidate.id, stage, 'learn');
+        if (!seen.has(candidate.id)) break;
+      }
+    }
+    for (const x of mistakes) if (seconds < 720) repair(x);
+    for (const x of reviews) if (seconds < 720) review(x);
+    return { plan, seconds };
+  }
+  const api = { prior, threshold, causes, bkt, retention, predict, flow, fresh, unlocked, progress, apply, project, legacyStates, quest, multiplier, day };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.CoreMathEngine = api;
+})();
+
+  /* === ../core/mastery-curriculum.js === */
+// @ts-check
+(function () {
+  'use strict';
+  const sql = typeof module !== 'undefined' && module.exports ? require('./sql-cases') : VM.sqlCases;
+  const engine = typeof module !== 'undefined' && module.exports ? require('./mastery-engine') : VM.CoreMathEngine;
+  const kinds = ['language', 'sql', 'code', 'formula', 'scenario', 'theory'];
+  const clean = s => String(s || '').normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?。？！、，]+$/gu, '').replace(/\s+/g, ' ').trim();
+  const text = (s, max = 1200) => {
+    if (typeof s !== 'string' || !s.trim() || s.length > max) throw Error('Thiếu nội dung hoặc quá dài.');
+    return s.trim();
+  };
+
+  // Canonical form has globally unique node keys and only edges to lower tiers.
+  function curriculum(raw) {
+    const id = text(raw.id, 80);
+    if (!/^[a-z0-9_-]+$/.test(id) || !Array.isArray(raw.nodes) || raw.nodes.length < 6 || raw.nodes.length > 24)
+      throw Error('Cần 6 đến 24 kỹ năng.');
+    const nodes = raw.nodes.map((n, i) => {
+      const tier = n.tier;
+      if (!Number.isInteger(tier) || tier < 0 || tier > 5 || !Array.isArray(n.parents) ||
+          Boolean(tier) !== Boolean(n.parents.length) || new Set(n.parents).size !== n.parents.length)
+        throw Error('Bậc hoặc điều kiện mở khóa không hợp lệ.');
+      const parents = n.parents.map(p => {
+        const index = typeof p === 'string' && p.startsWith(id + '.') ? Number(p.slice(id.length + 1)) : p;
+        if (!Number.isInteger(index) || !raw.nodes[index] || raw.nodes[index].tier >= tier)
+          throw Error('Cạnh ngược hoặc vòng lặp trong cây.');
+        return id + '.' + index;
+      });
+      const pr = n.practice;
+      if (!pr || !kinds.includes(pr.kind)) throw Error('Dạng thực hành không hợp lệ.');
+      const practice = { kind: pr.kind, task: text(pr.task), answer: text(pr.answer), lang: '', role: '' };
+      if (pr.kind === 'language') {
+        if (!/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(pr.lang)) throw Error('Thiếu mã ngôn ngữ.');
+        practice.lang = pr.lang;
+        practice.role = text(pr.role);
+      }
+      if (pr.kind === 'sql' && !sql.run(practice.answer).total) throw Error('Truy vấn mẫu không có kết quả.');
+      if (['scenario','formula'].includes(pr.kind) && !Number.isFinite(Number(practice.answer))) throw Error('Cần đáp án số.');
+      const params = { ...engine.prior };
+      for (const key of Object.keys(params)) {
+        const v = n.params && n.params[key];
+        if (v !== undefined) {
+          if (!Number.isFinite(v) || v <= 0 || v >= 1) throw Error('Tham số BKT không hợp lệ.');
+          params[key] = v;
+        }
+      }
+      if (params.slip + params.guess >= 1) throw Error('Tham số đoán và sai không phân biệt được năng lực.');
+      return { id: id + '.' + i, tier, parents, params, title: text(n.title, 140),
+        intuition: text(n.intuition), check: text(n.check), answer: text(n.answer, 180),
+        practice, teach: text(n.teach), boss: text(n.boss), rubric: text(n.rubric) };
+    });
+    for (let t = 0; t <= 5; t++) if (!nodes.some(n => n.tier === t)) throw Error('Thiếu bậc ' + t);
+    for (const n of nodes) {
+      if (n.tier && !nodes.some(p => p.tier === n.tier - 1 && n.parents.includes(p.id)))
+        throw Error('Thiếu điều kiện của bậc liền trước.');
+      if (n.tier < 5 && !nodes.some(p => p.parents.includes(n.id))) throw Error('Nhánh không dẫn đến bậc 5.');
+    }
+    return { id, title: text(raw.title, 160), nodes };
+  }
+  function units(n) {
+    return [
+      { kind: 'intuition', prompt: n.check, answer: n.answer, lesson: n.intuition },
+      { kind: n.practice.kind, prompt: n.practice.task, ...n.practice },
+      { kind: 'teach', prompt: n.teach, rubric: n.intuition + ' Phải tự diễn giải, đưa ví dụ mới và bảo vệ giả định.' },
+      { kind: 'boss', prompt: n.boss, rubric: n.rubric }
+    ];
+  }
+  function counter(unit, err) {
+    if (!err || unit.kind === 'boss') return unit;
+    const u = { ...unit };
+    if (u.kind === 'sql' || u.kind === 'code') {
+      u.prompt = 'Tìm và sửa lỗi trong lời giải cũ. ' + u.prompt;
+      u.starter = err.wrong;
+    } else if (u.kind === 'scenario' || u.kind === 'formula') {
+      u.prompt += ' Lần này hãy nhập đầy đủ phép tính thay vì chỉ ghi kết quả.';
+      u.expression = true;
+    } else if (u.kind === 'intuition') {
+      u.lesson = '';
+      u.prompt = 'Không xem lại lý thuyết. ' + u.prompt;
+    } else if (u.kind === 'teach' || u.kind === 'theory') {
+      u.prompt += ' Hãy tự sửa lập luận cũ bằng một phản ví dụ cụ thể.';
+    } else if (u.kind === 'language') {
+      u.prompt = 'Nghe chậm ở lượt đầu rồi chép lại ở tốc độ thường.';
+    }
+    return u;
+  }
+  function localGrade(unit, answer) {
+    const input = text(answer, 5000);
+    let pass, cause = 'recall', feedback = '';
+    if (unit.kind === 'sql') {
+      const g = sql.grade({ solution: unit.answer }, input);
+      pass = g.ok;
+      cause = g.error ? 'syntax' : 'model';
+      feedback = g.error || g.msg;
+    } else if (unit.kind === 'formula' || unit.kind === 'scenario') {
+      // Numeric expression, parsed by the existing restricted SQL evaluator. Never run source code.
+      const expr = input.replace(/^=/, '').replace(/,/g, '.');
+      let value = NaN;
+      if (/^[\d.()+*/\s-]{1,160}$/.test(expr)) {
+        try { value = Number(sql.run('SELECT ' + expr + ' AS kq FROM hang_hoa').rows[0][0]); } catch (_) {}
+      }
+      pass = Number.isFinite(value) && Math.abs(value - Number(unit.answer)) <= 1e-6 * Math.max(1, Math.abs(Number(unit.answer))) &&
+        (!unit.expression || /[+*/-]/.test(expr.slice(1)));
+      cause = 'calculation';
+    } else if (unit.kind === 'language' || unit.kind === 'intuition') {
+      pass = unit.answer.split('|').some(a => clean(a) === clean(input));
+      cause = unit.kind === 'language' ? 'phonetic' : 'model';
+      if (!pass && cause === 'phonetic') {
+        const split = s => /^zh/.test(unit.lang) ? Array.from(clean(s)) : clean(s).split(' ');
+        const got = split(input), ref = split(unit.answer);
+        const pos = ref.findIndex((w,i) => got[i] !== w);
+        feedback = pos < 0 ? 'Có phần thừa ở cuối câu.' : 'Nghe lại từ vị trí ' + (pos + 1) + ' · ' + ref[pos];
+      }
+    } else return null;
+    return { pass, cause: pass ? '' : cause, feedback: pass ? 'Chính xác.' : feedback || 'Đáp án đối chiếu · ' + unit.answer };
+  }
+  const repairs = {
+    phonetic: 'Nghe chậm, tách cụm âm rồi chép lại cả câu.',
+    syntax: 'Sửa cú pháp và kiểm tra từng tên cột hoặc biến trước khi chạy.',
+    model: 'Vẽ lại quan hệ đầu vào → quy tắc → kết quả rồi thử lại.',
+    calculation: 'Đổi về cùng đơn vị, tính lại và kiểm tra bằng phép ngược.',
+    recall: 'Gọi lại từ trí nhớ rồi đặt vào một ngữ cảnh khác.',
+    assumption: 'Chỉ ra một giả định ẩn và một phản ví dụ.',
+    transfer: 'Đổi một ràng buộc và giải thích vì sao quyết định thay đổi.'
+  };
+  const api = { curriculum, units, counter, localGrade, clean, repairs, text, kinds };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.masteryContent = api;
+})();
+
+  /* === ../core/mastery-starters.js === */
+// @ts-check
+(function () {
+  'use strict';
+  const sql = typeof module !== 'undefined' && module.exports ? require('./sql-cases') : VM.sqlCases;
+  const content = typeof module !== 'undefined' && module.exports ? require('./mastery-curriculum') : VM.masteryContent;
+  const data = [
+    ['Lọc phiếu sau giờ làm', 'Tưởng tượng mỗi dòng là một phiếu. Gạt những phiếu trước 22 giờ sang bên, rồi chỉ chép bốn ô cần xem. WHERE chọn dòng, SELECT chọn cột.',
+      'Giữ phiếu từ 22 giờ trở đi. Trong 21, 22 và 23, còn mấy phiếu?', '2|hai',
+      'Vì sao điều kiện lớn hơn 22 làm mất một phiếu? Tự cho ví dụ khác.',
+      'Kho đổi ca lúc 21 giờ 30. Sổ chỉ lưu giờ nguyên, có phiếu 21 giờ và 22 giờ. Viết truy vấn, quyết định báo cáo cho quản lý và giải thích giới hạn kết luận.',
+      'Giải thích ranh giới, không suy diễn phút từ giờ nguyên, xử lý riêng phiếu không chắc chắn.'],
+    ['Nối giá theo mã', 'Hai cuốn sổ cùng ghi mã hàng. Ghép bằng mã như tra danh bạ. Mỗi cặp trùng khớp sinh một dòng.',
+      'Một phiếu gặp hai dòng giá cùng mã. Sau JOIN có mấy dòng?', '2|hai',
+      'Giải thích cho thủ kho vì sao ghép hai sổ có thể làm tăng tổng giá trị.',
+      'Có 300 phiếu, 12 mã đổi giá giữa tháng và 4 mã chưa có giá. Hãy thiết kế phép nối tính giá xuất, nêu cách phát hiện mất hoặc nhân đôi phiếu.',
+      'Nêu đúng khóa, hiệu lực theo ngày, kiểm trùng và bảo toàn phiếu thiếu giá.'],
+    ['Gom nhóm và kiểm tổng', 'Chia phiếu thành từng chồng theo người. WHERE loại phiếu trước khi chia. HAVING loại cả chồng sau khi cộng.',
+      'Muốn lọc theo tổng mỗi chồng, dùng WHERE hay HAVING?', 'HAVING',
+      'Khi nào lọc trước và sau khi cộng cho hai kết quả khác nhau?',
+      'Phải báo người có tổng xuất hợp lệ hơn 100, loại hàng hoàn, giữ bằng chứng các phiếu bị hủy. Viết truy vấn với cột trạng thái giả định và giải thích cách đối soát.',
+      'Tách điều kiện trên dòng và nhóm, có tổng kiểm và dấu vết ngoại lệ.'],
+    ['Phát hiện dòng bị thiếu', 'Đặt tất cả phiếu xuất bên trái, điền số nhập tương ứng bên phải. Không tìm được thì ô bên phải là NULL.',
+      'Kiểm tra một ô trống trong SQL bằng IS NULL hay = NULL?', 'IS NULL',
+      'Giải thích vì sao INNER JOIN làm biến mất chính các lỗi cần tìm.',
+      'Kho có tồn đầu, nhập chậm hai ngày, một mã được đổi giữa tháng. Lập phép kiểm để tách xuất thiếu chứng từ và xuất âm thật, nêu dữ liệu cần thêm.',
+      'Bao phủ tồn đầu, thời điểm, ánh xạ mã và tránh buộc tội sai.'],
+    ['Sai số do nhân bản', 'Nối hai bảng nhiều dòng theo cùng một mã tạo mọi cặp. Có thể cộng từng sổ riêng trước khi nối.',
+      'Một mã có 3 lần nhập và 4 lần xuất. Nối theo mã tạo mấy cặp?', '12',
+      'Chứng minh bằng ví dụ vì sao DISTINCT trên số lượng có thể xóa nhầm phiếu thật.',
+      'Từ sổ 2 triệu phiếu trùng mã và 20 nghìn mặt hàng, lập phương án tính tồn từng ngày có hoàn trả. So sánh hai chiến lược truy vấn và đề xuất chỉ mục.',
+      'Chỉ ra cấp chi tiết, nguy cơ nhân bản, chi phí ghi/đọc và đối chiếu.'],
+    ['Đối soát độc lập', 'Giữ nguyên danh mục làm trục, ghép phát sinh đã gom nhóm. Cân đối theo mã trước khi quy ra tiền.',
+      'Muốn giữ cả mã chưa từng xuất, bảng nào cần ở bên trái của LEFT JOIN?', 'hang_hoa|danh mục',
+      'Chứng minh tổng tiền khớp vẫn chưa đủ để kết luận đúng tồn từng mã.',
+      'Chốt tháng ở ba kho, dữ liệu nhập đến trễ, đơn giá theo lô, chênh 0,8% giá trị. Đưa ra SQL hoặc giả mã, ngưỡng tạm dừng và cách chứng minh chốt lại không đếm hai lần.',
+      'Có bất biến bảo toàn theo mã, khóa giao dịch, thời điểm chốt, tái chạy và đánh đổi vận hành.']
+  ];
+  const tasks = sql.CASES.concat([
+    { task:'Tìm mã xuất nhiều hơn một lần. Trả ma, số phiếu (so_phieu) và tổng lượng xuất (tong).',
+      solution:'SELECT ma, COUNT(*) AS so_phieu, SUM(so_luong) AS tong FROM xuat_kho GROUP BY ma HAVING COUNT(*) > 1' },
+    { task:'Tính tiền xuất theo người, chỉ tính phiếu từ 14 giờ trở đi. Trả nguoi, tổng tiền (tien).',
+      solution:'SELECT x.nguoi, SUM(x.so_luong * h.don_gia) AS tien FROM xuat_kho x JOIN hang_hoa h ON x.ma = h.ma WHERE x.gio >= 14 GROUP BY x.nguoi' }
+  ]);
+  const path = tier => tier ? [tier - 1] : [];
+  const analytics = { id: 'sql', title: 'SQL · Điều tra dữ liệu', nodes: data.map(([title,intuition,check,answer,teach,boss,rubric],tier) => ({
+    tier, title, parents: path(tier), intuition, check, answer, teach, boss, rubric,
+    practice: { kind: 'sql', task: tasks[tier].task, answer: tasks[tier].solution }
+  })) };
+  const shifts = [
+    ['Nút thắt', 'Ba cửa nối nhau, cửa hẹp nhất quyết định tốc độ. Một dây chuyền cũng vậy.', 'Ba trạm làm 30, 20 và 40 chiếc/giờ. Công suất cả dây là bao nhiêu chiếc/giờ?', '20',
+      'Đóng gói mất 90 giây, kiểm hàng 60 giây, dán nhãn 45 giây mỗi chiếc. Chạy ổn định 1 giờ, tối đa bao nhiêu chiếc?', '40', 'Đơn 350 chiếc trong ca 8 giờ, hai người có thể đổi trạm. Hãy đề xuất cách đáp ứng và chứng minh tính khả thi.'],
+    ['Nhịp cần đạt', 'Chia thời gian làm việc thực cho số sản phẩm cần giao để biết mỗi chiếc được đi bao lâu.', '60 phút cho 30 chiếc. Mỗi chiếc mấy phút?', '2',
+      'Ca 8 giờ nghỉ 30 phút, cần 300 chiếc. Nhịp mục tiêu tính bằng giây?', '90', 'Khách tăng đơn 15% giữa ca, máy nghỉ 25 phút, không tăng ca. Lập phương án cho 240 chiếc ban đầu với chu kỳ 95 giây.'],
+    ['Trạm song song', 'Hai cửa độc lập cộng được tốc độ, hai cửa nối tiếp thì không.', 'Hai máy song song 20 và 25 chiếc/giờ làm được tổng bao nhiêu?', '45',
+      'Hai máy song song làm 24 và 30 chiếc/giờ, chuyển qua một trạm 42 chiếc/giờ. Sau cải tiến trạm cuối lên 60, sản lượng mỗi giờ tăng mấy chiếc?', '12', 'Hai trạm 22 và 27 chiếc/giờ cùng dùng một xe nâng 40 chiếc/giờ. Chọn đầu tư thêm xe hay máy để đạt 46 chiếc/giờ và tính điểm hòa vốn giả định.'],
+    ['Hiệu suất cân bằng', 'Hiệu suất là phần thời gian bận thật trong tổng thời gian mở tất cả trạm.', 'Hai trạm bận 20 và 40 giây trong nhịp 40 giây. Hiệu suất bao nhiêu %?', '75',
+      'Ba trạm bận 45, 30 và 60 giây. Chu kỳ 60 giây. Tính hiệu suất theo %.', '75', 'Cân lại bốn công đoạn 10, 20, 35, 15 giây, công đoạn 3 phải sau 2. Dùng tối đa 3 người, mục tiêu 100 chiếc/giờ. Chứng minh giới hạn.'],
+    ['Chi phí đổi mã', 'Mỗi lần đổi mã lấy đi một phần công suất, còn lô lớn lại kéo dài thời gian chờ.', 'Đổi mã 3 lần, mỗi lần 8 phút. Mất mấy phút?', '24',
+      'Ca 450 phút, đổi mã 5 lần × 12 phút. Tốc độ 2 chiếc/phút. Giảm mỗi lần đổi còn 6 phút, tăng được bao nhiêu chiếc?', '60', 'Hai mã cần 300 và 200 chiếc, tốc độ 80 chiếc/giờ, đổi mã 20 phút, mã thứ hai phải giao sau 3 giờ. Lập lịch ca 8 giờ và phân tích rủi ro tồn.'],
+    ['Thiết kế chịu biến động', 'Công suất bình quân không đảm bảo giao đúng hạn. Kiểm cả trường hợp gián đoạn.', 'Máy chạy được 90% của 100 phút. Số phút hữu ích?', '90',
+      'Hai dây độc lập 40 và 60 chiếc/giờ chạy 5 giờ. Dây nhanh ngừng 30 phút. Cần 490 chiếc, còn thiếu bao nhiêu?', '20', 'Đơn 720 chiếc trong 8 giờ, trạm thử 100 chiếc/giờ có thể ngừng 50 phút, lỗi 3%, tiền phạt 20 nghìn/chiếc thiếu. Đề xuất mua dự phòng giá 600 nghìn hoặc chấp nhận rủi ro và bảo vệ quyết định.']
+  ];
+  const ops = { id:'line', title:'Cân bằng chuyền', nodes: shifts.map(([title,intuition,check,answer,task,value,boss],tier) => ({
+    tier, parents:path(tier), title, intuition, check, answer, practice:{kind:'scenario',task,answer:value},
+    teach:'Dạy lại “' + title.toLowerCase() + '” cho quản đốc mới. Dùng một ví dụ có số và chỉ ra khi nào phép tính mất hiệu lực.',
+    boss, rubric:'Đúng đơn vị và cơ chế, tự kiểm chứng công suất, giải thích giả định, tính khả thi và đánh đổi bằng số.'
+  })) };
+  const speech = [
+    ['Báo chậm', 'late', 'muộn', 'The order is two days late.', 'Khách hỏi đơn trễ bao lâu và lúc nào có tin tiếp theo.'],
+    ['Làm rõ số liệu', 'confirm', 'xác nhận', 'Could you confirm the actual count?', 'Có hai bản kiểm kê lệch nhau 12 chiếc. Hỏi lại người phụ trách.'],
+    ['Nêu nguyên nhân', 'because', 'bởi vì', 'We stopped because the labels were wrong.', 'Trình bày sự cố nhãn sai và cách xác minh nguyên nhân.'],
+    ['Đề xuất xử lý', 'suggest', 'đề xuất', 'I suggest splitting the shipment.', 'Nhà cung cấp chỉ giao được 60% trong tuần này. Thuyết phục khách nhận hai đợt.'],
+    ['Phản biện dự báo', 'assume', 'giả định', 'That assumes demand stays flat.', 'Quản lý dự kiến doanh số không đổi nhưng dữ liệu gần nhất tăng 18%. Phản biện lịch sự.'],
+    ['Bảo vệ quyết định', 'outweigh', 'lớn hơn về lợi ích', 'The savings outweigh the risk of delay.', 'Trình bày lựa chọn giữa hai phương án có chi phí và rủi ro khác nhau trước ban điều hành.']
+  ];
+  const en = {id:'english', title:'Tiếng Anh công việc', nodes:speech.map(([title,answer,meaning,line,role],tier) => ({
+    tier, title, parents:path(tier), intuition:'Hình dung cuộc gọi với khách. Dùng “' + answer + '” để nói “' + meaning + '”.',
+    check:'Từ tiếng Anh nào vừa học có nghĩa “' + meaning + '”?', answer,
+    practice:{kind:'language',lang:'en',answer:line,task:'Nghe và ghi lại nguyên câu.',role},
+    teach:'Giải thích khi nào dùng “' + answer + '”, vì sao một cách nói khác có thể gây hiểu lầm. Tự đặt ví dụ tiếng Anh.',
+    boss:role + ' Trả lời hoàn toàn bằng tiếng Anh. Hạn giao là thứ Sáu, chi phí phát sinh 500 USD và khách chưa chấp nhận đổi lịch.',
+    rubric:'Đúng sắc thái từ, trả lời đúng vai, không hứa quá dữ kiện, xử lý cả chi phí và thời hạn trong bài cuối.'
+  })) };
+  const seeds = [analytics, en, ops].map(content.curriculum);
+  if (typeof module !== 'undefined' && module.exports) module.exports = seeds;
+  else VM.masteryStarters = seeds;
+})();
+
+  /* === ../adapters/mastery-log.js === */
+// @ts-check
+(function () {
+  'use strict';
+  // Atomic cursor + page writes. Only the PC assigns sequence numbers.
+  function createLog(indexed, post, seeds) {
+    let db, syncJob;
+    const database = () => db || (db = new Promise((resolve,reject) => {
+      const req = indexed.open('vm-mastery-v1',1);
+      req.onupgradeneeded = () => req.result.createObjectStore('log',{keyPath:'key'});
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }));
+    async function write(rows) {
+      const connection = await database();
+      return new Promise((resolve,reject) => {
+        const tx = connection.transaction('log','readwrite');
+        tx.oncomplete = () => resolve(true);
+        tx.onabort = () => reject(tx.error);
+        for (const row of rows) tx.objectStore('log').put(row);
+      });
+    }
+    async function read() {
+      const connection = await database();
+      const rows = await new Promise((resolve,reject) => {
+        const req = connection.transaction('log').objectStore('log').getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const events = rows.filter(r=>r.event).sort((a,b) => (a.seq || Infinity) - (b.seq || Infinity) ||
+        (a.order || a.event.at) - (b.order || b.event.at) || a.key.localeCompare(b.key));
+      const trees = rows.filter(r=>r.tree);
+      return { events, trees, meta:rows.find(r=>r.key==='meta') || {cursor:0,source:''},
+        baseline:rows.find(r=>r.key==='baseline')?.value,
+        domains:seeds.concat(trees.map(r=>r.tree)), attempts:events.map(r=>r.event) };
+    }
+    async function pump() {
+      for (;;) {
+        const { events, trees, domains, meta, baseline } = await read();
+        const pending = events.filter(r=>r.pending).slice(0,100);
+        const added = trees.filter(r=>r.pending).slice(0,10);
+        // New trees must arrive before attempts referring to them.
+        const batch = trees.filter(r=>r.pending).length > added.length ? [] : pending;
+        const result = await post('/mastery/sync', {
+          cursor:meta.cursor, source:meta.source, known:domains.map(d=>d.id), hasBaseline:!!baseline,
+          trees:added.map(r=>r.tree),events:batch.map(r=>r.event)
+        }, { timeoutMs:10000 });
+        if (!result.source || !Array.isArray(result.page)) throw Error('Worker chưa hỗ trợ đồng bộ.');
+        if (meta.source && meta.source !== result.source) {
+          const reset = [...events,...trees].map((r,i)=>({...r,seq:0,order:i+1,pending:true}));
+          await write([...reset,{key:'meta',source:result.source,cursor:0},{key:'baseline',value:null}]);
+          continue;
+        }
+        const ack = new Set(result.ack);
+        if (batch.some(r=>!ack.has(r.event.id))) throw Error('Thiếu xác nhận từ PC.');
+        const changes = [...batch,...added].map(r=>({...r,pending:false}));
+        if (result.baseline) changes.push({key:'baseline',value:result.baseline});
+        result.trees.forEach(tree=>changes.push({key:'tree:'+tree.id,tree}));
+        result.page.forEach(({event,seq})=>changes.push({key:'e:'+event.id,seq,event}));
+        changes.push({key:'meta',cursor:result.cursor,source:result.source});
+        await write(changes);
+        if (!result.more && !batch.length && !added.length) return;
+      }
+    }
+    function sync() {
+      if (!syncJob) syncJob = pump().finally(()=>{ syncJob = null; });
+      return syncJob;
+    }
+    function append(item, review = null) {
+      const row = item.nodes ? {key:'tree:'+item.id,tree:item} : {key:'e:'+item.id,event:item};
+      const entry = {...row,pending:true,order:Date.now()};
+      return write(review ? [entry,{key:'review:'+review.review_id,review}] : [entry]);
+    }
+    // Only this device hands these off to the Sheet queue, with the original id and timestamp.
+    async function drainReviews(deliver) {
+      const connection = await database();
+      const reviews = await new Promise((resolve,reject)=>{
+        const req = connection.transaction('log').objectStore('log').getAll(IDBKeyRange.bound('review:','review;'));
+        req.onsuccess = ()=>resolve(req.result);
+        req.onerror = ()=>reject(req.error);
+      });
+      const sent = reviews.filter(r=>deliver(r.review));
+      if (!sent.length) return;
+      await new Promise((resolve,reject)=>{
+        const tx = connection.transaction('log','readwrite');
+        for (const row of sent) tx.objectStore('log').delete(row.key);
+        tx.oncomplete = ()=>resolve(true);
+        tx.onabort = ()=>reject(tx.error);
+      });
+    }
+    return { read, append, sync, drainReviews };
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { createLog };
+  else VM.masteryLog = createLog(window.indexedDB,VM.worker.postJson,VM.masteryStarters);
+})();
 
   /* === core/mastery.js === */
 (function (VM) {
@@ -14860,29 +16090,29 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function hasReview(id) {
     return VM.getSyncQueue().some(function (x) { return x && x.review_id === id; });
   }
+  // Prepare without mutating the card. Mastery can persist the event and its review atomically.
+  function prepareReview(card, rating, reviewId, now) {
+    var opts = VM.fsrsSettingsOpts ? VM.fsrsSettingsOpts() : undefined;
+    var next = VM.FSRS.schedule(VM.migrateCardToFsrs(card, now), rating, now, opts);
+    return {
+      review_id: reviewId, card_id: card.id, rating: rating, reviewed_at: now,
+      state: next.state, stability: Number(next.stability.toFixed(4)), difficulty: Number(next.difficulty.toFixed(4)),
+      reps: rating === 1 ? 0 : (Number(card.reps) || 0) + 1, lapses: next.lapses, step: next.step,
+      interval: Math.max(0, (next.due - now) / 86400000), ease: card.ease || 2.5, status: card.status || 'LEARNING',
+      last_review: now, due: next.due
+    };
+  }
+  function commitReview(card, review) {
+    if (card && !(card.last_review > review.last_review)) {
+      ['state','stability','difficulty','lapses','step','last_review','due','reps','interval'].forEach(function (k) { card[k]=review[k]; });
+      VM.saveLocal();
+    }
+    if (!hasReview(review.review_id)) VM.pushSyncQueue(review);
+  }
   // Apply one FSRS review caused by another modality. Idempotent by reviewId.
   function fireCard(card, rating, reviewId) {
     if (!card || !VM.FSRS || !VM.migrateCardToFsrs || hasReview(reviewId)) return false;
-    var now = Date.now();
-    var opts = VM.fsrsSettingsOpts ? VM.fsrsSettingsOpts() : undefined;
-    var next = VM.FSRS.schedule(VM.migrateCardToFsrs(card, now), rating, now, opts);
-    card.state = next.state;
-    card.stability = Number(Number(next.stability).toFixed(4));
-    card.difficulty = Number(Number(next.difficulty).toFixed(4));
-    card.lapses = next.lapses;
-    card.step = next.step;
-    card.last_review = now;
-    card.due = next.due;
-    card.reps = rating === 1 ? 0 : (Number(card.reps) || 0) + 1;
-    card.interval = Math.max(0, (next.due - now) / 86400000);
-    VM.pushSyncQueue({
-      review_id: reviewId, card_id: card.id, rating: rating, reviewed_at: now,
-      state: card.state, stability: card.stability, difficulty: card.difficulty,
-      reps: card.reps, lapses: Number(card.lapses) || 0, step: Number(card.step) || 0,
-      interval: card.interval, ease: card.ease || 2.5, status: card.status || 'LEARNING',
-      last_review: now, due: card.due
-    });
-    VM.saveLocal();
+    commitReview(card, prepareReview(card, rating, reviewId, Date.now()));
     return true;
   }
 
@@ -14956,6 +16186,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   VM.crossModal = {
+    prepareReview: prepareReview, commitReview: commitReview,
     latencyCap: latencyCap, latencyHint: latencyHint,
     isFastMode: function (id) { return !!FAST_MODES[id]; },
     fireCard: fireCard, fireSpeak: fireSpeak, fireReader: fireReader, fireDrill: fireDrill
@@ -17354,6 +18585,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   // maxTokens = số token trả lời tối đa. thinkingBudget: 0 = tắt suy luận (Gemini 2.5), số dương = cho phép chừng đó token nghĩ thêm.
   // cache:false khi mục đích là câu mới mỗi lần ("Đổi câu khác"), nên không được trả lại kết quả cũ.
   const TASKS = {
+    mastery_tree: { group: 'deep_coach', maxTokens: 6400, timeoutMs: 60000, slowMs: 60000, temperature: 0.35, cache: false, excludeGemini: true },
+    mastery_judge: { group: 'deep_coach', maxTokens: 650, temperature: 0.1, cache: true, excludeGemini: true },
     hsk_single: { group: 'fast_single', maxTokens: 180, temperature: 0.2, thinkingBudget: 0, cache: true },
     hsk_batch: { group: 'heavy_batch', maxTokens: 1200, temperature: 0.2, thinkingBudget: 0, cache: true },
     slot_variants: { group: 'deep_coach', maxTokens: 600, temperature: 0.3, thinkingBudget: 0, cache: false },
@@ -17584,6 +18817,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (inflight.has(key)) return inflight.get(key);
       const stats = { tried: [], skipped: [] };
       let chain = routeOf(task.group);
+      if (task.excludeGemini) chain = chain.filter(name => !name.startsWith('gemini'));
       if (Array.isArray(r.tiers)) chain = chain.filter(n => r.tiers.includes(n));
       const p = walk(taskName, { ...r, key }, chain, stats).then(async out => {
         if (useCache) { try { await cache.set(key, out.text); } catch (_) {} }
@@ -20019,6 +21253,166 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     });
   });
 
+  /* === ui/sqlcase-view.js === */
+// Vụ án dữ liệu trong tab Kỹ năng: gõ SQL thật, chạy ngay trên máy, thấy kết quả và manh mối. Không AI, không mạng.
+// Logic ở core/sql-lite.js + core/sql-cases.js. File này lo giao diện, lưu tiến độ và mở khóa thẻ ôn khi giải xong ca.
+(function () {
+  var LS = 'VM_SQLCASE_V1';
+  var KEYS = ['SELECT', 'FROM', 'WHERE', 'JOIN', 'LEFT JOIN', 'ON', 'GROUP BY', 'HAVING', 'ORDER BY', 'DESC', 'AND', 'OR', 'IS NULL', 'COUNT(*)', 'SUM()', '>=', '='];
+
+  function cu() { var st = VM.state; if (!st.caseUi) st.caseUi = { open: '', sql: '', hints: 0, tries: 0, out: null, peek: false }; return st.caseUi; }
+  function load() { try { var s = JSON.parse(localStorage.getItem(LS) || 'null'); return s && s.solved ? s : { solved: {} }; } catch (_) { return { solved: {} }; } }
+  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (_) {} }
+  function fmt(v) {
+    if (v === null || v === undefined) return '<span class="cv-null">NULL</span>';
+    if (typeof v === 'number') return VM.esc(Math.abs(v) >= 10000 ? v.toLocaleString('vi-VN') : String(v));
+    return VM.esc(String(v));
+  }
+  function table(cols, rows, max) {
+    var shown = rows.slice(0, max || 20);
+    return '<div class="cv-tw"><table class="cv-t"><thead><tr>' + cols.map(function (c) { return '<th>' + VM.esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (shown.length ? shown.map(function (r) { return '<tr>' + r.map(function (v) { return '<td>' + fmt(v) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + cols.length + '" class="cv-null">Không có dòng nào</td></tr>') +
+      '</tbody></table></div>' + (rows.length > shown.length ? '<p class="quiet-note">Hiện ' + shown.length + '/' + rows.length + ' dòng.</p>' : '');
+  }
+
+  VM.sqlCaseOpen = function () { return !!(cu().open && VM.sqlCases && VM.sqlCases.byId(cu().open)); };
+
+  // Trang chủ của tab: một thẻ vụ án, một nút hành động. Lý thuyết nằm dưới, thu gọn.
+  VM.sqlCaseHomeHtml = function () {
+    if (!VM.sqlCases) return '';
+    var C = VM.sqlCases, s = load(), next = C.nextCase(s.solved), done = C.CASES.filter(function (c) { return s.solved[c.id]; });
+    var dots = C.CASES.map(function (c) { return '<span class="cv-dot ' + (s.solved[c.id] ? 'on' : '') + '"></span>'; }).join('');
+    var clues = done.map(function (c) { return '<li><b>' + VM.esc(c.title) + '</b><br>' + VM.esc(c.reveal) + '</li>'; }).join('');
+    var head = next
+      ? '<h3>Vụ án kho Bình Dương</h3><p class="quiet-note">Ca ' + (C.CASES.indexOf(next) + 1) + '/' + C.CASES.length + ': ' + VM.esc(next.title) + ' · khoảng 5 phút, một ca mỗi ngày là đủ.</p>'
+      : '<h3>Vụ án kho Bình Dương: đã khép lại</h3><p class="quiet-note">Bạn đã giải cả ' + C.CASES.length + ' ca. Có thể chơi lại bất cứ ca nào.</p>';
+    var btn = next
+      ? '<button type="button" class="btn-primary" data-case="' + VM.esc(next.id) + '">' + (done.length ? 'Mở ca tiếp theo' : 'Mở vụ án') + '</button>'
+      : '<button type="button" class="mini-btn" data-case="' + VM.esc(C.CASES[0].id) + '">Chơi lại từ ca 1</button>';
+    var replay = done.length && next ? '<p class="quiet-note">Chơi lại: ' + done.map(function (c) { return '<a href="#" data-case="' + VM.esc(c.id) + '">ca ' + (C.CASES.indexOf(c) + 1) + '</a>'; }).join(' · ') + '</p>' : '';
+    return '<div class="cv-hero"><div class="cv-dots">' + dots + '</div>' + head + btn + replay +
+      (clues ? '<details class="cv-clues"><summary>Bảng manh mối (' + done.length + ')</summary><ul>' + clues + '</ul></details>' : '') + '</div>';
+  };
+
+  function screenHtml() {
+    var C = VM.sqlCases, u = cu(), c = C.byId(u.open), s = load();
+    var idx = C.CASES.indexOf(c) + 1;
+    var tabs = C.schema().map(function (t) {
+      var d = C.DB.tables[t.name];
+      return '<details class="cv-sch"><summary><b>' + VM.esc(t.name) + '</b> · ' + t.rows + ' dòng · ' + d.cols.map(function (x) { return '<button type="button" class="cv-col" data-ins="' + VM.esc(x) + '">' + VM.esc(x) + '</button>'; }).join('') + '</summary>' + table(d.cols, d.rows, 12) + '</details>';
+    }).join('');
+    var chips = KEYS.map(function (k) { return '<button type="button" class="cv-key" data-ins="' + VM.esc(k) + '">' + VM.esc(k) + '</button>'; }).join('');
+    var hints = c.hints.slice(0, u.hints).map(function (h) { return '<li>' + VM.esc(h) + '</li>'; }).join('');
+    var solved = s.solved[c.id];
+    return '<div class="cv-screen"><button type="button" class="link-btn" id="cvBack">← Về vụ án</button>' +
+      '<div class="quiet-note">Ca ' + idx + '/' + C.CASES.length + (solved ? ' · đã giải' : '') + '</div><h2>' + VM.esc(c.title) + '</h2>' +
+      '<p class="cv-story">' + VM.esc(c.story) + '</p><p class="cv-task"><b>Việc cần làm:</b> ' + VM.esc(c.task) + '</p>' +
+      '<details class="cv-data"><summary>Xem dữ liệu các bảng (chạm tên cột để chèn vào câu lệnh)</summary>' + tabs + '</details>' +
+      '<textarea id="cvSql" class="cv-sql" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Gõ SQL ở đây">' + VM.esc(u.sql) + '</textarea>' +
+      '<div class="cv-keys">' + chips + '</div>' +
+      '<div class="sk-actions"><button type="button" class="btn-primary" id="cvRun">Chạy thử</button>' +
+      '<button type="button" class="mini-btn" id="cvHint"' + (u.hints >= c.hints.length ? ' disabled' : '') + '>Gợi ý (' + u.hints + '/' + c.hints.length + ')</button>' +
+      (u.tries >= 3 || u.hints >= c.hints.length ? '<button type="button" class="mini-btn" id="cvPeek">Xem lời giải</button>' : '') + '</div>' +
+      '<ol class="sk-hints" id="cvHints">' + hints + '</ol>' + (u.peek ? '<pre class="sk-code" id="cvSol">' + VM.esc(c.solution) + '</pre>' : '') +
+      '<div id="cvOut"></div></div>';
+  }
+
+  VM.sqlCaseScreenHtml = screenHtml;
+
+  function paintOut() {
+    var box = document.getElementById('cvOut');
+    if (!box) return;
+    var u = cu(), o = u.out;
+    if (!o) { box.innerHTML = ''; return; }
+    var h = '';
+    if (o.error) h = '<div class="sk-result warn"><b>Lệnh chưa chạy được</b><p>' + VM.esc(o.error) + '</p></div>';
+    else {
+      h = table(o.result.columns, o.result.rows, 20);
+      if (o.ok) {
+        var c = VM.sqlCases.byId(u.open), next = VM.sqlCases.nextCase(load().solved);
+        h += '<div class="sk-result ok"><b>Đúng rồi!</b><p>' + VM.esc(c.reveal) + '</p><p class="quiet-note">' + VM.esc(c.lesson) + '</p>' +
+          (o.unlocked ? '<p class="quiet-note">Đã thêm ' + o.unlocked + ' thẻ ôn vào lịch nhớ.</p>' : '') +
+          (next && next.id !== c.id ? '<button type="button" class="btn-primary" data-case="' + VM.esc(next.id) + '">Ca tiếp theo</button>' : '<button type="button" class="mini-btn" id="cvBack2">Về vụ án</button>') + '</div>';
+      } else h += '<div class="sk-result warn"><b>Chưa đúng</b><p>' + VM.esc(o.msg) + '</p></div>';
+    }
+    box.innerHTML = h;
+    bindIn(box);
+  }
+
+  function openCase(id) {
+    var u = cu(), c = VM.sqlCases.byId(id);
+    if (!c) return;
+    u.open = id; u.sql = c.starter || ''; u.hints = 0; u.tries = 0; u.out = null; u.peek = false;
+    if (VM.state.view === 'entry') VM.render();
+  }
+  function insertAtCursor(text) {
+    var ta = document.getElementById('cvSql');
+    if (!ta) return;
+    var a = ta.selectionStart || 0, b = ta.selectionEnd || 0, v = ta.value;
+    var pad = /\s$|^$|\($/.test(v.slice(0, a)) ? '' : ' ';
+    var ins = pad + text;
+    ta.value = v.slice(0, a) + ins + v.slice(b);
+    var pos = a + ins.length - (text.slice(-2) === '()' ? 1 : 0);
+    ta.focus();
+    try { ta.setSelectionRange(pos, pos); } catch (_) {}
+    cu().sql = ta.value;
+  }
+  function run() {
+    var u = cu(), c = VM.sqlCases.byId(u.open), ta = document.getElementById('cvSql');
+    if (!c) return;
+    u.sql = ta ? ta.value : u.sql;
+    if (!String(u.sql).trim()) { if (VM.toast) VM.toast('Gõ một câu SQL rồi chạy'); return; }
+    var g = VM.sqlCases.grade(c, u.sql);
+    u.tries++;
+    if (g.error) u.out = { error: g.error };
+    else u.out = { ok: g.ok, msg: g.msg, result: g.result };
+    if (g.ok) {
+      var s = load();
+      if (!s.solved[c.id]) {
+        s.solved[c.id] = { at: Date.now(), tries: u.tries, peek: !!u.peek };
+        save(s);
+        if (VM.skillsUnlock) {
+          VM.skillsUnlock(c.skill, 'case').then(function (n) { if (u.out) { u.out.unlocked = n; paintOut(); } });
+        }
+      }
+    }
+    var peek = document.getElementById('cvPeek');
+    paintOut();
+    if (!peek && (u.tries >= 3) && !g.ok) { var act = document.querySelector('.cv-screen .sk-actions'); if (act && !document.getElementById('cvPeek')) { act.insertAdjacentHTML('beforeend', '<button type="button" class="mini-btn" id="cvPeek">Xem lời giải</button>'); bindPeek(); } }
+  }
+  function bindPeek() {
+    var p = document.getElementById('cvPeek');
+    if (p) p.onclick = function () { cu().peek = true; if (VM.state.view === 'entry') VM.render(); };
+  }
+  function bindIn(root) {
+    root.querySelectorAll('[data-case]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); openCase(b.getAttribute('data-case')); }; });
+    var b2 = root.querySelector('#cvBack2'); if (b2) b2.onclick = function () { cu().open = ''; if (VM.state.view === 'entry') VM.render(); };
+  }
+
+  VM.bindSqlCase = function (root) {
+    bindIn(root);
+    var u = cu();
+    var back = document.getElementById('cvBack'); if (back) back.onclick = function () { u.open = ''; if (VM.state.view === 'entry') VM.render(); };
+    root.querySelectorAll('[data-ins]').forEach(function (b) {
+      b.onmousedown = function (e) { e.preventDefault(); };
+      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); insertAtCursor(b.getAttribute('data-ins')); };
+    });
+    var ta = document.getElementById('cvSql'); if (ta) ta.oninput = function () { u.sql = ta.value; };
+    var run1 = document.getElementById('cvRun'); if (run1) run1.onclick = run;
+    var hint = document.getElementById('cvHint');
+    if (hint) hint.onclick = function () {
+      var c = VM.sqlCases.byId(u.open);
+      u.hints = Math.min(c.hints.length, u.hints + 1);
+      var ol = document.getElementById('cvHints');
+      if (ol) ol.innerHTML = c.hints.slice(0, u.hints).map(function (h) { return '<li>' + VM.esc(h) + '</li>'; }).join('');
+      hint.textContent = 'Gợi ý (' + u.hints + '/' + c.hints.length + ')';
+      if (u.hints >= c.hints.length) { hint.disabled = true; if (!document.getElementById('cvPeek')) { var act = document.querySelector('.cv-screen .sk-actions'); if (act) { act.insertAdjacentHTML('beforeend', '<button type="button" class="mini-btn" id="cvPeek">Xem lời giải</button>'); bindPeek(); } } }
+    };
+    bindPeek();
+    paintOut();
+  };
+})();
+
   /* === ui/skills-view.js === */
 // Tab Kỹ năng (trước là Vận hành): nhánh kỹ năng, micro-lesson 4 mục, kiểm tra hiểu, mở khóa 2–3 thẻ vào hàng đợi FSRS-5.
 // Logic thuần nằm ở core/skills.js (VM.skills). File này chỉ lo giao diện, lưu trạng thái và nạp thẻ.
@@ -20124,6 +21518,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   VM.skillsPanelHtml = function () {
     var u = ui(), state = effective();
+    if (VM.sqlCaseOpen && VM.sqlCaseOpen()) return '<div class="sk-wrap">' + VM.sqlCaseScreenHtml() + '</div>';
     if (u.open && VM.skills.byId(u.open)) return '<div class="sk-wrap">' + lessonHtml(VM.skills.byId(u.open), u, state) + '</div>';
     var branches = VM.skills.BRANCHES.map(function (b) {
       var on = state.branches[b.id], p = VM.skills.branchProgress(state, b.id);
@@ -20137,11 +21532,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var err = '<div class="sk-err"><button type="button" class="mini-btn" id="skErrToggle">+ Nạp nhanh từ lỗi thực chiến</button>' +
       (u.errOpen ? '<textarea id="skErrText" rows="3" placeholder="Lỗi bạn vừa gặp ở công việc (1–2 câu), ví dụ: VLOOKUP trả #N/A dù mã có trong bảng">' + VM.esc(u.errText) + '</textarea>' +
         '<button type="button" class="btn-primary" id="skErrAdd">Tạo thẻ Giải thích nhanh</button>' : '') + '</div>';
-    return '<div class="sk-wrap"><p class="quiet-note">Kỹ năng chưa học thì thẻ chưa vào hàng ôn. Học bài ngắn, trả lời kiểm tra, rồi mới mở 2–3 thẻ.</p>' + branches + err + '</div>';
+    var hero = VM.sqlCaseHomeHtml ? VM.sqlCaseHomeHtml() : '';
+    var body = '<p class="quiet-note">Kỹ năng chưa học thì thẻ chưa vào hàng ôn. Học bài ngắn, trả lời kiểm tra, rồi mới mở 2–3 thẻ.</p>' + branches + err;
+    return '<div class="sk-wrap">' + hero + (hero ? '<details class="sk-theory"><summary>Bài học lý thuyết và thẻ ôn (xem khi cần)</summary>' + body + '</details>' : body) + '</div>';
   };
 
   VM.bindSkillsPanel = function (root) {
     var u = ui();
+    if (VM.bindSqlCase) VM.bindSqlCase(root);
     function again() { if (VM.state.view === 'entry') VM.render(); }
     root.querySelectorAll('[data-skill]').forEach(function (b) { b.onclick = function () { u.open = b.getAttribute('data-skill'); u.hints = 0; u.answer = ''; u.result = null; again(); }; });
     root.querySelectorAll('[data-skbranch]').forEach(function (b) {
@@ -20174,13 +21572,497 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   };
 })();
 
+  /* === ui/mastery-player.js === */
+// @ts-check
+(function () {
+  'use strict';
+  const E = VM.CoreMathEngine, C = VM.masteryContent, esc = VM.esc;
+  const $ = id => document.getElementById(id);
+  const pct = x => Math.round(x*100)+'%';
+  const names = ['','Trực giác','Thực hành','Dạy lại','Thử thách cuối'];
+  let tick, stopMic, recording = false;
+  VM.stopMasteryPlayer = function () {
+    clearInterval(tick);
+    clearTimeout(stopMic);
+    if (recording) VM.audioPipeline.cancel();
+    recording = false;
+  };
+
+  function unitFor(n,card,item,session) {
+    if (card) {
+      const hear = item.target === 'phonetic' || (item.mode === 'review' && ['zh','fr','en'].includes(card.lang));
+      return {kind:hear?'language':'intuition', lang:card.lang, answer:card.word,
+        prompt:hear?'Nghe và chép lại từ hoặc cụm từ.':'Nhớ lại từ gốc · '+card.meaning_vi};
+    }
+    const u = C.units(n)[item.stage-1];
+    if (u.kind==='language' && session.voice === 'role') return {...u,kind:'role',prompt:u.role};
+    return u;
+  }
+  function say(u,rate) {
+    if (['fr','zh','en','vi'].includes(u.lang) && VM.state.settings.sound_enabled!=='0') {
+      VM.speak(u.answer,u.lang,rate);
+    } else if (window.speechSynthesis) {
+      const voice = new SpeechSynthesisUtterance(u.answer);
+      voice.lang = u.lang; voice.rate = rate;
+      speechSynthesis.cancel(); speechSynthesis.speak(voice);
+    } else VM.toast('Thiết bị chưa có giọng đọc.');
+  }
+  function sqlHelp() {
+    return '<details><summary>Xem dữ liệu mẫu</summary>'+VM.sqlCases.schema().map(t=>
+      '<div class="um-scroll"><table><caption>'+esc(t.name)+'</caption><thead><tr>'+t.cols.map(col=>'<th scope="col">'+esc(col)+'</th>').join('')+
+      '</tr></thead><tbody>'+VM.sqlCases.DB.tables[t.name].rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+
+      '</tbody></table></div>').join('')+'</details>';
+  }
+  function runSql(query) {
+    const output = $('um-output');
+    try {
+      const res = VM.sqlCases.run(query);
+      output.textContent = [res.columns.join('  ·  '),...res.rows.slice(0,20).map(r=>r.join('  ·  ')),res.total+' dòng'].join('\n');
+    } catch (e) { output.textContent = e.message; }
+  }
+  function controls(u,session) {
+    const audio = u.kind === 'language', voice = session.voice;
+    const speak = voice === 'role' || voice === 'shadow';
+    const code = u.kind === 'sql' || u.kind === 'code';
+    const label = speak?'Máy nghe được':code?'Lời giải':u.kind==='language'?'Câu nghe được':
+      ['formula','scenario'].includes(u.kind)?'Nhập số hoặc biểu thức':'Câu trả lời';
+    const steps = u.lesson ? u.lesson.split(/\s*→\s*|(?<=[.!?])\s+/u).filter(Boolean) : [];
+    const lesson = steps.length>1 ? '<ol class="um-lesson">'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>' :
+      (u.lesson?'<p class="um-lesson">'+esc(u.lesson)+'</p>':'');
+    return lesson+
+      '<h2>'+esc(u.prompt)+'</h2>'+
+      (u.kind==='sql'?sqlHelp():'')+
+      (session.exchange?'<blockquote>'+esc(session.exchange.first)+'</blockquote><h3>'+esc(session.exchange.question)+'</h3>':'')+
+      (audio?'<div class="um-actions"><button type="button" id="um-audio">▷ Nghe</button><button type="button" id="um-slow">Chậm 0,75×</button></div>':'')+
+      (voice==='shadow'?'<p lang="'+esc(u.lang)+'">'+esc(u.answer)+'</p><b>Nhại lại câu vừa nghe.</b>':'')+
+      (speak?'<button id="um-record" type="button">Thu âm · '+(voice==='role'?45:30)+' giây</button>':'')+
+      '<label for="um-answer">'+label+'</label><textarea '+(code?'class="um-code" ':'')+(speak?'readonly ':'')+
+      'required id="um-answer" rows="'+(code?6:u.kind==='intuition'||audio?2:5)+'" maxlength="5000" spellcheck="false">'+esc(session.draft)+'</textarea>'+
+      (u.kind==='sql'?'<button id="um-run" type="button">Chạy thử</button><pre id="um-output" aria-live="polite"></pre>':'')+
+      '<p id="um-msg" aria-live="polite"></p><button class="um-primary" id="um-submit">'+
+      (u.kind==='teach' && !session.exchange?'Nhận câu phản biện':u.kind==='boss'?'Nộp bài':'Kiểm tra')+'</button>';
+  }
+  function bindRecord(u,s,store) {
+    const button = /** @type {HTMLButtonElement} */ ($('um-record'));
+    const answer = /** @type {HTMLTextAreaElement} */ ($('um-answer')), msg = $('um-msg');
+    if (!button) return;
+    let since;
+    button.onclick = async () => {
+      button.disabled = true;
+      const role = u.kind==='role';
+      const limit = role ? 45 : 30;
+      try {
+        if (!recording) {
+          const result = await VM.audioPipeline.start({mode:role?'free':'read',lang:u.lang,enableStream:false});
+          if (!button.isConnected) { VM.audioPipeline.cancel(); return; }
+          if (!result.ok) throw Error('Cần quyền dùng micro.');
+          recording = true;
+          since = Date.now();
+          s.draft = answer.value = '';
+          msg.textContent = 'Đang thu âm…';
+          button.textContent = 'Dừng thu';
+          stopMic = setTimeout(()=>button.click(),limit*1000);
+          store(s);
+        } else {
+          clearTimeout(stopMic);
+          recording = false;
+          button.textContent = 'Thu lại';
+          msg.textContent = 'Đang nhận giọng…';
+          const now = Date.now();
+          const audio = await VM.audioPipeline.stop();
+          if (audio.objectUrl) URL.revokeObjectURL(audio.objectUrl);
+          if (!audio.ok) throw Error(audio.message || 'Chưa có giọng nói.');
+          const data = await VM.worker.postJson('/transcribe-audio',{audioBase64:audio.wavBase64,lang:u.lang});
+          if (!button.isConnected) return;
+          const heard = String(data.transcript || data.text || '').trim();
+          if (!heard || data.noSpeech) throw Error('Chưa nghe rõ. Hãy thu lại.');
+          if (role && ['fr','en','zh'].includes(u.lang)) {
+            const gate = VM.speechGate.checkWords(heard,u.lang);
+            if (!gate.ok) throw Error(gate.message);
+          }
+          s.draft = answer.value = heard;
+          s.start += Date.now()-now;
+          msg.textContent = 'Đã nhận giọng · '+(data.engine || 'Worker');
+          store(s);
+        }
+      } catch (e) {
+        if (button.isConnected) { VM.audioPipeline.cancel(); recording=false; msg.textContent=e.message; }
+      } finally { button.disabled=false; }
+    };
+    return ()=>{ if (recording) button.textContent='Dừng thu · '+Math.ceil((Date.now()-since)/1000)+'s'; };
+  }
+
+  VM.playMastery = function (ctx) {
+    VM.stopMasteryPlayer();
+    const { session:s, model:m, checkpoint:store, play, leave, labels } = ctx;
+    const main = $('mainView');
+    const item = s.plan[s.index];
+    const progress = () => E.progress(Object.values(m.nodes),m.states);
+    main.innerHTML = '<div class="um" id="um-player"><div class="um-line"><button id="um-exit">← Hôm nay</button>'+
+      ctx.momentum()+'</div><progress value="'+s.index+'" max="'+s.plan.length+'"></progress><section id="um-step"></section></div>';
+    main.scrollTop = 0;
+    $('um-exit').onclick = leave;
+    const step = $('um-step');
+    const done = () => {
+      store(null);
+      step.innerHTML = '<span class="um-kicker">Hết phiên</span><h1>+'+Math.max(0,m.stats.xp-s.xp)+' XP</h1>'+
+        '<p>Tiến độ toàn bộ kỹ năng · '+pct(s.before)+' → '+pct(progress())+'</p><button class="um-primary" id="um-end">Xem cây kỹ năng</button>';
+      $('um-end').onclick = leave;
+    };
+    if (!item) { done(); return; }
+    const n = m.nodes[item.node], state = m.states[item.node] || E.fresh();
+    const getCard = () => VM.state.cards.find(c=>'card:'+c.id===item.node);
+    const card = n ? null : getCard();
+    function advance(retry) {
+      if (!retry) s.index++;
+      Object.assign(s,{id:crypto.randomUUID(),draft:'',exchange:null,voice:'',start:Date.now(),result:null,dictation:'',shadow:''});
+      store(s);
+      play();
+    }
+    if (!n && !card) {
+      step.innerHTML = '<p>Chưa tải được thẻ. Lịch ôn vẫn giữ nguyên.</p><button id="um-skip">Bỏ qua</button>';
+      $('um-skip').onclick = ()=>advance(false);
+      return;
+    }
+    const err = item.target && m.ledger[item.node+'/'+item.stage+'/'+item.target];
+    const u = C.counter(unitFor(n,card,item,s),err);
+    if (u.starter && !s.draft) s.draft = u.starter;
+    const variant = E.flow(state,item.stage,item.offset);
+    const showResult = result => {
+      VM.stopMasteryPlayer();
+      const tryAgain = item.mode==='learn' && state.stage===item.stage && !state.passed;
+      step.innerHTML = '<span class="um-kicker">'+(result.pass?'Đạt':'Cần luyện lại')+'</span><h2>'+
+        (result.proof?'Đã lưu bằng chứng thành thạo':result.pass?'Hoàn thành chặng':esc(labels[result.cause]))+'</h2>'+
+        '<p>'+esc(result.feedback)+'</p>'+VM.aiBadge(result.ai)+
+        (card?'<p>'+esc(card.word)+' · '+esc(card.meaning_vi)+'</p>':'')+
+        (result.pass?'<p>Nắm vững · '+pct(result.before)+' → '+pct(result.after)+'</p>':
+          '<p>Đã ghi lỗi. Lần ôn tới sẽ tập trung vào phần này.</p>')+
+        (tryAgain && result.pass?'<p>Cần thêm một lần chứng minh độc lập để đạt ngưỡng 80%.</p>':'')+
+        '<button class="um-primary" id="um-next">'+(tryAgain?'Thử lại':s.index+1===s.plan.length?'Tổng kết':'Tiếp tục →')+'</button>'+
+        (tryAgain?'<button id="um-later">Để lúc khác</button>':'');
+      $('um-next').onclick = ()=>advance(tryAgain);
+      if ($('um-later')) $('um-later').onclick = ()=>{store(null);leave();};
+    };
+    if (s.result) { showResult(s.result); return; }
+    if (s.paused) { s.start+=Date.now()-s.paused; s.paused=0; store(s); }
+    $('um-exit').onclick = ()=>{s.paused=Date.now();store(s);leave();};
+    const headline = card?'Thẻ đến hạn':n.title;
+    step.innerHTML = '<div class="um-line"><span class="um-kicker">'+(s.index+1)+' / '+s.plan.length+' · '+
+      (item.target?'Gỡ lỗi · '+esc(labels[item.target]):item.mode==='review'?'Ôn tập':names[item.stage])+'</span><span id="um-clock"></span></div>'+
+      '<h1>'+esc(headline)+'</h1><small>Xác suất dự đoán '+pct(variant.p)+'</small>'+
+      (item.target && item.stage!==4?'<p>'+esc(C.repairs[item.target])+'</p>':'')+
+      '<form id="um-answer-form">'+controls(u,s)+'</form>';
+    const answer = /** @type {HTMLTextAreaElement} */ ($('um-answer')), msg = $('um-msg');
+    if (u.lesson) {
+      const lesson = step.querySelector('.um-lesson');
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.textContent = 'Ẩn bài để tự nhớ';
+      toggle.onclick = ()=>{
+        lesson.toggleAttribute('hidden');
+        toggle.textContent = lesson.hasAttribute('hidden')?'Xem lại bài':'Ẩn bài để tự nhớ';
+        answer.focus();
+      };
+      lesson.before(toggle);
+    }
+    const submit = /** @type {HTMLButtonElement} */ ($('um-submit'));
+    const exit = /** @type {HTMLButtonElement} */ ($('um-exit'));
+    answer.oninput = ()=>{ s.draft=answer.value;store(s); };
+    if ($('um-audio')) {
+      $('um-audio').onclick = ()=>say(u,1);
+      $('um-slow').onclick = ()=>say(u,.75);
+    }
+    if ($('um-run')) $('um-run').onclick = ()=>runSql(answer.value);
+    const micTick = bindRecord(u,s,store);
+    const remaining = () => variant.sec - Math.floor((Date.now()-s.start)/1000);
+    const clock = () => {
+      if (!step.isConnected) { VM.stopMasteryPlayer(); return; }
+      if (!submit.disabled) $('um-clock').textContent = remaining()>0 ? remaining()+'s' : 'Hết giờ';
+      if (micTick) micTick();
+    };
+    clock();
+    tick = setInterval(clock,500);
+    $('um-answer-form').onsubmit = async e=>{
+      e.preventDefault();
+      const value = answer.value.trim();
+      if (submit.disabled || recording) return;
+      if (!value) { msg.textContent='Cần câu trả lời trước khi chấm.'; return; }
+      submit.disabled = exit.disabled = true;
+      answer.readOnly = true;
+      const sent = Date.now();
+      try {
+        let grade = remaining()<=0 ? {pass:false,cause:'recall',feedback:'Hết thời gian. Thử lại với nhịp chậm hơn.'} : C.localGrade(u,value);
+        if (!grade) {
+          msg.textContent='Đang chấm lập luận…';
+          grade = await VM.worker.postJson('/mastery/evaluate',{kind:u.kind, prompt:u.prompt, answer:value,
+            rubric:u.rubric || (u.kind==='role'?'Trả lời đúng vai bằng '+u.lang:n.practice.answer),
+            exchange:s.exchange,target:item.target});
+        }
+        if (grade.question) {
+          s.start += Date.now()-sent;
+          s.exchange={first:value,question:grade.question};
+          s.draft='';
+          store(s); play(); return;
+        }
+        if (typeof grade.pass !== 'boolean') throw Error('Chưa nhận được kết quả chấm.');
+        if (grade.pass && n && u.kind==='language') {
+          if (!s.voice) { s.dictation=value; s.voice='shadow'; }
+          else { s.shadow=value; s.voice='role'; }
+          s.draft='';
+          store(s); play(); return;
+        }
+        const event = { id:s.id, at:Date.now(), node:item.node, stage:item.stage, mode:item.mode, target:item.target,
+          offset:item.offset, sec:variant.sec, prompt:u.prompt, pass:grade.pass,cause:grade.cause,feedback:grade.feedback,
+          answer:[s.dictation,s.shadow,s.exchange?.first,s.exchange?.question,value].filter(Boolean).join('\n'),ai:grade.ai || '' };
+        let review = null;
+        if (card) {
+          const latest = getCard();
+          if (!latest || latest.status!=='LEARNING') throw Error('Thẻ không còn trong lịch ôn.');
+          review = VM.crossModal.prepareReview(latest,grade.pass?3:1,'um_'+s.id,event.at);
+          event.memory = VM.migrateCardToFsrs(review,event.at);
+        }
+        await VM.masteryLog.append(event,review);
+        if (review) {
+          VM.recordDailyEffort(1);
+          ctx.transferReviews().then(()=>VM.flushSyncQueue()).catch(()=>VM.toast('Đã lưu thẻ trên máy. Sẽ đồng bộ lại.'));
+        }
+        const delta = E.apply(m,event);
+        s.result = {...grade,...delta,proof:!!m.proofs[event.id]};
+        store(s);
+        ctx.sync();
+        play();
+      } catch (err) {
+        s.start += Date.now()-sent;
+        store(s);
+        msg.textContent = 'Chưa ghi điểm. '+err.message;
+        if (!s.voice) answer.readOnly = false;
+        submit.disabled = exit.disabled = false;
+      }
+    };
+  };
+})();
+
+  /* === ui/mastery-view.js === */
+// @ts-check
+(function () {
+  'use strict';
+  const E = VM.CoreMathEngine, C = VM.masteryContent, log = VM.masteryLog, esc = VM.esc;
+  const pct = v => Math.round(100 * v) + '%';
+  const $ = id => document.getElementById(id);
+  const active = () => VM.state.view === 'entry' && VM.state.domain === 'mastery';
+  const labels = { phonetic:'Âm dễ nhầm', syntax:'Cú pháp', calculation:'Phép tính', model:'Cách hiểu',
+    recall:'Gọi lại', assumption:'Giả định', transfer:'Vận dụng' };
+  const courses = VM.masteryStarters;
+  let model = E.project(courses,[]), loaded = false, loading = false, status = 'Đang mở sổ học…';
+  let selected = '', panel = 'tree', session = null, syncJob, saved;
+  try { selected = localStorage.getItem('VM_FOCUS') || ''; saved = JSON.parse(localStorage.getItem('VM_QUEST') || 'null'); } catch (_) {}
+  function focus(id) {
+    selected = id;
+    try { localStorage.setItem('VM_FOCUS',id); } catch (_) {}
+  }
+  function paint() { if (active() && !$('topicForm')) VM.render(); }
+  function transferReviews() {
+    return log.drainReviews(review=>{
+      const card = VM.state.cards.find(c=>c.id===review.card_id);
+      VM.crossModal.commitReview(card,review);
+      return VM.getSyncQueue().some(x=>x.review_id===review.review_id);
+    });
+  }
+  async function load() {
+    await transferReviews();
+    const data = await log.read();
+    model = E.project(data.domains,data.attempts,data.baseline);
+    loaded = true;
+    status = data.events.some(r=>r.pending) || data.trees.some(r=>r.pending) ? 'Đã lưu trên máy · Chờ PC' : 'Đã lưu trên máy';
+    if (saved && !saved.result && data.attempts.some(e=>e.id === saved.id)) checkpoint(null);
+  }
+  function synchronize() {
+    if (!syncJob) syncJob = log.sync().then(async () => {
+      if (!session) await load();
+      status = 'Đã đồng bộ PC';
+    }).catch(()=>{ status = 'Ngoại tuyến · Lưu trên máy'; }).finally(()=>{
+      syncJob = null;
+      if (!session) paint();
+    });
+    return syncJob;
+  }
+  async function init() {
+    loading = true;
+    try { await load(); paint(); synchronize(); }
+    catch (_) { status = 'Không mở được sổ học. Kiểm tra quyền lưu trữ rồi tải lại.'; paint(); }
+  }
+  window.addEventListener('online',()=>{ if (loaded) synchronize(); });
+  setInterval(()=>{ if (loaded && !document.hidden && !session) synchronize(); },60000);
+  function checkpoint(value) {
+    saved = value;
+    try {
+      if (value) localStorage.setItem('VM_QUEST', JSON.stringify(value));
+      else localStorage.removeItem('VM_QUEST');
+    } catch (_) {}
+  }
+  function momentum() {
+    const { days, today, combo, xp } = model.stats;
+    let streak = 0;
+    for (let i = 0; i < 3650; i++) {
+      const d = E.day(Date.now()-i*86400000);
+      const effort = (days[d] || 0) + Number(VM.state.dailyCounts[d] || 0);
+      if (effort >= 5) streak++;
+      else if (i) break;
+    }
+    return '<div class="um-stats"><span><b>' + streak + '</b> ngày bền</span><span><b>' + xp +
+      '</b> XP</span><span>Combo <b>×' + E.multiplier(today === E.day(Date.now()) ? combo : 0) + '</b></span></div>';
+  }
+  function radar() {
+    const rows = model.domains.map(d => {
+      const done = d.nodes.filter(n=>model.states[n.id].passed);
+      return { title:d.title, done:done.length, total:d.nodes.length,
+        score:E.progress(d.nodes,model.states), depth:Math.max(-1,...done.map(n=>n.tier)) };
+    });
+    const point = (i,r) => {
+      const a = 2*Math.PI*i/rows.length;
+      return (110+r*Math.sin(a)).toFixed(1)+','+(110-r*Math.cos(a)).toFixed(1);
+    };
+    const poly = f => rows.map((r,i)=>point(i,f(r))).join(' ');
+    const started = rows.filter(r=>r.score).length;
+    const diagram = '<svg viewBox="0 0 220 220" role="img" aria-label="Tiến độ từng lĩnh vực theo số thứ tự trong bảng">' +
+      [1,2,3,4,5].map(i=>'<polygon points="'+poly(()=>i*16)+'" fill="none" stroke="var(--border)"/>').join('')+
+      '<polygon points="'+poly(r=>80*r.score)+'" fill="var(--blue)" fill-opacity=".24" stroke="var(--blue)" stroke-width="2"/>'+
+      rows.map((r,i)=>{
+        const [x,y] = point(i,97).split(','), [a,b] = point(i,80*r.score).split(',');
+        return '<line x1="110" y1="110" x2="'+x+'" y2="'+y+'" stroke="var(--border)"/><circle cx="'+a+'" cy="'+b+'" r="4" fill="var(--accent)"/><text x="'+x+'" y="'+y+'" dy=".35em" text-anchor="middle" fill="currentColor" font-size="12">'+(i+1)+'</text>';
+      }).join('')+'</svg>';
+    return '<figure class="um-radar">'+diagram+'<figcaption>Đã bắt đầu <b>'+started+'/'+rows.length+
+      '</b> lĩnh vực. Độ sâu tính theo bậc cao nhất đã vượt thử thách cuối.</figcaption></figure>'+
+      '<table><caption>Hồ sơ chữ T</caption><thead><tr><th scope="col">Lĩnh vực</th><th scope="col">Tiến độ</th><th scope="col">Bậc</th></tr></thead><tbody>'+
+      rows.map((r,i)=>'<tr><th scope="row">'+(i+1)+'. '+esc(r.title)+'</th><td>'+pct(r.score)+'</td><td>'+(r.depth<0?'–':r.depth+'/5')+'</td></tr>').join('')+'</tbody></table>';
+  }
+  function tree(d) {
+    return '<label class="um-label" for="um-domain">Đang tập trung</label><select id="um-domain">'+model.domains.map(x=>
+      '<option value="'+esc(x.id)+'"'+(x.id===d.id?' selected':'')+'>'+esc(x.title)+'</option>').join('')+
+      '</select><ol class="um-tree">'+[0,1,2,3,4,5].map(t=>'<li><span>'+t+'</span><div>'+
+        d.nodes.filter(n=>n.tier===t).map(n=>{
+          const s = model.states[n.id], open = E.unlocked(n,model.states);
+          const requires = n.parents.map(id=>model.nodes[id].title).join(' + ');
+          return '<button class="um-node '+(s.passed?'won':'')+'" data-node="'+esc(n.id)+'" '+(!open || !loaded?'disabled':'')+'><strong>'+
+            esc(n.title)+'</strong><small>'+(s.passed?'Đã đạt · Ôn lại':open?'Chặng '+s.stage+' / 4':'Khóa · Cần '+esc(requires))+
+            (s.attempts?' · Nắm vững '+pct(s.p)+' · Nhớ '+pct(E.retention(s.memory,Date.now())):'')+
+            (open && n.parents.length>1?' · Từ '+esc(requires):'')+'</small></button>';
+        }).join('')+'</div></li>').join('')+'</ol>';
+  }
+  function evidence() {
+    const proofs = Object.values(model.proofs).reverse();
+    const errors = Object.values(model.ledger).filter(r=>r.score>=E.threshold).sort((a,b)=>a.due-b.due);
+    return '<h3>Cần luyện lại · '+errors.length+'</h3>'+errors.map(x=>'<details><summary>'+esc(labels[x.cause])+' · '+
+      esc(model.nodes[x.node]?.title || 'Thẻ ôn')+' · '+pct(x.score)+'</summary><p>'+esc(x.prompt)+'</p><p>'+esc(x.feedback)+'</p><small>Ôn từ '+new Date(x.due).toLocaleString('vi-VN')+'</small></details>').join('')+
+      '<h3>Chứng nhận qua bài · '+proofs.length+'</h3>'+(proofs.length?proofs.map(p=>'<details><summary>'+esc(p.title)+' · '+pct(p.before)+' → '+pct(p.after)+
+        '</summary><small>'+new Date(p.at).toLocaleString('vi-VN')+'</small><p>'+esc(p.prompt)+'</p><pre>'+esc(p.answer)+'</pre><p>'+esc(p.feedback)+'</p></details>').join(''):
+        '<p>Qua chặng 4 để lưu đề, bài làm và nhận xét tại đây.</p>');
+  }
+  function topic() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'um um-modal';
+    dialog.setAttribute('aria-labelledby','topic-title');
+    dialog.innerHTML = '<form id="topicForm"><div class="um-line"><h2 id="topic-title">Học chủ đề mới</h2><button type="button" aria-label="Đóng">✕</button></div>'+
+      '<label for="um-topic">Bạn muốn làm được việc gì?</label><textarea autofocus required maxlength="160" id="um-topic" rows="3" aria-describedby="um-info" placeholder="Ví dụ: Phân tích doanh số bằng DuckDB"></textarea>'+
+      '<p id="um-info" aria-live="polite">AI tạo 6 bậc từ trực giác đến bài toán thực tế. Chỉ mục tiêu được gửi đi.</p><button class="um-primary">Tạo cây kỹ năng</button></form>';
+    document.body.appendChild(dialog);
+    dialog.onclose = ()=>dialog.remove();
+    dialog.querySelector('button').onclick = ()=>dialog.close();
+    $('topicForm').onsubmit = async e=>{
+      e.preventDefault();
+      const input = dialog.querySelector('textarea'), info = $('um-info');
+      const button = /** @type {HTMLButtonElement} */ (dialog.querySelector('.um-primary'));
+      if (!input.value.trim() || button.disabled) return;
+      button.disabled = true;
+      input.readOnly = true;
+      info.textContent = 'Đang xây lộ trình và kiểm tra điều kiện mở khóa…';
+      try {
+        const result = await VM.worker.postJson('/mastery/generate',{topic:input.value.trim()});
+        const d = C.curriculum(result.tree);
+        await log.append(d);
+        await load();
+        if (dialog.open) { focus(d.id); panel='tree'; dialog.close(); }
+        paint();
+        synchronize();
+        VM.toast('Đã thêm '+d.title+(result.ai?' · '+result.ai:''));
+      } catch (error) {
+        info.textContent = 'Chưa tạo được. '+error.message;
+        button.disabled = false;
+        input.readOnly = false;
+      }
+    };
+    dialog.showModal();
+  }
+
+  function begin(plan) {
+    if (!plan.length) return;
+    session = { plan, index:0, id:crypto.randomUUID(), before:E.progress(Object.values(model.nodes),model.states),
+      xp:model.stats.xp, draft:'', start:Date.now() };
+    checkpoint(session);
+    play();
+  }
+  function leave() {
+    VM.stopMasteryPlayer();
+    session = null;
+    paint();
+    synchronize();
+  }
+  function play() {
+    if (!active() || !session) return;
+    VM.playMastery({ session, model, checkpoint, leave, sync:synchronize, play, momentum, labels, transferReviews });
+  }
+  VM.renderMastery = function (main,tabs) {
+    if (!loading) init();
+    if (session && main.querySelector('#um-player')) return;
+    if (session) { play(); return; }
+    const d = model.domains.find(x=>x.id===selected) || model.domains[0];
+    const {plan,seconds} = E.quest(model,VM.state.cards,Date.now(),d.id);
+    const next = plan.find(x=>x.mode==='learn');
+    const due = plan.filter(x=>x.mode==='review').length, repairs = plan.filter(x=>x.target).length;
+    const title = next ? model.nodes[next.node].title : repairs?'Gỡ lỗi còn vướng':due?'Ôn đúng lúc':'Đã xong lịch ôn';
+    const resume = saved && saved.plan?.length && saved.plan.every(x=>model.nodes[x.node] || x.node.startsWith('card:'));
+    const oldFocus = resume && saved.plan.find(x=>x.mode==='learn');
+    const resumeFirst = resume && (!plan.length || !oldFocus || model.nodes[oldFocus.node].domain===d.id);
+    main.innerHTML = '<div class="entry-wrap um">'+tabs+'<div class="um-head">'+momentum()+
+      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div class="um-columns"><div><section class="um-hero">'+
+      '<div class="um-line"><span class="um-kicker">Nhiệm vụ hôm nay</span><span>'+(seconds?'~'+Math.round(seconds/60)+' phút':'')+'</span></div>'+
+      '<h1>'+esc(title)+'</h1><p>'+esc(next?model.domains.find(x=>x.id===model.nodes[next.node].domain).title:'Chọn một kỹ năng để luyện thêm.')+'</p>'+
+      '<div class="um-mix"><span><b>'+due+'</b> Ôn tập</span><span><b>'+repairs+'</b> Sửa lỗi</span><span><b>'+(next?1:0)+'</b> Kỹ năng</span></div>'+
+      '<button class="um-primary" id="um-go" '+((!plan.length && !resume) || !loaded?'disabled':'')+'>'+(resumeFirst?'Tiếp tục phiên':plan.length?'Bắt đầu ngay →':'Hết bài đến hạn')+'</button>'+
+      (resume && plan.length?'<button id="um-new">'+(resumeFirst?'Bắt đầu phiên mới':'Tiếp tục · '+esc(model.nodes[oldFocus.node].title))+'</button>':'')+'</section><small class="um-status">'+esc(status)+'</small></div>'+
+      '<div><nav aria-label="Tiến độ">'+['Cây kỹ năng','Radar chữ T','Sổ học'].map((name,i)=>{
+        const p = ['tree','radar','evidence'][i];
+        return '<button aria-pressed="'+(p===panel)+'" data-panel="'+p+'">'+name+'</button>';
+      }).join('')+'</nav>'+(panel==='tree'?tree(d):panel==='radar'?radar():evidence())+'</div></div></div>';
+    main.querySelectorAll('[data-dom]').forEach(b=>b.onclick=()=>{
+      VM._userNavigatedToEntry = true;
+      VM.state.domain = b.dataset.dom;
+      VM.state.lang = VM.state.levelFilter = 'all';
+      VM.state.pickLang = false;
+      VM.render();
+    });
+    main.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>{panel=b.dataset.panel;paint();});
+    const selector = /** @type {HTMLSelectElement} */ ($('um-domain'));
+    if (selector) selector.onchange = ()=>{focus(selector.value);paint();};
+    $('um-add').onclick = topic;
+    const resumeSaved = ()=>{session=saved;play();};
+    $('um-go').onclick = resumeFirst ? resumeSaved : ()=>begin(plan);
+    if ($('um-new')) $('um-new').onclick = resumeFirst ? ()=>begin(plan) : resumeSaved;
+    main.querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>{
+      const node = b.dataset.node, s=model.states[node];
+      const path = s.passed ? [2] : [1,2,3,4].filter(i=>i>=s.stage);
+      begin(path.map(stage=>({node,stage,offset:0,target:'',mode:s.passed?'review':'learn'})));
+    });
+  };
+})();
+
   /* === ui/entry-view.js === */
   var TAB_LABEL = { languages: 'Ngoại ngữ', cs_ai: 'CS & AI', ops_mgmt: 'Kỹ năng', mix: 'Trộn', radar: 'Radar' };
   var LANG_NAME = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
   var LANG_KIND = { fr: 'k-speak', zh: 'k-path', en: 'k-listen' };
 
-  // Thanh chính chỉ có hai mảng. Các mảng khác mở từ Cài đặt; đang đứng ở đó thì tab của nó mới hiện thêm.
-  var MAIN_TABS = ['languages', 'ops_mgmt'];
+  TAB_LABEL.mastery = 'Hôm nay';
+  var MAIN_TABS = ['mastery', 'languages', 'ops_mgmt'];
   VM.entryTabs = function (dom) { return MAIN_TABS.indexOf(dom) >= 0 ? MAIN_TABS : MAIN_TABS.concat(dom); };
   var LS_TOOLS = 'VM_TOOLS_OPEN';
   function toolsOpen() { try { return localStorage.getItem(LS_TOOLS) === '1'; } catch (_) { return false; } }
@@ -20210,6 +22092,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       return '<button class="domain-tab ' + (dom === k ? 'active' : '') + '" data-dom="' + k + '">' + VM.esc(TAB_LABEL[k] || k) + '</button>';
     }).join('') + '</div>';
 
+    if (dom === 'mastery' && VM.renderMastery) {
+      VM.renderMastery(main, domainTabsHtml);
+      return;
+    }
     if (dom === 'radar') {
       main.innerHTML = '<div class="entry-wrap">' + domainTabsHtml + '<div id="radarHost"></div></div>';
       main.querySelectorAll('[data-dom]').forEach(function (b) {
@@ -20383,15 +22269,18 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       ? '<button type="button" class="home-path" id="openPath"><b>Lộ trình</b><span>' + VM.esc(VM.pathLabel()) + '</span></button>' : '';
     var act = oneLang && VM.progressive ? VM.progressive.activation(st.lang, st.cards) : null;
 
+    // Tab Kỹ năng: vụ án SQL đứng đầu; đang chơi một ca thì ẩn hết phần còn lại (hé lộ lũy tiến).
+    var skillsHtml = dom === 'ops_mgmt' && VM.skillsPanelHtml ? VM.skillsPanelHtml() : '';
+    var focusCase = dom === 'ops_mgmt' && VM.sqlCaseOpen && VM.sqlCaseOpen();
     main.innerHTML = '<div class="entry-wrap">' +
       (st.serverOld ? '<div class="server-old">Máy chủ (Apps Script) của bạn cũ hơn app: vài tính năng mới chưa chạy. Mở Sheet → Tiện ích mở rộng → Apps Script → dán Code.gs mới → Triển khai → Quản lý → Phiên bản mới.</div>' : '') +
-      domainTabsHtml +
+      domainTabsHtml + skillsHtml +
+      '<div class="entry-rest"' + (focusCase ? ' hidden' : '') + '>' +
       '<div class="home-head">' +
         '<h1>' + VM.esc(isLangDom ? (LANG_NAME[st.lang] || 'Ngoại ngữ') : track.label) + '</h1>' +
         '<p>' + dueCount + ' thẻ đến hạn, hôm nay đã học ' + sk.todayCount + '/' + sk.minDaily + (sk.streak ? ', chuỗi ' + sk.streak + ' ngày' : '') + '</p>' +
       '</div>' +
       btnsHtml + pathHtml +
-      (dom === 'ops_mgmt' && VM.skillsPanelHtml ? VM.skillsPanelHtml() : '') +
       '<div class="home-list">' + listHtml +
         '<details id="adminToolsMenu"' + (toolsOpen() ? ' open' : '') + '>' +
           '<summary class="home-row"><span><b>Tiến độ và kho thẻ</b></span></summary>' +
@@ -20400,6 +22289,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             masteryHtml + zhExtraHtml + csExtraHtml + addCardBtnHtml +
           '</div>' +
         '</details>' +
+      '</div>' +
       '</div>' +
     '</div>';
 
@@ -24070,6 +25960,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   var fsrsSessionLang = '';
   VM.render = function () {
     var st = VM.state;
+    if ((st.domain !== 'mastery' || st.view !== 'entry') && VM.stopMasteryPlayer) VM.stopMasteryPlayer();
     var pro = st.settings.pro_hud;
     // Simple mode is the default; existing installs are migrated once, then the learner's own choice sticks.
     if (!st.settings.pro_hud_v3) {
@@ -24091,6 +25982,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var topProg = document.getElementById('topProg');
     var ctrls = document.getElementById('controlsView');
     if (document.body) document.body.dataset.view = st.view;
+    if (document.body) document.body.dataset.mastery = String(st.domain === 'mastery' && st.view === 'entry');
     var bPrevCard = document.getElementById('btnPrevCard');
     var bNextCard = document.getElementById('btnNextCard');
     if (bPrevCard) bPrevCard.disabled = !(Array.isArray(st.gradeHistory) && st.gradeHistory.length);
@@ -24274,7 +26166,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       return;
     }
 
-    if (e.ctrlKey || e.metaKey || e.altKey || isEditing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || isEditing || (VM.state.domain === 'mastery' && VM.state.view === 'entry')) return;
     var anyDrawerOpen = document.querySelector('.drawer.open');
     if (anyDrawerOpen) return;
 
@@ -24549,6 +26441,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   VM.state.cards = VM.mergePendingLocalCards(VM.state.cards);
   if (VM.rehydrateStarterCards) VM.rehydrateStarterCards(VM.state.cards);
   VM.restoreSession();
+  if (VM.masteryLog && VM.state.view === 'entry') {
+    VM.state.domain = 'mastery';
+    VM._userNavigatedToEntry = true;
+  }
   VM.render();
   bootstrap(false);
   if (VM.startRepairPoller) VM.startRepairPoller();
