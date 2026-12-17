@@ -18715,7 +18715,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
   // Tên hiện cho người dùng: tầng nào và model nào vừa trả lời.
-  const MODEL_NAMES = { 'gpt-6-luna': 'GPT-6 Luna', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' };
+  const MODEL_NAMES = { 'deepseek-v4.1-flash-1017':'DeepSeek Flash 1017', 'deepseek-v4.1-flash-1214':'DeepSeek Flash 1214', 'gpt-6-luna': 'GPT-6 Luna', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' };
   function aiLabel(tier, model) {
     const t = String(tier || ''), m = String(model || '').replace(/^openai\//, '');
     if (t === 'cache') return 'Kết quả đã lưu';
