@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         VOCAB-MINER (Auto Trung / Pháp)
 // @namespace    https://github.com/thuanvyvan-dev/vocab-miner
-// @version      2.0.0
-// @description  Loader tự cập nhật: mỗi lần mở trang tự nạp bản mới nhất từ PC Worker (127.0.0.1:17890), cài 1 lần dùng mãi.
+// @version      2.6.0
+// @description  Alaya · Alt+Shift+V xem thu hoạch, Alt+S gom từ. Tự tải công cụ từ PC Worker (127.0.0.1:17890).
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_registerMenuCommand
 // @connect      127.0.0.1
 // @downloadURL  https://thuanvyvan-dev.github.io/vocab-pwa/vocab-miner-loader.user.js
 // @updateURL    https://thuanvyvan-dev.github.io/vocab-pwa/vocab-miner-loader.user.js
@@ -21,8 +22,9 @@
   const run = (code, src) => {
     try {
       // eslint-disable-next-line no-new-func
-      new Function('GM_xmlhttpRequest', 'GM_setValue', 'GM_getValue', code + '\n//# sourceURL=vocab-miner.user.js')(
-        GM_xmlhttpRequest, GM_setValue, GM_getValue
+      new Function('GM_xmlhttpRequest', 'GM_setValue', 'GM_getValue', 'GM_registerMenuCommand', code + '\n//# sourceURL=vocab-miner.user.js')(
+        GM_xmlhttpRequest, GM_setValue, GM_getValue,
+        typeof GM_registerMenuCommand==='function'?GM_registerMenuCommand:undefined
       );
       GM_setValue('__vocabMinerSrc', src + ' ' + new Date().toISOString());
     } catch (e) {
