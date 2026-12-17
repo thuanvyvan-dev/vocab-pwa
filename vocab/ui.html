@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@94">
+<meta name="vocab-ver" content="@95">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1374,7 +1374,9 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 .sp-acts button:focus-visible, .sp-ctrl button:focus-visible, .sp-chip:focus-visible, .sp-who button:focus-visible, .sp-note button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .sp-now.is-talking .sp-ava { animation: none; box-shadow: 0 0 0 4px var(--blue); } }
 
-#alayaSyncBadge { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 9990; max-width: 420px; margin: 0 auto; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--card); color: var(--text); font-size: 13px; line-height: 1.4; }
+#alayaSyncBadge { padding: 10px 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+#btnOpenSet[data-waiting] { position: relative; }
+#btnOpenSet[data-waiting]::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .sp-switch { display: flex; gap: 4px; padding: 4px; margin: 0 0 18px; border-radius: 10px; background: var(--card2); }
 .sp-switch button { flex: 1; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .sp-switch button[aria-selected="true"] { background: var(--bg); color: var(--text); }
@@ -1527,7 +1529,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@94</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@95</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1583,8 +1585,9 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <div class="field"><label>Kênh thông báo ntfy.sh</label><input id="setTopic" readonly></div>
       </details>
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
+      <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@94)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@95)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1625,7 +1628,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@94" };
+  var VM = { APP_VERSION: "@95" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8033,30 +8036,22 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       $('coreNext').onclick=next;
     }
   }
-  // Kết quả học được đẩy lên PC ngầm sau mỗi thao tác. Chạy trơn tru thì im, chỉ lên tiếng khi kẹt quá 1 phút, mất mạng hoặc lỗi.
-  let stuckTimer=null,lastSync=null;
-  function renderSyncBadge(st,stuck){
-    if(typeof document==='undefined'||!document.body)return;
-    lastSync=st;
-    const n=Number(st&&st.pending)||0,state=(st&&st.state)||'idle';
-    let b=$('alayaSyncBadge');
-    if(!n||state==='idle'||state==='synced'){
-      clearTimeout(stuckTimer);stuckTimer=null;
-      if(b)b.style.display='none';
-      return;
+  // Keep transport status inside Settings. Never put a control over the lesson.
+  function renderSyncBadge(st){
+    if(typeof document==='undefined')return;
+    const n=Number(st?.pending)||0, gear=$('btnOpenSet'), box=$('alayaSyncBadge');
+    if(!box)return;
+    const waiting=n>0 && (st.state==='error'||st.state==='offline');
+    if(gear){
+      if(waiting)gear.setAttribute('data-waiting','');
+      else gear.removeAttribute('data-waiting');
+      gear.setAttribute('aria-label',waiting?'Cài đặt, '+n+' lượt chờ đồng bộ':'Cài đặt');
     }
-    if(state!=='offline'&&state!=='error'&&stuck!==true){
-      if(!stuckTimer){stuckTimer=setTimeout(()=>{renderSyncBadge(lastSync,true);},60000);if(stuckTimer.unref)stuckTimer.unref();}
-      return;
-    }
-    if(!b){
-      b=document.createElement('button');
-      b.type='button';b.id='alayaSyncBadge';
-      b.onclick=()=>{if(db&&db.pumpOutbox&&db.status&&db.status.pending>0)db.pumpOutbox({immediate:true,resetBackoff:true,force:true}).catch(()=>{});};
-      document.body.appendChild(b);
-    }
-    b.style.display='block';
-    b.textContent=state==='offline'?'Mất mạng. '+n+' kết quả học đang giữ ở máy này, có mạng app tự gửi.':n+' kết quả học chưa đồng bộ với PC. Chạm để gửi lại.';
+    box.hidden=!n;
+    const detail=st.lastError && !/fetch failed|worker_offline|worker_timeout|Mất kết nối|Failed to fetch|ECONN|AbortError|Chưa kết nối/i.test(st.lastError)
+      ? ' '+st.lastError : '';
+    box.textContent=!n?'':st.state==='syncing'?'Đang gửi '+n+' lượt học…':
+      'Đã giữ '+n+' lượt học trên máy. Có thể tiếp tục học. App tự gửi lại khi kết nối với PC.'+detail;
   }
   if(db&&typeof db.onStatus==='function')db.onStatus(renderSyncBadge);
 
@@ -26101,10 +26096,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       VM.saveLocal();
       VM.fillSettingsDrawer();
       VM.render();
-      if (showToast) VM.toast('Đã đồng bộ với PC');
+      if (showToast) {
+        var waiting = Number(VM.storage && VM.storage.status.pending || 0) + (VM.getDrillSyncQueue ? VM.getDrillSyncQueue().length : 0);
+        VM.toast(waiting ? 'Còn '+waiting+' lượt chờ gửi. Xem trong Đồng bộ và dữ liệu.' : 'Đã đồng bộ với PC');
+      }
       VM.runHskRetag().then(function (n) { if (n && st.view === 'entry') VM.render(); });
       if (VM.pollRepairQueueOnce) VM.pollRepairQueueOnce().then(function (n) { if (n) VM.render(); });
-    }).catch(function (e) { if (showToast) VM.toast('Offline: ' + (e && e.message || e)); }).finally(function () { bootstrap.pending = false; });
+    }).catch(function (e) { if (showToast) VM.toast('Chưa kết nối được PC. Bạn vẫn có thể học trên máy.'); }).finally(function () { bootstrap.pending = false; });
   }
   VM.bootstrap = bootstrap;
   // Server functions this UI needs (Code.gs SERVER_VERSION_). Bump both together.
@@ -26503,11 +26501,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   function resumeSync() {
     if (document.hidden) return;
     VM.syncAchievements();
+    if (VM.masteryLog) VM.masteryLog.sync().catch(function () {});
     VM.flushSyncQueue();
     if (VM.state.view === 'entry' && !document.querySelector('#um-player,textarea:focus,input:focus,.drawer.open')) bootstrap(false,true);
   }
   if (window.VOCAB_PWA) {
     VM.syncAchievements();
+    if (VM.masteryLog) VM.masteryLog.sync().catch(function () {});
     window.addEventListener('online',resumeSync);
     document.addEventListener('visibilitychange',resumeSync);
     setInterval(resumeSync,60000);
