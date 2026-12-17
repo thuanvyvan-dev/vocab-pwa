@@ -9784,6 +9784,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var auditText = '';
     var auditFull = [];
     var practice = null;
+    var repairScores = new Map(), savedRepairs = new Map();
+    function repairNote(phrase,lang) {
+      var key = lang+'|'+phrase;
+      var score = repairScores.get(key);
+      var msg = score == null ? 'Nói lại để so với câu mẫu. Mục tiêu khớp 80%.' :
+        'Khớp '+score.pct+'% · Máy nghe “'+esc(score.text)+'”. '+
+        (score.pct>=80 ? 'Đạt lượt nhại. Thử nói lại không nhìn mẫu.' : 'Nghe mẫu rồi thử lại.');
+      return '<p class="cs-note" data-repair-result="'+esc(key)+'">'+msg+'<br>'+
+        (savedRepairs.get(key)||'Bấm “Để dành ôn lại” để đưa vào lịch ôn. Nhại lại chỉ kiểm tra độ khớp lời.')+'</p>';
+    }
     var practiceTimer;
     var longSession = '';
     var gradeRevision = '';
@@ -10302,8 +10312,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
               : '';
             return '<div class="coach-fix-item kind-' + esc(kind) + '">' +
               (showFixKind ? '<div class="coach-fix-kind">' + esc(fixKindLabel[kind] || fixKindLabel.wording) + '</div>' : '') +
-              diff + (index === 0 && fx.fix ? '<button data-practice="' + esc(fx.fix) + '" data-practice-lang="' + esc(it.lang || subj) + '">Nói lại câu đúng</button>' : '') +
+              diff + (fx.fix ? '<button data-listen-lang="' + esc(it.lang || subj) + '" data-director-listen="' + esc(fx.fix) + '">Nghe mẫu</button>' : '') +
+              (fx.fix ? '<button data-practice="' + esc(fx.fix) + '" data-practice-lang="' + esc(it.lang || subj) + '">Nói lại câu đúng</button>' : '') +
               (fx.fix ? '<button data-pin-fix="' + esc(fx.fix) + '" data-pin-lang="' + esc(it.lang || subj) + '">Để dành ôn lại</button>' : '') +
+              (fx.fix ? repairNote(fx.fix,it.lang||subj) : '') +
               (fx.reason_vi ? '<div class="coach-fix-why">' + esc(fx.reason_vi) + '</div>' : '') +
             '</div>';
           })
@@ -10517,7 +10529,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           var sUpg = (sm.natural_upgrades || []).map(function (u) {
             return '<div class="coach-fix-item"><small>' + esc(u.context_vi) + '</small><div><b>' + esc(u.native) + '</b></div><div class="coach-fix-why">' + esc(u.native_vi) + '</div></div>';
           }).join('');
-          sumHtml = '<section class="cs-sum"><h3>Tổng kết <span>' + esc(sm.overall_score) + '/100</span></h3>' + aiBadge(sm.ai) +
+          sumHtml = '<section class="cs-sum"><h3>Tổng kết <span>' + esc(sm.overall_score) + '/100</span></h3>' + aiBadge(sm.ai) + (/^Codex/.test(sm.ai||'') ? '<p class="cs-note">Tổng kết qua Codex CLI · Tên model theo yêu cầu gửi đi. Từng lượt nói được chấm riêng.</p>' : '') +
             (VM.learner && spar.level ? '<div class="lg-act">' + (spar.felt ? '<span class="cs-note">Buổi sau nói ở mức ' + esc(VM.learnerLevel.label(VM.learner.target(subj, 'speak'))) + '</span>'
               : '<span class="cs-note">Buổi này với bạn:</span>' + [['easy', 'Dễ quá'], ['ok', 'Vừa sức'], ['hard', 'Khó quá']].map(function (f) { return '<button type="button" class="mini-btn" id="sparFelt_' + f[0] + '">' + f[1] + '</button>'; }).join('')) + '</div>' : '') +
             (focus ? '<h4>Luyện lại một cụm</h4><p><span class="ans-wrong">' + esc(focus.said) + '</span> → <span class="ans-right">' + esc(focus.fix) +
@@ -10609,7 +10621,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var practiceStop = document.getElementById('csPracticeStop');
       if (practiceStop) practiceStop.onclick = handleMicToggle;
       app.querySelectorAll('[data-director-listen]').forEach(function (b) {
-        b.onclick = function () { speakNeuralWithFallback(b.dataset.directorListen, subj, 0.85, {workerOnline:workerOnline}); };
+        b.onclick = function () { speakNeuralWithFallback(b.dataset.directorListen, b.dataset.listenLang || subj, 0.85, {workerOnline:workerOnline}); };
       });
       app.querySelectorAll('[data-practice]').forEach(function (b) {
         b.onclick = function () {
@@ -10630,8 +10642,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
                 pinnedInBank = !!reply.ok;
               } catch (_) {}
             }
-            if (!pinnedInBank) await VM.saveLookupCard({word:phrase, context:phrase, lang:lang, source_title:'Speaking Auto-Promote'});
-            render('Đã ghim ' + phrase);
+            var saved = pinnedInBank ? {status:'pinned'} : await VM.saveLookupCard({word:phrase, context:phrase, lang:lang, source_title:'Speaking Auto-Promote'});
+            var message = {pinned:'Đã ghim trong kho cụm từ để ôn lại.',saved:'Đã thêm thẻ vào sổ ôn.',exists:'Câu này đã có trong sổ ôn.',queued:'Đã lưu thẻ trên máy, đang chờ đồng bộ.'}[saved && saved.status];
+            if (!message) throw Error('Chưa lưu được câu này.');
+            savedRepairs.set(lang+'|'+phrase,message);
+            render(message);
+            var savedNote = Array.from(app.querySelectorAll('[data-repair-result]')).find(function(el){return el.dataset.repairResult===lang+'|'+phrase;});
+            if (savedNote && savedNote.scrollIntoView) savedNote.scrollIntoView({block:'center'});
           } catch (e) { render('' + e.message); }
         };
       });
@@ -11350,6 +11367,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (!transcript) return render('Chưa nhận được lời nói. Bấm nhại lại để thử tiếp.');
         var pct = VM.scoreSpeech(transcript, attempt.target, attempt.lang).pct;
         if (attempt.repair && VM.logBehavior) VM.logBehavior({lang:attempt.lang, module:activeTab, action:'micro_repair', meta:{score:pct, passed:pct >= 80}});
+        if (attempt.repair) {
+          var key = attempt.lang+'|'+attempt.target;
+          repairScores.set(key,{pct:pct,text:transcript});
+          render('Khớp '+pct+'% · '+attempt.target);
+          var note = Array.from(app.querySelectorAll('[data-repair-result]')).find(function(el){return el.dataset.repairResult===key;});
+          if (note && note.scrollIntoView) note.scrollIntoView({block:'center'});
+          return;
+        }
         return render((pct >= 80 ? 'Tốt, ' : 'Thử lại nhé, ') + pct + '% khớp câu mẫu. Máy nghe được: ' + transcript);
       }
       if (activeTab === 'long_form' && VM.endBehaviorSession) VM.endBehaviorSession(activeTab,!enough.ok);
@@ -20425,7 +20450,16 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       bind: function (main, card) {
         var st = VM.state;
         var ri = document.getElementById('recallIn');
-        if (ri) ri.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); VM.checkInputAndFlip(card, ri.value, false); } };
+        if (ri) {
+          var gap = main.querySelector('.scaffold-box .cloze-box');
+          if (gap) {
+            var mask = gap.textContent;
+            gap.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%';
+            gap.onclick = function () { ri.focus(); };
+            ri.addEventListener('input', function () { gap.textContent = ri.value || mask; });
+          }
+          ri.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); VM.checkInputAndFlip(card, ri.value, false); } };
+        }
         var bm = document.getElementById('btnMic');
         if (bm) bm.onclick = function () { VM.toggleRecord(card, false, false); };
         var bmc = document.getElementById('btnMicCancel');
@@ -20461,6 +20495,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             var s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
             var e = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
             inp.value = inp.value.slice(0, s) + ch + inp.value.slice(e);
+            inp.dispatchEvent(new Event('input', {bubbles:true}));
             inp.focus();
             try { inp.setSelectionRange(s + ch.length, s + ch.length); } catch (_) {}
           };
@@ -20509,7 +20544,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       bind: function (main, card) {
         var st = VM.state;
         var ri = document.getElementById('recallIn');
-        if (ri) ri.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); VM.checkInputAndFlip(card, ri.value, false); } };
+        if (ri) ri.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); VM.checkInputAndFlip(card, ri.value, false); } };
         var bm = document.getElementById('btnMic');
         if (bm) bm.onclick = function () { VM.toggleRecord(card, false, true); };
         var bmc = document.getElementById('btnMicCancel');
@@ -20530,6 +20565,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             var s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
             var e = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
             inp.value = inp.value.slice(0, s) + ch + inp.value.slice(e);
+            inp.dispatchEvent(new Event('input', {bubbles:true}));
             inp.focus();
             try { inp.setSelectionRange(s + ch.length, s + ch.length); } catch (_) {}
           };
@@ -23548,6 +23584,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return 100;
   }
 
+  // Each drill contributes two steps. A rounded percentage must not
+  // declare victory while a step is still missing.
+  function hpLeft(total,pts) {
+    return !total || pts >= 100*total ? 0 : Math.max(1,100-Math.round(pts/total));
+  }
   VM.computeChapterStats = function (drills) {
     var list = Array.isArray(drills) ? drills : [];
     var now = Date.now();
@@ -23579,7 +23620,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     var chapters = Object.keys(byChap).map(function (k) {
       var c = byChap[k];
-      c.pct = c.total ? Math.round(c.pts / c.total) : 0;
+      c.pct = 100-hpLeft(c.total,c.pts);
       c.bossHp = c.total ? (100 - c.pct) : 0;
       return c;
     }).sort(function (a, b) {
@@ -23588,7 +23629,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       return a.name.localeCompare(b.name);
     });
 
-    var pct = list.length ? Math.round(totalPts / list.length) : 0;
+    var pct = list.length ? 100-hpLeft(list.length,totalPts) : 0;
     var bossHp = list.length ? (100 - pct) : 0;
     var weakest = chapters.slice().sort(function (a, b) {
       if (b.bossHp !== a.bossHp) return b.bossHp - a.bossHp;
@@ -23799,6 +23840,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         st.drillQueue.splice(insertAt, 0, d);
         st.drillSessionTotal += 1;
       }
+      st.drillStepBefore = Math.min(2,before.reps);
+      st.drillRetryAfter = isCorrect ? null : insertAt;
       d.reps = reps;
       d.lapses = lapses;
       d.ease = ease;
@@ -24095,6 +24138,24 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     var xrayLbl = st.xrayMode === 'on' ? 'Tia X: Luôn bật' : (st.xrayMode === 'off' ? 'Thi thật' : 'Tia X: Tự động');
 
+    var hpInfo = '';
+    if (st.drillMode !== 'infinite') {
+      var pool = chapStat || stats;
+      var step = Math.min(2,Number(d.reps)||0);
+      var left = pool.total*2 - (chapStat ? chapStat.pts : stats.chapters.reduce(function(n,c){return n+c.pts;},0))/50;
+      var info = 'Câu này ' + step + '/2 · Còn ' + left + ' mốc ' + (chapStat ? 'trong chương' : 'toàn sổ');
+      if (st.drillDone && st.drillStepBefore != null) {
+        var delta = step-st.drillStepBefore;
+        var oldHp = hpLeft(pool.total,100*pool.total-50*(left+delta));
+        info = 'HP ' + oldHp + '% → ' + bossHp + '% · Câu này ' + st.drillStepBefore + '/2 → ' + step + '/2';
+        info += '<br>' + (st.drillLastGrade === 'again'
+          ? (st.drillRetryAfter ? 'Gặp lại sau ' + st.drillRetryAfter + ' câu.' : 'Thử lại ngay câu tiếp theo.')
+          : delta ? (step===2 ? 'Đã đủ hai mốc.' : 'Lần sau trả lời nhanh để đạt mốc 2.')
+          : step===2 ? 'Đã đủ mốc, giữ thành tích.' : 'Giữ mốc 1. Cần đúng trong 4,5 giây và không soi key.');
+      }
+      hpInfo = '<details style="font-size:13px;color:var(--muted);margin:6px 0 12px"><summary style="cursor:pointer">' + info +
+        '</summary>Mỗi câu có 2 mốc. Đúng lần đầu được 1. Để lấy mốc 2, trả lời đúng trong 4,5 giây và không soi key. Sai mất các mốc của riêng câu đó. HP là phần trăm mốc còn thiếu, làm tròn. Sai sẽ thêm một lượt luyện lại sau tối đa 3 câu.</details>';
+    }
     var compareHtml = '';
     if (st.drillDone) {
       var isWrong = Boolean(st.drillPicked && st.drillPicked !== d.answer);
@@ -24126,11 +24187,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       }
       compareHtml = '<div class="diff-compare ' + (isWrong ? 'is-wrong' : 'is-right') + '">' +
         (isWrong
-          ? '<div class="diff-row"><span class="diff-lbl wrong">Boss đỡ đòn · Chọn:</span><span class="ans-wrong">' + VM.esc(st.drillPicked) + '</span></div>' +
+          ? '<div class="diff-row"><span class="diff-lbl wrong">Bạn chọn</span><span class="ans-wrong">' + VM.esc(st.drillPicked) + '</span></div>' +
             '<div class="diff-row"><span class="diff-lbl right">Đáp án đúng:</span><span class="ans-right">' + VM.esc(d.answer) + '</span></div>'
           : (st.drillLastGrade === 'hard'
-              ? '<div class="diff-row"><span class="diff-lbl right">Đúng (' + secStr + ' · hơi chậm):</span><span class="ans-right">' + VM.esc(d.answer) + '</span></div><div style="font-size:11.5px;color:var(--accent2);">Đánh nhanh &lt;4.5s không soi key để kết liễu Boss!</div>'
+              ? '<div class="diff-row"><span class="diff-lbl right">Đúng (' + secStr +  (st.drillPeeked ? ' · đã soi key)' : ' · hơi chậm)') + '</span><span class="ans-right">' + VM.esc(d.answer) + '</span></div>'
               : '<div class="diff-row"><span class="diff-lbl right">Phản xạ chuẩn (' + secStr + ')!</span><span class="ans-right">' + VM.esc(d.answer) + '</span></div>')) +
+        (isWrong && /vietnam|viêt nam|vi[eê]t[- ]nam/i.test(d.question) && /^(du|au)$/i.test(d.answer)
+          ? '<div class="diff-note">Từ đâu đến? Je viens <b>du</b> Vietnam (de + le).<br>Ở đâu? J’habite <b>au</b> Vietnam (à + le).</div>' : '') +
         (d.note ? '<div class="diff-note">' + VM.esc(d.note) + '</div>' : '') +
         conjGridHtml +
         creditHtml +
@@ -24156,6 +24219,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             '</div>'
           : '') +
         (st.drillMode !== 'infinite' ? '<div class="hp-bar' + (isBossKo ? ' ko' : '') + '" style="margin-bottom:8px;"><div class="hp-fill ' + bossHpClass(bossHp) + '" style="width:' + bossHp + '%;"></div></div>' : '') +
+        hpInfo +
         (d.prompt_vi ? '<div style="font-size:12.5px;color:var(--blue);font-weight:600;margin-bottom:6px;">' + VM.esc(d.prompt_vi) + '</div>' : '') +
         passageHtml +
         drillLkHtml +
