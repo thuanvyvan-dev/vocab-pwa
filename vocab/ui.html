@@ -10496,7 +10496,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
               ? '<div class="spar-txt">' + esc(h.text) + '</div>' +
                 (h.reading ? '<small>' + esc(h.reading) + '</small>' : '') + (h.vi ? '<small>' + esc(h.vi) + '</small>' : '')
               : '<div class="spar-hidden-txt">Nghe rồi trả lời</div>') +
-            (h.offline && now ? '<p class="cs-note">Câu hỏi có sẵn vì chưa gọi được AI' + (groqErr ? ' (Groq: ' + esc(groqErr) + ')' : '') + '. Cứ nói tiếp, lượt sau app tự gọi lại AI.</p>' : '') +
+            (h.offline && now ? h.awaitingSpeech ? '<p class="cs-note">Chưa chép được lời nên AI chưa nhận câu trả lời. Bản ghi đã lưu để thử lại.</p>' : '<p class="cs-note">Câu hỏi có sẵn vì chưa gọi được AI' + (groqErr ? ' (Groq: ' + esc(groqErr) + ')' : '') + '. Cứ nói tiếp, lượt sau app tự gọi lại AI.</p>' : '') +
             (h.hint && now ? '<p class="sp-hint">Gợi ý: ' + esc(h.hint) + '</p>' : '') +
             '<div class="sp-acts">' +
               '<button type="button" data-spar-play="' + idx + '">' + icon('play') + 'Nghe lại</button>' +
@@ -11218,6 +11218,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           hint: turnData.follow_up_hint_vi || '',
           ai: turnData.offline ? '' : turnData.ai || '',
           offline: Boolean(turnData.offline),
+          awaitingSpeech: Boolean(savedId),
           revealed: lsGet(LS_SPAR_TEXT, '1') !== '0'
         });
         spar.busy = false;
@@ -11326,9 +11327,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
 
       async function tryLocalStt() {
-        if (transcript || !b64 || !workerOnline) return;
+        if (transcript || !b64) return;
         try {
-          var tr = await workerJson('/transcribe-audio', { audioBase64: b64, lang: attempt ? attempt.lang : subj });
+          var tr = await sparringWorker('/transcribe-audio', { audioBase64: b64, lang: attempt ? attempt.lang : subj });
           if (tr && tr.ok) sttAnswered = true;
           if (tr && tr.ok && (tr.transcript || tr.text)) {
             transcript = tr.transcript || tr.text;
