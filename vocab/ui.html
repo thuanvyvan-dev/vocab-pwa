@@ -18685,6 +18685,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     // Bài nói dài (Vinh Giang) trả thêm clutter_cut, structure_check, bản mẫu dài và bản dịch nên 700 là không đủ.
     // Chấm nền, không ai ngồi chờ. Cắt ở 18s như nhóm deep_coach thì cả 3 model đều bị bỏ giữa chừng mà vẫn tính tiền (đo 16/12/2026).
     speak_coach_long: { group: 'deep_coach', slowMs: 45000, timeoutMs: 45000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 256, cache: true },
+    sparring_summary: { group:'deep_coach', maxTokens:1800, temperature:0.2, timeoutMs:35000, cache:false },
     sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false },
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
     skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true }
@@ -18715,7 +18716,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
   // Tên hiện cho người dùng: tầng nào và model nào vừa trả lời.
-  const MODEL_NAMES = { 'deepseek-v4.1-flash-1017':'DeepSeek Flash 1017', 'deepseek-v4.1-flash-1214':'DeepSeek Flash 1214', 'gpt-6-luna': 'GPT-6 Luna', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' };
+  const MODEL_NAMES = { 'gpt-6.2-sol':'GPT-6.2 Sol', 'gpt-6.1-sol':'GPT-6.1 Sol', 'deepseek-v4.1-flash-1017':'DeepSeek Flash 1017', 'deepseek-v4.1-flash-1214':'DeepSeek Flash 1214', 'gpt-6-luna': 'GPT-6 Luna', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' };
   function aiLabel(tier, model) {
     const t = String(tier || ''), m = String(model || '').replace(/^openai\//, '');
     if (t === 'cache') return 'Kết quả đã lưu';
@@ -18767,7 +18768,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const fails = new Map();
     const inflight = new Map();
     const report = rec => { if (o.onUsage) { try { o.onUsage(rec); } catch (_) {} } };
-    const routeOf = group => (typeof o.routes === 'function' && o.routes(group)) || cfg.TASK_ROUTING[group];
+    const routeOf = (group,task,req) => (typeof o.routes === 'function' && o.routes(group,task,req)) || cfg.TASK_ROUTING[group];
 
     // Hết lượt: nghỉ theo loại tầng (API 60s, CLI 15 phút). Lỗi lặp lại thường: chỉ nghỉ ngắn.
     function cool(name, quota) {
@@ -18907,7 +18908,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       }
       if (inflight.has(key)) return inflight.get(key);
       const stats = { tried: [], skipped: [] };
-      let chain = routeOf(task.group);
+      let chain = routeOf(task.group,taskName,r);
       if (task.excludeGemini) chain = chain.filter(name => !name.startsWith('gemini'));
       if (Array.isArray(r.tiers)) chain = chain.filter(n => r.tiers.includes(n));
       const p = walk(taskName, { ...r, key }, chain, stats).then(async out => {
