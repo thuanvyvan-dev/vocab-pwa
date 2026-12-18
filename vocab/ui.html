@@ -1527,6 +1527,38 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .um .clinic button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .um .clinic .um-line{flex-wrap:wrap;margin:7px 0}
 
+/* Tab Phỏng vấn (frontend/ui/interview-lab.js) */
+.iv .iv-box{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px;margin:10px 0;overflow-wrap:anywhere}
+.iv .iv-box p{margin:6px 0;line-height:1.55}
+.iv .iv-mu{color:var(--muted);font-size:14px}
+.iv .iv-wide{width:100%;margin:10px 0}
+.iv .iv-in{width:100%;box-sizing:border-box;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:16px}
+.iv .iv-ta{min-height:130px;margin-top:10px;line-height:1.5}
+.iv .iv-err{color:var(--red);min-height:1em}
+.iv .iv-q{font-size:20px;line-height:1.4;margin:6px 0}
+.iv .iv-row2{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin:10px 0}
+.iv .iv-row2>button{flex:1;min-height:48px}
+.iv .iv-tip{flex-basis:100%;font-size:14px;color:var(--muted)}
+.iv .iv-tip summary{cursor:pointer;color:var(--accent2)}
+.iv .iv-langs,.iv .iv-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.iv .iv-chip{border:1px solid var(--border);border-radius:16px;padding:6px 12px;background:none;color:var(--muted)}
+.iv .iv-chip.on{border-color:var(--accent);color:var(--accent)}
+.iv .iv-list{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
+.iv .iv-row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:0;border-top:1px solid var(--line);padding:12px 14px;color:var(--text)}
+.iv .iv-row:first-child{border-top:0}
+.iv .ok{color:#22c55e}.iv .mid{color:var(--accent)}.iv .low{color:var(--red)}
+.iv .iv-scores{display:flex;gap:10px}
+.iv .iv-score{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;text-align:center}
+.iv .iv-score b{font-size:30px;display:block}.iv .iv-score small{font-size:14px;color:var(--muted)}
+.iv .iv-score span{font-size:13px;color:var(--muted)}.iv .iv-score i{font-style:normal}
+.iv .iv-pt{padding:6px 0;border-top:1px solid var(--line)}.iv .iv-pt:first-of-type{border-top:0}
+.iv .iv-pt small{display:block;color:var(--muted);margin-left:16px}
+.iv .iv-warn{border-color:var(--accent)}
+.iv .iv-h{display:flex;justify-content:space-between;align-items:center}
+.iv .iv-next{font-weight:600}
+.iv .iv-back{margin-bottom:4px}
+.iv .iv-ai{font-size:12px}
+
 </style>
 </head>
 <body>
@@ -13239,6 +13271,115 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   else VM.skills = api;
 })();
 
+  /* === ../core/interview-coach.js === */
+// Tab Phỏng vấn: chấm câu trả lời nói (đã chuyển thành chữ) theo ý chính + độ trôi chảy, trả câu sửa gọn và câu mẫu.
+// Dùng chung cho worker (require) và PWA (VM.interviewCoach) để hai bên cùng một luật, như core/sparring.js.
+(function () {
+  'use strict';
+  const LANG = { en: 'English', zh: 'Chinese (Traditional, Taiwan style is fine)', vi: 'Vietnamese' };
+  const FILLERS = {
+    en: /\b(um+|uh+|erm|er|ah+|like|you know|i mean|sort of|kind of|actually|basically)\b/gi,
+    zh: /(嗯+|呃+|啊+|那個|那个|就是說|就是说|然後|然后)/g,
+    vi: /(ờ+|ừm+|à+|ừ+|kiểu như|thì là|nói chung là)/gi
+  };
+  const clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const num = (x, lo, hi) => { const n = Math.round(Number(x)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
+  const pick = (o, l) => (o && (o[l] || o.en || o.vi)) || '';
+
+  // Chuẩn hoá đầu vào từ thẻ của app Luyện Phỏng Vấn (noi-dung.json) + chữ người nói.
+  function payload(card, transcript, lang, prev) {
+    const l = LANG[lang] ? lang : 'en';
+    return {
+      lang: l,
+      question: clip(pick(card.q, l), 300),
+      question_vi: clip(card.q && card.q.vi, 300),
+      tip: clip(card.tip, 300),
+      points: (card.pts || []).slice(0, 5).map(p => clip(pick(p, l), 160)),
+      sample: clip(pick(card.a, l), 1200),
+      transcript: clip(transcript, 2000),
+      prev_score: prev == null ? null : num(prev, 0, 10)
+    };
+  }
+
+  function buildGradeParts(b) {
+    const l = LANG[b.lang] ? b.lang : 'en';
+    const pts = (b.points || []).map((p, i) => (i + 1) + '. ' + p).join('\n');
+    const system = [
+      'You are a strict but kind job-interview coach for a Vietnamese candidate (production statistics specialist role at a Taiwanese PCB factory).',
+      'The answer was SPOKEN and auto-transcribed: ignore punctuation and capitalisation, but treat hesitation words, repeated words, restarts and broken sentences as fluency problems.',
+      'Judge only against the key points and the facts in the sample answer. Never invent new facts, numbers, employers or achievements.',
+      'Reply with ONE JSON object only, keys:',
+      '"covered": array of booleans, one per key point, true only if the idea is clearly said;',
+      '"score": 0-10 content (key points, on-topic, concrete);',
+      '"fluency": 0-10 (10 = smooth, no fillers, complete sentences);',
+      '"off_topic_vi": "" or one short Vietnamese sentence naming what drifted off the question;',
+      '"issues_vi": up to 3 short Vietnamese notes on the biggest problems (fillers, rambling, wrong grammar, missing structure);',
+      '"fixed": the candidate\'s OWN answer rewritten in ' + LANG[l] + ': same ideas and voice, fixed grammar, cut fillers, 40-90 words, natural spoken style, add a missing key point only if it is in the sample;',
+      '"model": a strong model answer in ' + LANG[l] + ' of 50-90 words built from the key points and sample facts, easy to say aloud;',
+      '"next_vi": one Vietnamese sentence: the single thing to do better on the next try.'
+    ].join('\n');
+    const user = [
+      'Question: ' + b.question + (b.question_vi ? ' (VI: ' + b.question_vi + ')' : ''),
+      'Why they ask / coach tip (VI): ' + (b.tip || '-'),
+      'Key points:\n' + (pts || '-'),
+      'Sample answer (facts allowed): ' + (b.sample || '-'),
+      'Candidate said (' + LANG[l] + ' transcript): """' + b.transcript + '"""'
+    ].join('\n');
+    return { system, user };
+  }
+
+  function extract(raw) {
+    if (raw && typeof raw === 'object') return raw;
+    const s = String(raw || '');
+    const a = s.indexOf('{'), z = s.lastIndexOf('}');
+    if (a < 0 || z <= a) return null;
+    try { return JSON.parse(s.slice(a, z + 1)); } catch (_) { return null; }
+  }
+
+  // Trả null nếu AI trả sai dạng (worker dùng làm validate để thử model khác).
+  function parseGrade(raw, nPoints) {
+    const x = extract(raw);
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const score = num(x.score, 0, 10), fluency = num(x.fluency, 0, 10);
+    if (score == null || fluency == null || !String(x.fixed || '').trim() || !String(x.model || '').trim()) return null;
+    let covered = Array.isArray(x.covered) ? x.covered.map(Boolean) : [];
+    if (nPoints != null) covered = Array.from({ length: nPoints }, (_, i) => Boolean(covered[i]));
+    return {
+      engine: 'ai', ai: x.ai ? clip(x.ai, 60) : '',
+      covered, score, fluency,
+      off_topic_vi: clip(x.off_topic_vi, 220),
+      issues_vi: (Array.isArray(x.issues_vi) ? x.issues_vi : []).map(s => clip(s, 200)).filter(Boolean).slice(0, 3),
+      fixed: clip(x.fixed, 900), model: clip(x.model, 900),
+      next_vi: clip(x.next_vi, 220)
+    };
+  }
+
+  // Chấm trên máy khi không có AI: từ khoá của từng ý + đếm từ đệm. Không có câu sửa.
+  function localGrade(card, transcript, lang) {
+    const l = LANG[lang] ? lang : 'en';
+    const t = String(transcript || '').toLowerCase();
+    const covered = (card.pts || []).map(p => {
+      const kw = (p.kw && p.kw[l]) || [];
+      return kw.length > 0 && kw.filter(k => t.indexOf(String(k).toLowerCase()) >= 0).length >= Math.min(2, kw.length);
+    });
+    const words = l === 'zh' ? t.replace(/\s+/g, '').length / 2 : (t.match(/\S+/g) || []).length;
+    const fillers = (t.match(FILLERS[l]) || []).length;
+    const hit = covered.filter(Boolean).length;
+    const score = covered.length ? Math.round(10 * hit / covered.length) : 0;
+    const fluency = words < 8 ? 2 : Math.max(0, Math.min(10, Math.round(10 - 40 * fillers / Math.max(words, 1))));
+    return {
+      engine: 'local', ai: '', covered, score, fluency, off_topic_vi: '',
+      issues_vi: [fillers ? 'Có ' + fillers + ' từ đệm (ờ, um, like…). Dừng im một nhịp thay vì lấp chỗ trống.' : '', words < 25 ? 'Trả lời quá ngắn, thêm một ví dụ có số liệu.' : ''].filter(Boolean),
+      fixed: '', model: pick(card.a, l),
+      next_vi: hit < covered.length ? 'Nhắc thêm ý còn thiếu (ô chưa tick).' : 'Đủ ý. Nói lại chậm hơn, gọn hơn.'
+    };
+  }
+
+  const api = { LANG, payload, buildGradeParts, parseGrade, localGrade };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.interviewCoach = api;
+})();
+
   /* === ../core/sql-lite.js === */
 // Máy SQL nhỏ chạy ngay trên máy cho "Vụ án dữ liệu": SELECT, WHERE, JOIN/LEFT JOIN, GROUP BY, HAVING, ORDER BY, LIMIT.
 // Thuần local, 0 token, không mạng, không AI. Dùng chung cho test (require) và PWA (VM.sqlLite). Chỉ đọc dữ liệu, không có lệnh ghi.
@@ -18700,7 +18841,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     sparring_summary: { group:'deep_coach', maxTokens:1800, temperature:0.2, timeoutMs:35000, cache:false },
     sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false },
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
-    skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true }
+    skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true },
+    // Tab Phỏng vấn: tick ý, điểm trôi chảy, câu sửa gọn + câu mẫu (hai đoạn ~90 từ nên cần ~900 token).
+    interview_grade: { group: 'deep_coach', maxTokens: 900, temperature: 0.2, thinkingBudget: 0, cache: true }
   };
   // Việc nền: tên task riêng (bg_*) để tách chi phí khỏi Speaking trong api_usage. Đầu ra thường là mảng/đối tượng lớn nên
   // không ép json_object (json:false), không cache (mỗi lần chạy là một lần sinh mới), trần token rộng chỉ để chặn chạy lan man.
@@ -22436,6 +22579,21 @@ if(typeof module!=='undefined'&&module.exports){module.exports={state,score,make
 const esc=VM.esc,{sheets,pq,interview}=VM.productionPrep,banks={pq,interview,...VM.foundationBank}
 let rows=[],mode='',i=-1,level='',busy=false,output='',opened=false
 const drafts=new Map()
+let rec=null
+const VI=/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/
+function stopMic(){const r=rec;rec=null;if(r)try{r.stop()}catch{}}
+function toggleMic(input,b,lang){
+ if(rec)return stopMic()
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!SR)return VM.toast('Trình duyệt chưa hỗ trợ nói. Dùng Chrome hoặc mic bàn phím.')
+ const r=new SR(),base=input.value.trim()
+ r.lang=lang;r.interimResults=true;r.continuous=true
+ r.onresult=ev=>{let t='';for(let k=0;k<ev.results.length;k++)t+=ev.results[k][0].transcript;input.value=(base?base+' ':'')+t.trim();input.dispatchEvent(new Event('input'))}
+ r.onerror=ev=>{if(/not-allowed/.test(ev.error))VM.toast('Chưa cho phép dùng mic. Bật quyền mic cho trang này.')}
+ r.onend=()=>{if(rec===r)rec=null;if(b.isConnected)b.textContent='🎤 Nói'}
+ try{r.start()}catch{return VM.toast('Không bật được mic.')}
+ rec=r;b.textContent='⏹ Dừng'
+}
 VM.clinicRows=data=>{rows=data}
 function stat(j){return state(rows.map(x=>x.event),keyOf(mode,j),Date.now())}
 const btn=(action,label,on=false)=>'<button type="button" data-c="'+action+'" aria-pressed="'+on+'">'+esc(label)+'</button>'
@@ -22445,6 +22603,7 @@ function pick(){
  return items.filter(o=>o.ready).sort((a,b)=>Number(!a.seen)-Number(!b.seen)||a.due-b.due||a.j-b.j)[0]?.j??-1
 }
 VM.mountClinic=(root,sync)=>{
+ stopMic()
  const draw=()=>VM.mountClinic(root,sync)
  const bank=banks[mode],gap=mode==='zh'||mode==='fr'
  const total=m=>banks[m].filter((_,j)=>rows.some(r=>r.event.node===keyOf(m,j)&&r.event.pass)).length
@@ -22477,7 +22636,7 @@ VM.mountClinic=(root,sync)=>{
  else{task=x[1];tip=x[2]}
  }
  key=keyOf(mode,i)+'/'+step
- if(!output)html+='<form id="clinic-form"><label for="clinic-answer">'+esc(task)+'</label><textarea id="clinic-answer" rows="'+(mode==='interview'?6:2)+'" maxlength="2300" placeholder="'+(mode==='interview'?'Gõ hoặc dùng mic bàn phím để trả lời…':'Nhập phần còn thiếu…')+'">'+esc(drafts.get(key)||'')+'</textarea><div class="clinic-actions"><button class="um-primary">'+(mode==='interview'?'Chấm AI':'Kiểm tra · 0 token')+'</button>'+btn('unknown',mode==='interview'?'Xem tiêu chí':'Chưa biết')+'</div></form>'
+ if(!output)html+='<form id="clinic-form"><label for="clinic-answer">'+esc(task)+'</label><textarea id="clinic-answer" rows="'+(mode==='interview'?6:2)+'" maxlength="2300" placeholder="'+(mode==='interview'?'Bấm 🎤 Nói hoặc gõ để trả lời…':'Nhập phần còn thiếu…')+'">'+esc(drafts.get(key)||'')+'</textarea><div class="clinic-actions">'+(mode==='interview'?'<button type="button" data-mic aria-label="Nói để trả lời">🎤 Nói</button>':'')+'<button class="um-primary">'+(mode==='interview'?'Chấm AI':'Kiểm tra · 0 token')+'</button>'+btn('unknown',mode==='interview'?'Xem tiêu chí':'Chưa biết')+'</div></form>'
  else html+='<div role="status">'+output+'</div>'+btn('next','Tiếp tục →')+btn('again','Thử lại')
  if(st.rows.length)html+='<details><summary>Lịch sử · '+st.rows.length+' lượt</summary>'+st.rows.slice(-5).reverse().map(e=>'<p>'+esc(e.prompt)+'<br>'+esc(e.answer)+'<br>'+esc(e.feedback)+'</p>').join('')+'</details>'
  }
@@ -22505,10 +22664,13 @@ VM.mountClinic=(root,sync)=>{
  const form=root.querySelector('form')
  if(!form)return
  const input=form.querySelector('textarea')
+ const mic=form.querySelector('[data-mic]')
+ if(mic)mic.onclick=()=>toggleMic(input,mic,VI.test(task.toLowerCase())?'vi-VN':'en-US')
  input.oninput=()=>drafts.set(key,input.value)
  form.onsubmit=e=>{e.preventDefault();submit(false)}
  async function submit(unknown){
  if(busy)return
+ stopMic()
  const text=input.value.trim()
  if(!unknown&&!text)return input.focus()
  if(unknown&&mode==='interview'){output='<p>'+esc(tip)+'</p>';draw();return}
@@ -22530,6 +22692,244 @@ VM.mountClinic=(root,sync)=>{
  finally{busy=false;if(root.isConnected)draw()}
  }
 }
+})();
+
+  /* === ui/interview-lab.js === */
+// Tab Phỏng vấn: bộ câu của app Luyện Phỏng Vấn (đọc bản mã hoá /phong-van/data.enc.json, cùng tên miền nên dùng chung
+// mã và dữ liệu đã mở ở localStorage PV_CODE / PV_DATA). Nói → chuyển chữ → AI chấm (worker, đỡ bằng Groq, cuối cùng chấm
+// tại máy) → tick ý, điểm nội dung + trôi chảy, câu sửa gọn, câu mẫu → nói lại, so điểm. Nội dung không nằm trong bản build công khai.
+(function () {
+  'use strict';
+  var C = function () { return VM.interviewCoach; };
+  var LS_LANG = 'VM_IV_LANG', LS_HIST = 'VM_IV_HIST', LS_CAT = 'VM_IV_CAT';
+  var STT = { en: 'en-US', zh: 'zh-TW', vi: 'vi-VN' };
+  var LBL = { en: 'EN', zh: '中', vi: 'VI' };
+  var GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+  var data = null, cur = null, res = null, prev = null, text = '', busy = false, rec = null, recOn = false, msg = '';
+
+  function ls(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (_) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+  function jget(k, d) { try { return JSON.parse(ls(k, '')) || d; } catch (_) { return d; } }
+  function esc(s) { return VM.esc(String(s == null ? '' : s)); }
+  function lang() { var l = ls(LS_LANG, 'en'); return STT[l] ? l : 'en'; }
+  function tx(o, l) { return (o && (o[l] || '')) || ''; }
+  function hist() { return jget(LS_HIST, {}); }
+  function hkey(c) { return c.id + '|' + lang(); }
+  function lastOf(c) { var h = hist()[hkey(c)]; return h && h.length ? h[h.length - 1] : null; }
+  function saveHist(c, r) {
+    var h = hist(), k = hkey(c);
+    h[k] = (h[k] || []).concat({ t: Date.now(), s: r.score, f: r.fluency }).slice(-6);
+    lsSet(LS_HIST, JSON.stringify(h));
+  }
+
+  /* ---------- dữ liệu (mã hoá, dùng chung với app Luyện Phỏng Vấn) ---------- */
+  function b64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  async function decrypt(enc, code) {
+    var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.s), iterations: 150000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.i) }, key, b64(enc.c));
+    return JSON.parse(new TextDecoder().decode(buf));
+  }
+  async function fetchData(code) {
+    var r = await fetch('/phong-van/data.enc.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('net');
+    var d = await decrypt(await r.json(), code);
+    lsSet('PV_CODE', code); lsSet('PV_DATA', JSON.stringify(d));
+    return d;
+  }
+  function loadData() {
+    if (data) return data;
+    var d = jget('PV_DATA', null);
+    if (d && Array.isArray(d.cards)) data = d;
+    // Có mã thì lặng lẽ lấy bản mới (câu mới thêm ở app Luyện Phỏng Vấn).
+    var code = ls('PV_CODE', '');
+    if (code && !loadData._bg) {
+      loadData._bg = true;
+      fetchData(code).then(function (n) { var had = !!data; data = n; if (!had) VM.render(); }).catch(function () {});
+    }
+    return data;
+  }
+  function pool() {
+    var l = lang(), cat = ls(LS_CAT, 'all');
+    return (data.cards || []).filter(function (c) { return tx(c.q, l) && tx(c.a, l) && (cat === 'all' || c.cat === cat); });
+  }
+  function nextCard(skipId) {
+    var P = pool(); if (!P.length) return null;
+    // Chưa luyện trước (theo độ ưu tiên), rồi câu điểm thấp nhất.
+    var rank = function (c) { var h = lastOf(c); return h ? 100 + h.s + h.f : (c.pri || 3); };
+    P = P.filter(function (c) { return c.id !== skipId; }).sort(function (a, b) { return rank(a) - rank(b); });
+    return P[0] || pool()[0];
+  }
+
+  /* ---------- micro ---------- */
+  function stopMic() { recOn = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } }
+  function startMic(root) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { VM.toast('Máy này không có nhận giọng. Gõ hoặc dùng mic bàn phím.'); return; }
+    stopMic();
+    var base = text ? text.replace(/\s*$/, ' ') : '', fin = '';
+    rec = new SR(); rec.lang = STT[lang()]; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function (e) {
+      var inter = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else inter += e.results[i][0].transcript;
+      }
+      text = (base + fin + inter).replace(/\s+/g, ' ').trimStart();
+      var ta = root.querySelector('#ivText'); if (ta) ta.value = text;
+    };
+    rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') VM.toast('Chưa cho phép micro'); };
+    rec.onend = function () { if (recOn) { try { rec.start(); } catch (_) { recOn = false; draw(root); } } else draw(root); };
+    recOn = true;
+    try { rec.start(); } catch (_) { recOn = false; }
+    draw(root);
+  }
+
+  /* ---------- chấm: worker → Groq → tại máy ---------- */
+  async function groq(parts) {
+    var key = ls('VM_GROQ_KEY', ''); if (!key) throw new Error('no_groq');
+    var last;
+    for (var i = 0; i < GROQ_MODELS.length; i++) {
+      try {
+        var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/chat/completions', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: GROQ_MODELS[i], temperature: 0.2, reasoning_effort: 'low', response_format: { type: 'json_object' },
+            messages: [{ role: 'system', content: parts.system }, { role: 'user', content: parts.user }] })
+        });
+        if (!r.ok) { last = new Error('groq_' + r.status); if (r.status === 401) break; continue; }
+        var j = await r.json();
+        var out = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        var g = C().parseGrade(out, parts.n);
+        if (g) { g.ai = 'Groq · ' + GROQ_MODELS[i].replace('openai/', ''); return g; }
+        last = new Error('bad_ai_answer');
+      } catch (e) { last = e; }
+    }
+    throw last;
+  }
+  async function grade(card, said) {
+    var l = lang(), p = C().payload(card, said, l, prev && prev.s);
+    try {
+      var r = await VM.worker.postJson('/interview/grade', p, { timeoutMs: 60000 });
+      var g = r && C().parseGrade(r, p.points.length);
+      if (g) { g.ai = g.ai || 'Worker'; return g; }
+    } catch (_) {}
+    try { var parts = C().buildGradeParts(p); parts.n = p.points.length; return await groq(parts); } catch (_) {}
+    return C().localGrade(card, said, l);
+  }
+
+  /* ---------- giao diện ---------- */
+  function bar(n, label) {
+    var cls = n >= 8 ? 'ok' : n >= 5 ? 'mid' : 'low';
+    var d = prev && res ? (label === 'Nội dung' ? res.score - prev.s : res.fluency - prev.f) : null;
+    return '<div class="iv-score ' + cls + '"><b>' + n + '<small>/10</small></b><span>' + label +
+      (d ? ' <i>' + (d > 0 ? '▲' + d : '▼' + (-d)) + '</i>' : '') + '</span></div>';
+  }
+  function vUnlock() {
+    return '<div class="iv-box"><h3>🔒 Mở bộ câu phỏng vấn</h3><p class="iv-mu">Nhập mã của app Luyện Phỏng Vấn một lần. Câu hỏi được mã hoá, không nằm trong bản VOCAB-MINER công khai.</p>' +
+      '<input id="ivCode" class="iv-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Mã mở khoá">' +
+      '<button class="btn-primary iv-wide" data-iv="unlock">Mở</button><p class="iv-err">' + esc(msg) + '</p></div>';
+  }
+  function vHome() {
+    var l = lang(), cat = ls(LS_CAT, 'all'), P = pool(), h = hist();
+    var done = P.filter(function (c) { return h[c.id + '|' + l]; }).length;
+    var weak = P.filter(function (c) { var x = lastOf(c); return x && x.s + x.f < 14; }).length;
+    var s = '<div class="iv-langs">' + ['en', 'zh', 'vi'].map(function (k) { return '<button class="iv-chip' + (l === k ? ' on' : '') + '" data-iv="lang" data-v="' + k + '">' + LBL[k] + '</button>'; }).join('') + '</div>';
+    s += '<p class="iv-mu">Nói như phỏng vấn thật → AI tick ý, chấm trôi chảy, sửa gọn câu của mày, đưa câu mẫu → nói lại.</p>';
+    s += '<button class="btn-primary iv-wide" data-iv="go">🎤 Luyện câu tiếp (' + done + '/' + P.length + ' đã nói' + (weak ? ' · ' + weak + ' câu yếu' : '') + ')</button>';
+    s += '<div class="iv-chips"><button class="iv-chip' + (cat === 'all' ? ' on' : '') + '" data-iv="cat" data-v="all">Tất cả</button>' +
+      (data.cats || []).map(function (c) { return '<button class="iv-chip' + (cat === c.id ? ' on' : '') + '" data-iv="cat" data-v="' + esc(c.id) + '">' + esc(c.vi) + '</button>'; }).join('') + '</div>';
+    s += '<div class="iv-list">' + P.map(function (c) {
+      var x = lastOf(c);
+      return '<button class="iv-row" data-iv="pick" data-v="' + esc(c.id) + '"><span>' + esc(tx(c.q, l)) + '</span>' +
+        (x ? '<b class="' + (x.s + x.f >= 16 ? 'ok' : x.s + x.f >= 10 ? 'mid' : 'low') + '">' + x.s + '·' + x.f + '</b>' : '<b class="iv-mu">mới</b>') + '</button>';
+    }).join('') + '</div>';
+    return s;
+  }
+  function vCard() {
+    var l = lang(), c = cur;
+    var s = '<button class="btn-ghost iv-back" data-iv="home">← Danh sách</button>';
+    s += '<div class="iv-box"><div class="iv-mu">' + esc((data.cats || []).filter(function (x) { return x.id === c.cat; }).map(function (x) { return x.vi; })[0] || '') + (c.who ? ' · ' + esc(c.who) : '') + '</div>' +
+      '<h3 class="iv-q">' + esc(tx(c.q, l)) + '</h3>' + (l !== 'vi' ? '<div class="iv-mu">' + esc(c.q.vi) + '</div>' : '') +
+      '<div class="iv-row2"><button class="btn-sec" data-iv="sayq">🔊 Nghe câu hỏi</button>' + (c.tip ? '<details class="iv-tip"><summary>💡 Vì sao họ hỏi</summary>' + esc(c.tip) + '</details>' : '') + '</div></div>';
+    if (!res) {
+      s += '<textarea id="ivText" class="iv-in iv-ta" placeholder="Bấm 🎤 rồi nói như đang ngồi trước người phỏng vấn…">' + esc(text) + '</textarea>';
+      s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic">' + (recOn ? '⏹ Dừng' : '🎤 Nói') + '</button>' +
+        '<button class="btn-primary" data-iv="grade"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm…' : '✅ Chấm') + '</button></div>';
+      if (prev) s += '<p class="iv-mu">Lần trước: nội dung ' + prev.s + ' · trôi chảy ' + prev.f + '. Nói lại cho hơn.</p>';
+      return s;
+    }
+    var r = res, pts = c.pts || [];
+    s += '<div class="iv-scores">' + bar(r.score, 'Nội dung') + bar(r.fluency, 'Trôi chảy') + '</div>';
+    s += '<div class="iv-box"><b>Ý chính · ' + r.covered.filter(Boolean).length + '/' + pts.length + '</b>' + pts.map(function (p, i) {
+      return '<div class="iv-pt ' + (r.covered[i] ? 'ok' : 'low') + '">' + (r.covered[i] ? '✓' : '✗') + ' ' + esc(tx(p, l) || p.vi) + (l !== 'vi' ? '<small>' + esc(p.vi) + '</small>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (r.off_topic_vi || r.issues_vi.length) s += '<div class="iv-box iv-warn">' + (r.off_topic_vi ? '<p>↪ <b>Lệch ý:</b> ' + esc(r.off_topic_vi) + '</p>' : '') + r.issues_vi.map(function (x) { return '<p>• ' + esc(x) + '</p>'; }).join('') + '</div>';
+    if (r.fixed) s += '<div class="iv-box"><div class="iv-h"><b>✍️ Câu của mày, sửa gọn</b><button class="btn-ghost" data-iv="say" data-v="fixed">🔊</button></div><p>' + esc(r.fixed) + '</p></div>';
+    s += '<div class="iv-box"><div class="iv-h"><b>⭐ Câu mẫu</b><button class="btn-ghost" data-iv="say" data-v="model">🔊</button></div><p>' + esc(r.model) + '</p></div>';
+    if (r.next_vi) s += '<p class="iv-next">🎯 ' + esc(r.next_vi) + '</p>';
+    s += '<details class="iv-mu"><summary>Mày đã nói</summary>' + esc(text) + '</details>';
+    s += '<div class="iv-row2"><button class="btn-sec" data-iv="again">🔁 Nói lại câu này</button><button class="btn-primary" data-iv="next">➡ Câu tiếp</button></div>';
+    s += '<p class="iv-mu iv-ai">' + (r.engine === 'local' ? 'Chấm tại máy (worker và Groq không trả lời): chỉ dò từ khoá, không có câu sửa.' : 'Chấm bởi ' + esc(r.ai)) + '</p>';
+    return s;
+  }
+  function draw(root) {
+    if (!root || !root.isConnected) return;
+    var host = root.querySelector('#ivHost'); if (!host) return;
+    host.innerHTML = !data ? vUnlock() : cur ? vCard() : vHome();
+    var ta = host.querySelector('#ivText'); if (ta) ta.oninput = function () { text = ta.value; };
+    var ci = host.querySelector('#ivCode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') act(root, 'unlock'); };
+  }
+  function open(c) { stopMic(); cur = c; res = null; text = ''; var h = c && lastOf(c); prev = h || null; }
+  async function act(root, a, v) {
+    var l = lang();
+    if (a === 'unlock') {
+      var code = (root.querySelector('#ivCode') || {}).value || ''; if (!code.trim()) return;
+      msg = '⏳ Đang mở…'; draw(root);
+      try { data = await fetchData(code.trim()); msg = ''; }
+      catch (e) { msg = e && e.message === 'net' ? 'Không tải được (mở VOCAB-MINER từ bản web thuanvyvan-dev.github.io)' : '❌ Sai mã'; }
+      return draw(root);
+    }
+    if (a === 'lang') { lsSet(LS_LANG, v); open(null); cur = null; }
+    else if (a === 'cat') lsSet(LS_CAT, v);
+    else if (a === 'go') open(nextCard());
+    else if (a === 'pick') open((data.cards || []).filter(function (c) { return c.id === v; })[0]);
+    else if (a === 'home') { open(null); cur = null; }
+    else if (a === 'sayq') VM.speak(tx(cur.q, l), l);
+    else if (a === 'say') VM.speak(res && res[v], l);
+    else if (a === 'mic') { if (recOn) stopMic(); else return startMic(root); }
+    else if (a === 'again') { prev = { s: res.score, f: res.fluency }; res = null; text = ''; }
+    else if (a === 'next') open(nextCard(cur.id));
+    else if (a === 'grade') {
+      stopMic();
+      var ta = root.querySelector('#ivText'); if (ta) text = ta.value;
+      if (text.trim().split(/\s+/).length < 3 && text.trim().length < 6) { VM.toast('Nói hoặc gõ câu trả lời trước'); return; }
+      busy = true; draw(root);
+      try { res = await grade(cur, text.trim()); saveHist(cur, res); }
+      catch (_) { VM.toast('Chưa chấm được, thử lại'); }
+      finally { busy = false; }
+    }
+    draw(root);
+    if (a !== 'mic') window.scrollTo(0, 0);
+  }
+
+  VM.renderInterview = function (main, tabsHtml) {
+    loadData();
+    main.innerHTML = '<div class="entry-wrap iv">' + tabsHtml + '<div id="ivHost"></div></div>';
+    main.querySelectorAll('[data-dom]').forEach(function (b) {
+      b.onclick = function () {
+        stopMic();
+        VM.state.domain = b.getAttribute('data-dom') || 'languages';
+        VM.state.lang = 'all'; VM.state.levelFilter = 'all';
+        if (VM.syncDomainPillsUi) VM.syncDomainPillsUi();
+        VM.render();
+      };
+    });
+    var root = main.querySelector('.iv');
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-iv]'); if (!t || t.disabled) return;
+      act(root, t.getAttribute('data-iv'), t.getAttribute('data-v'));
+    });
+    draw(root);
+  };
 })();
 
   /* === ui/mastery-view.js === */
@@ -22756,7 +23156,8 @@ VM.mountClinic=(root,sync)=>{
   var LANG_KIND = { fr: 'k-speak', zh: 'k-path', en: 'k-listen' };
 
   TAB_LABEL.mastery = 'Hôm nay';
-  var MAIN_TABS = ['mastery', 'languages', 'ops_mgmt'];
+  TAB_LABEL.interview = 'Phỏng vấn';
+  var MAIN_TABS = ['mastery', 'languages', 'ops_mgmt', 'interview'];
   VM.entryTabs = function (dom) { return MAIN_TABS.indexOf(dom) >= 0 ? MAIN_TABS : MAIN_TABS.concat(dom); };
   var LS_TOOLS = 'VM_TOOLS_OPEN';
   function toolsOpen() { try { return localStorage.getItem(LS_TOOLS) === '1'; } catch (_) { return false; } }
@@ -22788,6 +23189,10 @@ VM.mountClinic=(root,sync)=>{
 
     if (dom === 'mastery' && VM.renderMastery) {
       VM.renderMastery(main, domainTabsHtml);
+      return;
+    }
+    if (dom === 'interview' && VM.renderInterview) {
+      VM.renderInterview(main, domainTabsHtml);
       return;
     }
     if (dom === 'radar') {
