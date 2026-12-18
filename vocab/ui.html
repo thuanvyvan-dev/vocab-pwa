@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@103">
+<meta name="vocab-ver" content="@104">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1517,6 +1517,16 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .cv-story,.cv-task{line-height:1.6}.cv-task{padding:12px;border-left:3px solid var(--accent);background:#699fff0d}
 @media(forced-colors:active){.sq-editor>pre{display:none!important}.sq-editor>textarea{color:CanvasText!important}}
 
+.um .clinic{margin:12px 0;overflow-wrap:anywhere}
+.clinic-actions {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.um .clinic details{padding:10px 0}
+.um .clinic summary{cursor:pointer;font-weight:700;color:var(--accent2)}
+.um .clinic pre{overflow:auto}
+.um .clinic label{font-size:1.18rem;line-height:1.6}
+.um .clinic textarea{font-size:18px;padding:12px;box-sizing:border-box}
+.um .clinic button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.um .clinic .um-line{flex-wrap:wrap;margin:7px 0}
+
 </style>
 </head>
 <body>
@@ -1540,7 +1550,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@103</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@104</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1598,7 +1608,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@103)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@104)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1639,7 +1649,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@103" };
+  var VM = { APP_VERSION: "@104" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -22324,6 +22334,204 @@ VM.inspireDays = [
   };
 })();
 
+  /* === ui/foundation-bank.js === */
+(function(){
+const zh=[
+['HSK1','是 hay 在','是 nối danh tính, 在 chỉ vị trí. Chọn 是 / 在.','我___越南人。|是','他___学校里。|在','她___我的老师。|是','我现在___家里。|在'],
+['HSK1','有 hay 是','有 chỉ sở hữu, 是 xác định. Chọn 有 / 是.','我___两个哥哥。|有','他___我哥哥。|是','你___手机吗？|有','这___我的书。|是'],
+['HSK1','不 và 没','没有 phủ định sở hữu. 不 thường phủ định thói quen hoặc nhận định. Chọn 不 / 没.','我___有钱。|没','他___是医生。|不','她___有哥哥。|没','我___是中国人。|不'],
+['HSK1','吗 và 呢','吗 hỏi có/không, 呢 hỏi tiếp cùng chủ đề. Chọn 吗 / 呢.','我是学生，你___？|呢','你是老师___？|吗','我很好，你___？|呢','这是你的书___？|吗'],
+['HSK1','Số và lượng từ','Chọn 本 cho sách, 个 cho người trong hai lựa chọn 本 / 个.','三___书|本','两___人|个','一___中文书|本','四___学生|个'],
+['HSK1','几 và 多少','几 đi với lượng từ trong cấu trúc chỉ vài đơn vị. 多少钱 hỏi giá. Chọn 几 / 多少.','这个杯子___钱？|多少','今天星期___？|几','你今年___岁？ (hỏi trẻ nhỏ)|几','那本书___钱？|多少'],
+['HSK1','Đọc hiểu thời gian','Xác định đúng ngày theo mốc. Điền một chữ số Ả Rập.','今天星期二，明天星期几？|3|三','今天星期五，昨天星期几？|4|四','今天三号，明天几号？|4|四','今天星期四，昨天星期几？|3|三'],
+['HSK1','Trật tự câu','Sắp xếp đủ từ. Thời gian trước động từ, tân ngữ sau động từ.','我 / 喝 / 茶|我喝茶','买 / 他 / 水|他买水','今天 / 她 / 去 / 学校|她今天去学校|今天她去学校','看 / 我 / 书 / 明天|我明天看书|明天我看书'],
+['HSK2','Phủ định quá khứ','没 phủ định việc chưa xảy ra, 不 nêu thói quen. Chọn 不 / 没.','昨天我___去上班。 (đã không đi)|没','我从来___喝酒。 (thói quen)|不','我还___吃饭。|没','他平时___吃肉。|不'],
+['HSK2','再 và 又','再 cho lần tiếp theo, 又 diễn tả sự lặp lại đã xảy ra trong các câu này.','明天___来吧。|再','他昨天___迟到了。|又','请___说一遍。|再','他刚才___打电话来了。|又'],
+['HSK2','So sánh 比','A 比 B + tính từ. Sắp xếp đủ từ.','我 / 高 / 他 / 比 (tôi cao hơn)|我比他高','贵 / 比 / 苹果 / 茶 (trà đắt hơn)|茶比苹果贵','昨天 / 今天 / 热 / 比 (hôm nay nóng hơn)|今天比昨天热','她 / 我 / 忙 / 比 (cô ấy bận hơn)|她比我忙'],
+['HSK2','了 và 过','过 diễn đạt trải nghiệm. 了 trong các câu sau chỉ thay đổi trạng thái. Chọn 过 / 了.','我从来没去___北京。|过','天黑___。|了','他从来没吃___这种菜。|过','现在已经三点___。|了'],
+['HSK2','得 và 的','得 bổ sung mức độ sau động từ. 的 nối định ngữ với danh từ.','她说___很好。|得','这是我买___书。|的','他跑___很快。|得','那是她写___字。|的'],
+['HSK2','正在 và 已经','Chọn 正在 / 已经. Phân biệt đang diễn ra và đã hoàn tất.','他___吃完饭了。|已经','我___看书呢。|正在','她___到家了。|已经','他们___开会呢。|正在'],
+['HSK2','Đọc hiểu giờ hẹn','Điền giờ theo hệ 24 giờ, dạng HH:MM.','上午九点开始，两个小时后结束。几点结束？|11:00','下午三点开会，提前半小时到。几点到？|14:30','上午八点半出发，一小时后到。几点到？|09:30|9:30','下午四点出发，半小时后到。几点到？|16:30'],
+['HSK2','因为 và 所以','因为 chỉ lý do, 所以 chỉ kết quả.','因为下雨，___我没去。|所以','___他生病了，所以他没来。|因为','因为太贵，___我没买。|所以','___今天很忙，所以我没时间。|因为'],
+['HSK3','虽然 và 但是','虽然 nêu điều nhượng bộ, 但是 chuyển ý.','虽然很累，___他还在工作。|但是','___很忙，但是她来了。|虽然','虽然下雨，___我们还是去了。|但是','___不贵，但是我不需要。|虽然'],
+['HSK4','即使 và 也','即使 nêu giả định nhượng bộ, 也 đánh dấu kết quả vẫn giữ nguyên.','即使下雨，我___要去。|也','___再难，我也会坚持。|即使','即使很忙，他___会来。|也','___失败，我也不会放弃。|即使']
+]
+const fr=[
+['A1','Xuất xứ và nơi ở','Venir de + le → du. Habiter à + le → au. Điền giới từ kèm mạo từ nếu cần.','Je viens ___ Vietnam. (xuất xứ)|du','Nous habitons ___ Vietnam.|au','Tu viens ___ Canada. (xuất xứ)|du','Elle habite ___ Canada.|au'],
+['A1','Quốc gia giống cái','Với France dùng de khi nói xuất xứ, en khi nói nơi ở.','Je viens ___ France.|de','Tu habites ___ France.|en','Il vient ___ Belgique.|de','Elle vit ___ Belgique.|en'],
+['A1','Sở hữu','Trước nguyên âm, dùng mon, ton, son ngay cả khi danh từ giống cái.','C’est ___ amie. (của tôi)|mon','Voici ___ sœur. (của tôi)|ma','Voilà ___ école. (của bạn, tu)|ton','Voici ___ mère. (của bạn, tu)|ta'],
+['A1','Être','Chia être ở hiện tại theo chủ ngữ.','Je ___ ici.|suis','Ils ___ à Paris.|sont','Vous ___ là.|êtes','Nous ___ prêts.|sommes'],
+['A1','Avoir','Chia avoir ở hiện tại. Tuổi và một số cảm giác dùng avoir.','J’___ faim.|ai','Nous ___ froid.|avons','Elles ___ vingt ans.|ont','Tu ___ soif.|as'],
+['A1','Faire','Chia faire ở hiện tại.','Vous ___ du sport ?|faites','Ils ___ du vélo.|font','Nous ___ du ski.|faisons','Elle ___ du yoga.|fait'],
+['A1','Đảo ngữ','Viết cụm đảo ngữ có gạch nối. Thêm -t- khi cần.','il aime → ___ ?|aime-t-il','elle parle → ___ ?|parle-t-elle','vous faites → ___ ?|faites-vous','il a → ___ ?|a-t-il'],
+['A1','Đau ở đâu','Avoir mal à + mạo từ. Chỉ điền phần trước danh từ.','J’ai mal ___ ventre.|au','Il a mal ___ tête.|à la','Elle a mal ___ yeux.|aux','Tu as mal ___ dos.|au'],
+['A2','Passé composé','Chọn trợ động từ và phân từ.','Hier, elle ___ à Paris. (aller)|est allée','Nous ___ du pain. (acheter)|avons acheté','Ils ___ tôt. (partir)|sont partis','Vous ___ le film. (voir)|avez vu'],
+['A2','Đại từ tân ngữ','Thay cụm trong ngoặc bằng đại từ thích hợp.','Je ___ parle. (à Paul)|lui','Elle ___ voit. (ses amis)|les','Tu ___ écris. (à tes parents)|leur','Il ___ regarde. (la photo)|la'],
+['A2','Đọc hiểu giờ','Điền HH:MM.','Départ à 8 h. Durée 45 min. Arrivée ?|08:45|8:45','Rendez-vous à 14 h. Arrive 15 min avant. À quelle heure ?|13:45','Début à 17 h 30. Durée 1 h. Fin ?|18:30','Train à 9 h. Arrive 20 min avant. À quelle heure ?|08:40|8:40'],
+['B1','Giả định','Si + imparfait, mệnh đề chính dùng conditionnel présent.','Si j’___ le temps, je partirais. (avoir)|avais','Si je pouvais, je ___ . (venir)|viendrais','Si tu ___ ici, on sortirait. (être)|étais','Si elle pouvait, elle ___ . (partir)|partirait']
+]
+if(typeof module!=='undefined'&&module.exports)module.exports={zh,fr}
+else VM.foundationBank={zh,fr}
+})();
+
+  /* === ui/production-prep.js === */
+(function(){
+const sheets={
+ 'W01.csv':'Week,Line,Shift,Plan,Inspected,Defective\nW01,L01,A,650,600,12\nW01,L02,A,450,400,8',
+ 'W02.csv':'Week,Line,Shift,Plan,Inspected,Defective\nW02,L01,A,950,900,36\nW02,L02,A,250,100,4\nW02,L02,A,250,100,4',
+ 'Owners.csv':'Line,Owner\nL01,An\nL01,An',
+ 'Actions.csv':'Issue,Owner,Due,Status,NextStep\nCheck L01,An,2026-12-16,Open,Verify settings\nConfirm L02,,2026-12-19,Open,Assign owner'
+}
+const pq=[
+['01 · Gộp báo cáo ca','Tạo thư mục Input chỉ chứa W01 và W02. Đặt Owners, Actions và file báo cáo ở ngoài. Excel → Data → Get Data → From File → From Folder → Transform Data. Lọc .csv, bỏ file ẩn và file tạm, chọn Combine Files. Kiểm tra file mẫu, dấu phẩy, tiêu đề, giữ Source.Name. Đặt tên Raw.','Chưa xử lý trùng, Raw phải có mấy dòng dữ liệu?', '5','Gộp dọc hai tuần, giữ cả bản trùng để điều tra. Nếu gộp cả danh mục Owner sẽ lẫn cấu trúc.'],
+['02 · Làm sạch kiểu dữ liệu','Tạo Reference từ Raw tên Clean. Transform → Format → Trim, Clean cho Line và Shift. Đặt Week, Line và Shift là Text, Plan, Inspected và Defective là Whole Number. Tạo truy vấn lỗi riêng bằng Keep Errors. Kiểm tra số âm, thiếu và Defective lớn hơn Inspected.','Với mã 0012 nên chọn kiểu dữ liệu nào để giữ số 0 đầu?', 'text|văn bản','Mã là nhãn. Null là chưa biết, không tự thay bằng 0. Khi nguồn dùng dấu thập phân khác, chọn Change Type → Using Locale.'],
+['03 · Tìm trùng có bằng chứng','Trong bài giả lập, mỗi tuần, line và ca có đúng một bản tổng hợp. Reference Clean → Group By → Advanced → Week, Line, Shift → Count Rows. Lọc Count > 1. Kiểm tra nguồn. Tình huống này bộ phận sản xuất xác nhận dòng cuối W02 là bản gửi lặp. Chỉ sau đó mới loại trùng.','Có bao nhiêu nhóm trùng khóa?', '1','W02 / L02 / A lặp hai lần. Dữ liệu thực có thể cần ngày, mã lô, mã sản phẩm. Không xóa tùy tiện.'],
+['04 · Tổng hợp sản lượng','Từ Clean đã xử lý trùng → Group By → Advanced → Week. Tính tổng Plan, Inspected, Defective. Tuần 2 có 1.200 kế hoạch, 1.000 đã kiểm, 40 sản phẩm lỗi. Giả định chưa có tái kiểm.','W02 có bao nhiêu sản phẩm đạt?', '960','Số đạt = 1.000 − 40. Không cộng số lỗi và số sản phẩm lỗi lẫn nhau.'],
+['05 · Tỷ lệ đạt kế hoạch','Ở bài này chỉ tính sản phẩm tốt vào mức hoàn thành. Add Column → Custom Column. Công thức M: if [Plan] = null or [Plan] = 0 then null else ([Inspected]-[Defective])/[Plan]. Định dạng Percentage.','W02 hoàn thành bao nhiêu % kế hoạch? Nhập theo đơn vị %.','80|80%','960 / 1.200 = 80%. Nếu dùng tổng đã kiểm sẽ ra 83,33%, khác định nghĩa KPI.'],
+['06 · Tỷ lệ lỗi có trọng số','Tính tổng Defective chia tổng Inspected. Nếu mẫu số bằng 0, tách ngoại lệ. Thử thêm ví dụ ngoài file: 10 lỗi trên 100 và 9 lỗi trên 900.','Tỷ lệ lỗi gộp của ví dụ ngoài file, theo %?','1.9|1,9|1.9%|1,9%','19 / 1.000 = 1,9%. Trung bình cộng 10% và 1% sẽ cho 5,5%, sai trọng số.'],
+['07 · So sánh tuần','W01 có 20 sản phẩm lỗi trên 1.000, W02 có 40 trên 1.000. Tách chênh lệch tuyệt đối và tương đối. Trong Excel nhân 100 khi muốn trình bày điểm phần trăm từ số thập phân.','Tăng bao nhiêu điểm phần trăm? Nhập số.','2|+2','Từ 2% lên 4% là +2 điểm phần trăm, tăng tương đối 100%. Không khẳng định nguyên nhân khi chưa có phân tích.'],
+['08 · Merge không nhân số','Nhập Owners riêng. Kiểm tra tính duy nhất Line trước khi Merge Queries. Giữ một dòng L01 đã xác minh. Chọn Left Outer với Clean theo Line và mở rộng Owner. Dùng Left Anti tìm line thiếu chủ. So lại số dòng và tổng sau nối.','Mã line nào chưa có người phụ trách?', 'l02','Hai dòng L01 trong Owners làm nhân đôi sản lượng nếu nối thẳng. L02 phải còn trong báo cáo dù chưa có chủ.'],
+['09 · Làm mới an toàn','Close & Load To → Table hoặc PivotTable. Thêm file tuần mới cùng cấu trúc vào Input. Refresh All. Kiểm tra lỗi kiểu dữ liệu, thay đổi tên cột, tuần thiếu, bản trùng, tổng nguồn và thời gian cập nhật.','Để thêm dòng cùng cấu trúc dùng Append hay Merge?', 'append|append queries','Append xếp dọc, Merge ghép theo khóa. Nếu nguồn đổi cột, dừng phát hành và xác nhận cấu trúc.'],
+['10 · Theo dõi cam kết','Mở Actions. Giả sử hôm nay 18/12/2026. Hạng mục quá hạn khi Due trước hôm nay và chưa đóng. Tách trường hợp thiếu người phụ trách. Ghi rõ ảnh hưởng, bước tiếp theo và mốc cần quyết định.','Có bao nhiêu đầu việc quá hạn?', '1','Check L01 đã trễ 2 ngày. Confirm L02 chưa trễ nhưng cần chỉ định chủ ngay.']
+]
+const interview=[
+['Giới thiệu 60 giây','Giới thiệu bản thân với Hiệp lý. Liên hệ công việc kho, đối soát và công cụ mày đã thực sự làm với thống kê sản xuất.','Nêu vai trò thực, một vấn đề, cách kiểm chứng và giá trị chuyển giao. Tách phần tự làm và AI hỗ trợ. Không bịa số hay kinh nghiệm nhà máy.'],
+['Báo cáo tuần bằng tiếng Anh','Give a 45-second update. W01: 20 defective out of 1,000. W02: 40 out of 1,000. Good output: 960 vs target 1,200. Process Engineering will check by 3 pm today.','Trả lời bằng tiếng Anh. 2% to 4%, up 2 percentage points, 80% of target. Chưa rõ nguyên nhân. Nêu owner và hạn. Ví dụ: The defect rate rose from 2% to 4%. Good output reached 80% of target. Process Engineering will verify the cause by 3 pm today.'],
+['Đối soát trước giờ họp','Sản xuất gửi 12.400, Kỹ thuật gửi 12.040. Còn 15 phút đến họp. Mày báo gì, làm gì trước?','Chênh 360. Kiểm định nghĩa, giờ chốt, ca, đơn vị, lô, rework và trùng. Giữ hai nguồn. Gắn số tạm, ghi người xác minh và giờ chốt, không tự chọn số.'],
+['Phỏng vấn Power Query','Giải thích cách tự động hóa 30 file ca khi không được cài thêm phần mềm. Nếu refresh nhân đôi tổng thì xử lý thế nào?','From Folder, lọc file, chuẩn hóa, kiểm khóa trùng, cardinality khi Merge, left anti và đối chiếu tổng. Dùng Excel đã được IT cấp, không tự tải dữ liệu lên AI.'],
+['Nhắc việc bằng tiếng Anh','Write a short follow-up to Process Engineering. The L01 cause analysis was due yesterday. The director needs an update by 2 pm today.','Lịch sự, nêu việc, hạn cũ, đề nghị trạng thái hoặc trở ngại, owner và ETA trước 14h. Nêu ảnh hưởng và đề nghị hỗ trợ.'],
+['Biên bản sau họp','Write English meeting minutes. No root cause confirmed. An will check machine settings by Friday 10 am. Production will send shift logs today by 4 pm. L02 still has no owner.','Tách kết luận, owner, due, trạng thái, next step và quyết định cần xin. Không biến nghi vấn thành nguyên nhân.'],
+['Báo cáo vượt cấp đúng lúc','Đã nhắc hai lần, phòng ban vẫn chưa phản hồi, deadline khách hàng có nguy cơ trễ. Mày báo cáo Hiệp lý thế nào?','Trình bày sự kiện, thời hạn, tác động, việc đã làm, phương án, đề nghị quyết định và thời điểm cập nhật. Không quy chụp.'],
+['AI và bảo mật','IT cho mở AI nhưng không có admin. Sếp muốn phân tích file sản xuất gấp. Có dùng laptop cá nhân không?','Chỉ sử dụng thiết bị, công cụ, loại dữ liệu được duyệt. Tạo mẫu giả để hỏi công thức, xử lý file thật trong môi trường được phép. Kiểm chéo kết quả, xin IT phê duyệt nếu cần.']
+]
+interview.push(['Thương lượng thu nhập','Nhà tuyển dụng nói mức 21 triệu cao hơn thu nhập trước đây. Hãy trả lời trong 45 giây và hỏi lại cơ cấu lương.','Giữ kỳ vọng 21 triệu gross cố định chưa gồm OT nếu đúng mục tiêu. Giải thích phạm vi báo cáo, phối hợp và tiếng Anh. Hỏi lương thử việc, phụ cấp, OT, thưởng, lịch làm và kỳ xét tăng. Không bịa thành tích, không so lương đồng nghiệp.'])
+const data={sheets,pq,interview}
+if(typeof module!=='undefined'&&module.exports)module.exports=data
+else VM.productionPrep=data
+})();
+
+  /* === ui/clinic.js === */
+(function(){
+'use strict'
+const day=86400000
+const norm=s=>s.normalize('NFC').toLowerCase().trim().replace(/’/g,"'").replace(/[。！？?!]/g,'').replace(/[，,]/g,'.').replace(/\.$/,'').replace(/\s+/g,' ')
+function score(text,key){return key.split('|').some(k=>norm(k)===norm(text))}
+function state(events,key,now){
+ const rows=events.filter(e=>e.node===key).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))
+ let seen=0,wrong=0,good=0,due=0,last='',previous=0
+ for(const e of rows){
+  if(e.prompt===last&&e.at-previous<60000)continue
+  last=e.prompt;previous=e.at;seen++
+  if(!e.pass){wrong++;good=0;due=wrong===1?0:e.at+day}
+  else if(good===0||e.at>=due){good++;due=e.at+[1,3,7][Math.min(good-1,2)]*day;if(good>=2)wrong=0}
+ }
+ const label=!seen?'Chưa thử':good>=2?'Đã kiểm chứng':good?'Chờ kiểm tra lại':wrong>=2?'Lỗi lặp lại':'Cần xác minh'
+ return {rows,label,due,seen,wrong,good,ready:due<=now}
+}
+const keyOf=(mode,i)=>'card:clinic-v1-'+mode+'-'+i
+function make(mode,i,q,answer,pass,feedback,at,id){
+ return {id,at,node:keyOf(mode,i),stage:2,mode:'review',offset:0,sec:120,memory:{last_review:at,due:at+day},pass,cause:pass?'':'recall',target:'recall',prompt:q,answer,feedback}
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={state,score,make,keyOf};return}
+const esc=VM.esc,{sheets,pq,interview}=VM.productionPrep,banks={pq,interview,...VM.foundationBank}
+let rows=[],mode='',i=-1,level='',busy=false,output='',opened=false
+const drafts=new Map()
+VM.clinicRows=data=>{rows=data}
+function stat(j){return state(rows.map(x=>x.event),keyOf(mode,j),Date.now())}
+const btn=(action,label,on=false)=>'<button type="button" data-c="'+action+'" aria-pressed="'+on+'">'+esc(label)+'</button>'
+function pick(){
+ const items=banks[mode].map((x,j)=>({...stat(j),j,x})).filter(o=>!level||o.x[0]===level)
+ if(mode==='pq'||mode==='interview')return items.find(o=>!o.rows.some(e=>e.pass))?.j??-1
+ return items.filter(o=>o.ready).sort((a,b)=>Number(!a.seen)-Number(!b.seen)||a.due-b.due||a.j-b.j)[0]?.j??-1
+}
+VM.mountClinic=(root,sync)=>{
+ const draw=()=>VM.mountClinic(root,sync)
+ const bank=banks[mode],gap=mode==='zh'||mode==='fr'
+ const total=m=>banks[m].filter((_,j)=>rows.some(r=>r.event.node===keyOf(m,j)&&r.event.pass)).length
+ let html='<section class="um-hero clinic"><div class="um-line"><b>Ôn phỏng vấn · Thống kê sản xuất</b><small>'+total('pq')+'/10 Power Query · '+total('interview')+'/9 phỏng vấn</small></div><div class="clinic-actions">'+[['pq','Power Query'],['interview','Phỏng vấn'],['zh','Nền HSK'],['fr','Nền tiếng Pháp']].map(([m,title])=>btn(m,title,mode===m)).join('')+'</div>'
+ let task,answer,tip,key,step
+ if(mode){
+ const status=bank.map((_,j)=>stat(j))
+ html+='<div class="um-line"><small>'+(rows.some(r=>r.pending&&r.event.node.startsWith('card:clinic-v1-'))?'Đã lưu máy · Chờ đồng bộ':'')+'</small>'+btn('close','Thu gọn')+'</div>'
+ if(gap){
+ html+='<p>Sàng lọc theo nhóm, không đổi cấp đang học. Sai một lần → câu khác xác minh. Đúng → ôn sau 1, 3, 7 ngày. Xếp cấp tham khảo, chưa bao phủ toàn bộ đề thi.</p><div class="clinic-actions">'+['',...new Set(bank.map(x=>x[0]))].map(x=>btn('level:'+x,x||'Tất cả',x===level)).join('')+'</div><p>'+status.filter(o=>o.seen).length+'/'+bank.length+' đã thử · '+status.filter(o=>o.wrong>=2&&!o.good).length+' lỗi lặp lại</p>'
+ }else{
+ html+='<small>Electronic Tripod Việt Nam · Theo mô tả công việc, dữ liệu giả lập. Không nhập số liệu nội bộ.</small>'
+ if(mode==='pq')html+='<details><summary>Tải 4 file thực hành Excel</summary><p>Chỉ đặt W01 và W02 trong thư mục Input.</p><div class="clinic-actions">'+Object.keys(sheets).map(k=>btn('file:'+k,k)).join('')+'</div>'+Object.entries(sheets).map(([k,v])=>'<b>'+k+'</b><pre>'+esc(v)+'</pre>').join('')+'</details>'
+ }
+ html+='<details '+(opened?'open':'')+' id="clinic-map"><summary>'+(gap?'Bản đồ kiến thức':'Chọn bài và xem tiến độ')+'</summary>'+bank.map((x,j)=>{
+ const st=status[j],name=gap?x[0]+' · '+x[1]:x[0]
+ return level&&x[0]!==level?'':'<div class="um-line">'+btn('go:'+j,name,j===i)+'<small>'+esc(gap?st.label+(st.due>Date.now()?' · '+new Date(st.due).toLocaleDateString('vi-VN'):''):st.rows.some(e=>e.pass)?'Đạt':st.seen?'Thử lại':'Chưa làm')+'</small></div>'
+ }).join('')+'</details>'
+ if(i<0)html+='<p>Đã xong lượt này. Mở danh sách để luyện thêm.</p>'
+ else{
+ const x=bank[i],st=status[i]
+ step=st.seen
+ if(gap){
+ const v=x[3+step%4].split('|')
+ task=v.shift();answer=v.join('|');tip=x[2]
+ html+='<h3>'+esc(x[0]+' · '+x[1])+'</h3>'
+ }else{
+ html+='<h3>'+esc(x[0])+'</h3>'
+ if(mode==='pq'){html+='<p>'+esc(x[1])+'</p>';[task,answer,tip]=x.slice(2)}
+ else{task=x[1];tip=x[2]}
+ }
+ key=keyOf(mode,i)+'/'+step
+ if(!output)html+='<form id="clinic-form"><label for="clinic-answer">'+esc(task)+'</label><textarea id="clinic-answer" rows="'+(mode==='interview'?6:2)+'" maxlength="2300" placeholder="'+(mode==='interview'?'Gõ hoặc dùng mic bàn phím để trả lời…':'Nhập phần còn thiếu…')+'">'+esc(drafts.get(key)||'')+'</textarea><div class="clinic-actions"><button class="um-primary">'+(mode==='interview'?'Chấm AI':'Kiểm tra · 0 token')+'</button>'+btn('unknown',mode==='interview'?'Xem tiêu chí':'Chưa biết')+'</div></form>'
+ else html+='<div role="status">'+output+'</div>'+btn('next','Tiếp tục →')+btn('again','Thử lại')
+ if(st.rows.length)html+='<details><summary>Lịch sử · '+st.rows.length+' lượt</summary>'+st.rows.slice(-5).reverse().map(e=>'<p>'+esc(e.prompt)+'<br>'+esc(e.answer)+'<br>'+esc(e.feedback)+'</p>').join('')+'</details>'
+ }
+ }
+ root.innerHTML=html+'</section>'
+ const map=root.querySelector('#clinic-map')
+ if(map)map.ontoggle=()=>{if(map.isConnected)opened=map.open}
+ root.onclick=e=>{
+ const act=e.target.closest('[data-c]')?.dataset.c
+ if(!act||busy)return
+ const [a,b]=act.split(':')
+ if(a==='file'){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob(['\ufeff'+sheets[b]],{type:'text/csv'}));link.download=b;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return
+ }
+ if(a==='unknown')return submit(true)
+ output='';opened=false
+ if(a==='close')mode=''
+ else if(banks[a]){mode=a;level='';i=pick()}
+ else if(a==='go')i=+b
+ else if(a==='level'){level=b;i=pick()}
+ else if(a==='next')i=pick()
+ draw()
+ }
+ const form=root.querySelector('form')
+ if(!form)return
+ const input=form.querySelector('textarea')
+ input.oninput=()=>drafts.set(key,input.value)
+ form.onsubmit=e=>{e.preventDefault();submit(false)}
+ async function submit(unknown){
+ if(busy)return
+ const text=input.value.trim()
+ if(!unknown&&!text)return input.focus()
+ if(unknown&&mode==='interview'){output='<p>'+esc(tip)+'</p>';draw();return}
+ const m=mode,j=i
+ busy=true;input.readOnly=true;form.querySelector('button').textContent='Đang xử lý…'
+ try{
+ let pass=!unknown&&answer&&score(text,answer),msg
+ if(m==='interview'){
+ const grade=await VM.worker.postJson('/mastery/evaluate',{kind:'equivalence',exercise:'concept',prompt:'Phỏng vấn thống kê sản xuất. Chấm nội dung theo tiêu chí, không yêu cầu giải thích ngoài đề. '+task,answer:text,reference:tip,lang:'vi'})
+ if(typeof grade.pass!=='boolean'||!grade.feedback)throw Error()
+ pass=grade.pass;msg=grade.feedback+" · Đối chiếu: "+tip
+ }else msg='Đáp án mẫu · '+answer.split('|')[0]+' — '+tip
+ const event=make(m,j,task,unknown?'Chưa biết':text,pass,msg,Date.now(),'clinic_'+crypto.randomUUID())
+ await VM.masteryLog.append(event)
+ rows=rows.concat({pending:true,event});drafts.delete(key)
+ output='<p><b>'+(pass?'Đạt':gap?stat(j).label:'Cần luyện thêm')+'</b> · '+esc(task)+'</p><p>'+esc(msg)+'</p>'
+ sync()
+ }catch{VM.toast('Chưa chấm hoặc lưu được. Bài vẫn còn, thử lại sau.')}
+ finally{busy=false;if(root.isConnected)draw()}
+ }
+}
+})();
+
   /* === ui/mastery-view.js === */
 // @ts-check
 (function () {
@@ -22342,7 +22550,7 @@ VM.inspireDays = [
     selected = id;
     try { localStorage.setItem('VM_FOCUS',id); } catch (_) {}
   }
-  function paint() { if (active() && !$('topicForm') && !$('insp')?.contains(document.activeElement)) VM.render(); }
+  function paint() { if (active() && !$('topicForm') && !$('insp')?.contains(document.activeElement) && !$('clinic')?.contains(document.activeElement)) VM.render(); }
   function transferReviews() {
     return log.drainReviews(review=>{
       const card = VM.state.cards.find(c=>c.id===review.card_id);
@@ -22355,6 +22563,7 @@ VM.inspireDays = [
     const data = await log.read();
     model = E.project(data.domains,data.attempts,data.baseline);
     VM.inspireRows(data.events);
+    VM.clinicRows(data.events);
     loaded = true;
     status = data.events.some(r=>r.pending) || data.trees.some(r=>r.pending) ? 'Đã lưu trên máy · Chờ PC' : 'Đã lưu trên máy';
     if (saved && !saved.result && data.attempts.some(e=>e.id === saved.id)) checkpoint(null);
@@ -22507,7 +22716,7 @@ VM.inspireDays = [
     const oldFocus = resume && saved.plan.find(x=>x.mode==='learn');
     const resumeFirst = resume && (!plan.length || !oldFocus || model.nodes[oldFocus.node].domain===d.id);
     main.innerHTML = '<div class="entry-wrap um">'+tabs+'<div class="um-head">'+momentum()+
-      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div id="insp"></div><div class="um-columns"><div><section class="um-hero">'+
+      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div id="clinic"></div><div id="insp"></div><div class="um-columns"><div><section class="um-hero">'+
       '<div class="um-line"><span class="um-kicker">Nhiệm vụ hôm nay</span><span>'+(seconds?'~'+Math.round(seconds/60)+' phút':'')+'</span></div>'+
       '<h1>'+esc(title)+'</h1><p>'+esc(next?model.domains.find(x=>x.id===model.nodes[next.node].domain).title:'Chọn một kỹ năng để luyện thêm.')+'</p>'+
       '<div class="um-mix"><span><b>'+due+'</b> Ôn tập</span><span><b>'+repairs+'</b> Sửa lỗi</span><span><b>'+(next?1:0)+'</b> Kỹ năng</span></div>'+
@@ -22517,6 +22726,7 @@ VM.inspireDays = [
         const p = ['tree','radar','evidence'][i];
         return '<button aria-pressed="'+(p===panel)+'" data-panel="'+p+'">'+name+'</button>';
       }).join('')+'</nav>'+(panel==='tree'?tree(d):panel==='radar'?radar():evidence())+'</div></div></div>';
+    if (loaded) VM.mountClinic($('clinic'),synchronize);
     if (loaded) VM.mountInspire($('insp'),synchronize);
     main.querySelectorAll('[data-dom]').forEach(b=>b.onclick=()=>{
       VM._userNavigatedToEntry = true;
