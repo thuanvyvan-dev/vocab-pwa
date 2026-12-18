@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@96">
+<meta name="vocab-ver" content="@103">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1505,6 +1505,17 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 #um-later,#um-new,#um-record { width: 100%; margin-top: 10px; }
 #um-msg:not(:empty) { margin-top: 12px; color: var(--accent2); }
 @media (pointer: coarse) { .um button { min-height: 46px; } }
+.sq-editor{position:relative;background:#0b1220;border-radius:10px;margin:10px 0;overflow:hidden}
+.sq-editor>pre,.sq-editor>textarea{display:block!important;box-sizing:border-box!important;margin:0!important;padding:12px!important;border:0!important;font:15px/1.55 Consolas,monospace!important;letter-spacing:normal!important;tab-size:2;white-space:pre!important;overflow-wrap:normal!important;word-break:normal!important;text-align:left;background:transparent!important}
+.sq-editor>pre{position:absolute;inset:0;color:#f8fafc;pointer-events:none;overflow:hidden;max-height:none!important}
+.sq-editor>textarea{position:relative;width:100%;color:transparent!important;caret-color:white;resize:vertical;overflow:auto}
+.sq-editor>textarea:focus{outline:2px solid #80baff;outline-offset:-2px}
+.sq-editor>textarea::placeholder{color:#98aac5}
+.sq-editor>textarea::selection{background:#427aba66}
+.sq-kw{color:#96afff}.sq-fn{color:#ffad61}.sq-num{color:#f69ae7}.sq-str{color:#78e3af}.sq-comment{color:#97a7b9}
+.sq-mark{background:#468aff22;color:var(--accent2);border-radius:4px;padding:0 2px;font-weight:700}
+.cv-story,.cv-task{line-height:1.6}.cv-task{padding:12px;border-left:3px solid var(--accent);background:#699fff0d}
+@media(forced-colors:active){.sq-editor>pre{display:none!important}.sq-editor>textarea{color:CanvasText!important}}
 
 </style>
 </head>
@@ -1529,7 +1540,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@96</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@103</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1587,7 +1598,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@96)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@103)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1628,7 +1639,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@96" };
+  var VM = { APP_VERSION: "@103" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8156,6 +8167,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   let importMsg = '';
   let lastPullAt = 0;
   let syncing = false;
+  let market = 'vn';
   let scouting = false;
   let scoutMsg = '';
 
@@ -8224,10 +8236,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function draw(host) {
     const r = R();
     if (!host || !r) return;
-    const queue = r.getDailyQueue(ideasCache, 20);
-    const pendingTotal = ideasCache.filter(i => i && i.status === 'PENDING').length;
-    const reviewedToday = r.countReviewedToday(ideasCache, Date.now());
-    const stats = r.analyzePatterns(ideasCache);
+    const filtered=ideasCache.filter(i=>i && (market==='vn'?String(i.source_name).startsWith('VN · '):market==='world'?/^(HackerNews|Reddit )/.test(i.source_name):true));
+    const queue = r.getDailyQueue(filtered, 20);
+    const pendingTotal = filtered.filter(i => i && i.status === 'PENDING').length;
+    const reviewedToday = r.countReviewedToday(filtered, Date.now());
+    const stats = r.analyzePatterns(filtered);
     const cur = queue[0] || null;
 
     let queueHtml = '';
@@ -8320,7 +8333,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         ).join('')
       : '<p style="font-size:12px;color:var(--muted);">Chưa có ý tưởng nào đạt điểm tin ≥ 4★.</p>';
 
-    const otherReviewed = ideasCache.filter(i => i && i.status !== 'PENDING' && !(i.status === 'APPROVED' && i.belief_score >= 4))
+    const otherReviewed = filtered.filter(i => i && i.status !== 'PENDING' && !(i.status === 'APPROVED' && i.belief_score >= 4))
       .slice().sort((a, b) => (b.reviewed_at || 0) - (a.reviewed_at || 0)).slice(0, 30);
 
     const otherHtml = otherReviewed.length
@@ -8348,7 +8361,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       otherHtml +
     '</div>';
 
-    host.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:0 2px;">' +
+    host.innerHTML = '<select aria-label="Thị trường" id="radarMarket" '+(scouting?'disabled':'')+'>'+[['vn','Việt Nam · VnExpress'],['world','Quốc tế · HN / Reddit'],['all','Tất cả · gồm nhập tay']].map(([id,label])=>'<option value="'+id+'" '+(market===id?'selected':'')+'>'+label+'</option>').join('')+'</select><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:0 2px;">' +
       '<div style="font-size:12px;color:var(--muted);">Hôm nay: <b style="color:var(--text);">' + reviewedToday + '/20</b> · Chờ duyệt: <b style="color:var(--accent2);">' + pendingTotal + '</b></div>' +
       '<div style="display:flex;gap:6px;">' +
         '<button type="button" class="btn-primary" id="radarScoutBtn" style="padding:6px 11px;font-size:12px;"' + (scouting ? ' disabled' : '') + '>' + (scouting ? 'Đang săn…' : 'Tự săn ý tưởng') + '</button>' +
@@ -8362,6 +8375,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     if (syncBtn) syncBtn.onclick = () => pullBackground(true, host);
 
     const scoutBtn = document.getElementById('radarScoutBtn');
+    document.getElementById('radarMarket').onchange=e=>{market=e.target.value;subMode='';editingId='';scoutMsg='';draw(host);};
+    if(market==='all')scoutBtn.disabled=true;
     if (scoutBtn) scoutBtn.onclick = async () => {
       const store = db();
       if (!store || scouting) return;
@@ -8369,29 +8384,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       scoutMsg = '';
       draw(host);
       try {
-        let data = null;
-        const ports = ['17890', '17891'];
-        for (let i = 0; i < ports.length && !data; i++) {
-          try {
-            const resp = await fetch('http' + ':' + '//127.0.0.1:' + ports[i] + '/radar/scout', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ limit: 20 })
-            });
-            if (resp.ok) {
-              const j = await resp.json();
-              if (j && j.ok && Array.isArray(j.ideas)) data = j;
-            }
-          } catch (_) {}
-        }
-        if (!data) {
-          scoutMsg = 'Chưa bật PC Worker / Alaya Bridge để tự săn (có thể dùng Nạp thủ công bên dưới).';
-        } else {
-          const imp = await store.importIdeas(data.ideas);
-          ideasCache = await store.getIdeas();
-          scoutMsg = 'Đã săn ' + imp.added.length + ' ý mới (bỏ qua ' + imp.duplicates + ' trùng).';
-          subMode = '';
-        }
+        const data=await VM.worker.postJson('/radar/scout',{limit:20,market});
+        if(data.market!==market) throw Error('Cần cập nhật Worker.');
+        const available=data.sources.filter(s=>s.ok).length;
+        if(!available) throw Error('Không truy cập được nguồn.');
+        const imp=await store.importIdeas(data.ideas);
+        ideasCache=await store.getIdeas();
+        scoutMsg=available+'/'+data.sources.length+' nguồn · '+imp.added.length+' mới · '+imp.duplicates+' trùng. Đây là tín hiệu cần kiểm chứng.';
+        subMode='approve';
+      } catch(e) {
+        scoutMsg='Chưa săn được. Kiểm tra kết nối và phiên bản Worker. '+String(e.message||'').slice(0,100);
       } finally {
         scouting = false;
         draw(host);
@@ -21357,6 +21359,34 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     });
   });
 
+  /* === ui/sql-editor.js === */
+(function(){
+  const tokens=/--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:''|[^'])*'|"(?:""|[^"])*"|\b\d+(?:\.\d+)?\b|[a-z_]\w*/gi;
+  const keywords=/^(select|from|where|group|by|having|as|join|inner|left|right|outer|cross|on|and|or|not|null|is|in|like|between|order|asc|desc|limit|offset|case|when|then|else|end|distinct|union|all|with|exists|over|partition)$/i;
+  function markup(s,re,kind){
+    let pos=0,html='';
+    for(const m of s.matchAll(re)){
+      const style=kind(m[0]),word=VM.esc(m[0]);
+      html+=VM.esc(s.slice(pos,m.index))+(style?'<span class="sq-'+style+'">'+word+'</span>':word);
+      pos=m.index+m[0].length;
+    }
+    return html+VM.esc(s.slice(pos));
+  }
+  VM.sqlBrief=s=>markup(s,/\b(?:hang_hoa|nhap_kho|xuat_kho|id|ma|ten|nguoi|so_luong|ngay|gio|don_gia|[a-z]+_\w+|\d+)\b|từ \d+ giờ trở đi|ít nhất|lớn hơn|nhỏ hơn|không có|nhiều nhất|giảm dần|tăng dần/gi,()=> 'mark');
+  VM.sqlEditor=ta=>{
+    const wrap=document.createElement('div'),pre=document.createElement('pre');
+    wrap.className='sq-editor';pre.setAttribute('aria-hidden','true');
+    ta.before(wrap);wrap.append(pre,ta);
+    const sync=()=>{pre.scrollTop=ta.scrollTop;pre.scrollLeft=ta.scrollLeft;};
+    const paint=()=>{
+      pre.innerHTML=markup(ta.value,tokens,w=>keywords.test(w)?'kw':/^(sum|count|min|max|avg|round|coalesce|ifnull|abs|length|upper|lower|substr|date|cast)$/i.test(w)?'fn':/^\d/.test(w)?'num':/^['"]/.test(w)?'str':/^[-/]/.test(w)?'comment':'')+'\n';
+      sync();
+    };
+    ta.addEventListener('input',paint);ta.addEventListener('scroll',sync);
+    paint();
+  };
+})();
+
   /* === ui/sqlcase-view.js === */
 // Vụ án dữ liệu trong tab Kỹ năng: gõ SQL thật, chạy ngay trên máy, thấy kết quả và manh mối. Không AI, không mạng.
 // Logic ở core/sql-lite.js + core/sql-cases.js. File này lo giao diện, lưu tiến độ và mở khóa thẻ ôn khi giải xong ca.
@@ -21410,7 +21440,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var solved = s.solved[c.id];
     return '<div class="cv-screen"><button type="button" class="link-btn" id="cvBack">← Về vụ án</button>' +
       '<div class="quiet-note">Ca ' + idx + '/' + C.CASES.length + (solved ? ' · đã giải' : '') + '</div><h2>' + VM.esc(c.title) + '</h2>' +
-      '<p class="cv-story">' + VM.esc(c.story) + '</p><p class="cv-task"><b>Việc cần làm:</b> ' + VM.esc(c.task) + '</p>' +
+      '<p class="cv-story">' + '<b>Bối cảnh</b><br>' + VM.sqlBrief(c.story) + '</p><p class="cv-task"><b>Việc cần làm</b><br>' + VM.sqlBrief(c.task) + '</p>' +
       '<details class="cv-data"><summary>Xem dữ liệu các bảng (chạm tên cột để chèn vào câu lệnh)</summary>' + tabs + '</details>' +
       '<textarea id="cvSql" class="cv-sql" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Gõ SQL ở đây">' + VM.esc(u.sql) + '</textarea>' +
       '<div class="cv-keys">' + chips + '</div>' +
@@ -21459,7 +21489,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var pos = a + ins.length - (text.slice(-2) === '()' ? 1 : 0);
     ta.focus();
     try { ta.setSelectionRange(pos, pos); } catch (_) {}
-    cu().sql = ta.value;
+    cu().sql = ta.value; ta.dispatchEvent(new Event('input'));
   }
   function run() {
     var u = cu(), c = VM.sqlCases.byId(u.open), ta = document.getElementById('cvSql');
@@ -21473,7 +21503,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (g.ok) {
       var s = load();
       if (!s.solved[c.id]) {
-        s.solved[c.id] = { at: Date.now(), tries: u.tries, peek: !!u.peek };
+        s.solved[c.id] = { at: Date.now(), tries: u.tries, hints:u.hints, peek: !!u.peek };
         save(s);
         if (VM.skillsUnlock) {
           VM.skillsUnlock(c.skill, 'case').then(function (n) { if (u.out) { u.out.unlocked = n; paintOut(); } });
@@ -21501,7 +21531,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       b.onmousedown = function (e) { e.preventDefault(); };
       b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); insertAtCursor(b.getAttribute('data-ins')); };
     });
-    var ta = document.getElementById('cvSql'); if (ta) ta.oninput = function () { u.sql = ta.value; };
+    var ta = document.getElementById('cvSql'); if (ta) VM.sqlEditor(ta);
+    u.drawers = u.drawers || {};
+    root.querySelectorAll('.cv-data,.cv-sch').forEach(function(el,i){
+      var key = u.open + '/' + i;
+      el.open = !!u.drawers[key];
+      el.ontoggle = function(){ if(el.isConnected) u.drawers[key]=el.open; };
+    });
+    if (ta) ta.oninput = function () { u.sql = ta.value; };
     var run1 = document.getElementById('cvRun'); if (run1) run1.onclick = run;
     var hint = document.getElementById('cvHint');
     if (hint) hint.onclick = function () {
@@ -21734,7 +21771,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const lesson = steps.length>1 ? '<ol class="um-lesson">'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>' :
       (u.lesson?'<p class="um-lesson">'+esc(u.lesson)+'</p>':'');
     return lesson+
-      '<h2>'+esc(u.prompt)+'</h2>'+
+      '<h2>'+(u.kind==='sql'?VM.sqlBrief(u.prompt):esc(u.prompt))+'</h2>'+
       (u.kind==='sql'?sqlHelp()+
         '<details><summary>Gợi ý cách bắt đầu</summary><p>Muốn xem cột nào? Lấy từ bảng nào? Giữ những dòng nào?</p>'+
         '<pre>SELECT …\nFROM …\nWHERE …</pre><p>Có thể viết cách làm bằng lời để nhận góp ý. Chạy thử chỉ kiểm tra SQL trên máy.</p></details>':'')+
@@ -21876,6 +21913,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const submit = /** @type {HTMLButtonElement} */ ($('um-submit'));
     const exit = /** @type {HTMLButtonElement} */ ($('um-exit'));
     let useLocal=false;
+    if(u.kind==='sql') VM.sqlEditor(answer);
     answer.oninput = ()=>{ useLocal=false; msg.textContent=''; s.draft=answer.value;store(s); };
     if ($('um-audio')) {
       $('um-audio').onclick = ()=>say(u,1);
@@ -21970,6 +22008,322 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   };
 })();
 
+  /* === ui/inspire-days.js === */
+VM.inspireDays = [
+  {
+    "id": 1,
+    "question": "Quel est ton prénom et comment tu l'épelles ?",
+    "answer": "Je m'appelle Louis, L-O-U-I-S.",
+    "unit": "U2",
+    "task": "Thu 45 giây giới thiệu tên, quê, nơi ở và nghề. Cất bản thu để so ngày 30.",
+    "hint": "Je viens du Vietnam. J’habite au Vietnam."
+  },
+  {
+    "id": 2,
+    "question": "Tu peux me montrer ton numéro de téléphone ?",
+    "answer": "Oui, c'est le zéro six, douze, trente-quatre, cinquante-six.",
+    "unit": "U1",
+    "task": "Đánh vần tên, đọc số điện thoại giả. Nghe lại và chép đủ từng số.",
+    "hint": "Ça s’écrit comment ?"
+  },
+  {
+    "id": 3,
+    "question": "Tu viens d'où et tu habites où maintenant ?",
+    "answer": "Je viens du Canada, mais j'habite au Mans, en France.",
+    "unit": "U2",
+    "task": "Đổi Việt Nam sang Pháp và Canada. Nói đủ 6 câu xuất xứ và nơi ở.",
+    "hint": "de France → en France • du Canada → au Canada"
+  },
+  {
+    "id": 4,
+    "question": "Tu me présentes ta famille ?",
+    "answer": "Oui, voici ma sœur Clara et mon frère Hugo, et voilà mon amie Léa.",
+    "unit": "U3",
+    "task": "Giới thiệu hai người thân và một bạn nữ. Tự sửa lỗi sở hữu.",
+    "hint": "Mon amie Claire, ma sœur et mon frère."
+  },
+  {
+    "id": 5,
+    "question": "Elle a les cheveux comment et les yeux de quelle couleur ?",
+    "answer": "Elle a les cheveux longs et blonds, et les yeux verts.",
+    "unit": "U3",
+    "task": "Tả tóc, mắt và sở thích của một người. Đặt hai câu hỏi cho họ.",
+    "hint": "Vous faites du sport ? Aime-t-il voyager ?"
+  },
+  {
+    "id": 6,
+    "question": "Bonjour, vous avez une chambre libre et c'est combien la nuit ?",
+    "answer": "Oui, la chambre douze est libre, c'est quatre-vingts euros la nuit.",
+    "unit": "U2",
+    "task": "Đóng hai vai nhận phòng. Hỏi giá, đọc số phòng, xuất trình hộ chiếu.",
+    "hint": "Il faut montrer le passeport."
+  },
+  {
+    "id": 7,
+    "question": "Tu habites avec qui, et tu peux me montrer une photo de ta famille ?",
+    "answer": "J'habite avec mes parents et ma sœur. Voilà une photo de ma famille, on est devant la maison de mon oncle.",
+    "unit": "U1–3",
+    "task": "Không nhìn mẫu, nói 1 phút về bản thân và gia đình. Kiểm lại du, au, mon, faites, montrer. Mục tiêu 4/5.",
+    "hint": "Nói lại hai câu vấp nhất sau 5 phút."
+  },
+  {
+    "id": 8,
+    "question": "Pour aller au musée, tu passes par quelle rue, et la visite coûte combien ?",
+    "answer": "Je passe par la rue du Parc, puis j'arrive au musée. Le billet coûte huit euros.",
+    "unit": "U4",
+    "task": "Chọn một bảo tàng. Hỏi địa chỉ, giờ mở và giá vé, tự đáp ba câu.",
+    "hint": "À quelle heure ouvre le musée ?"
+  },
+  {
+    "id": 9,
+    "question": "Tu es à la gare : comment tu vas au café, et par où tu passes ?",
+    "answer": "Tu sors de la gare, tu tournes à droite, puis tu marches tout droit jusqu'au café.",
+    "unit": "U4",
+    "task": "Vẽ nhà, ga và quán cà phê. Chỉ đường bằng ba mệnh lệnh.",
+    "hint": "Allez tout droit, puis tournez à gauche."
+  },
+  {
+    "id": 10,
+    "question": "Au retour, tu prends quelle direction pour rentrer chez toi ?",
+    "answer": "Au retour, je prends la direction de la place, puis je passe au marché et j'arrive chez moi.",
+    "unit": "U4",
+    "task": "Nghe lại chỉ đường hôm qua, vẽ theo. Đổi chiều đi và nói lại.",
+    "hint": "La gare est en face du café."
+  },
+  {
+    "id": 11,
+    "question": "Tu invites un ami au cinéma demain : tu lui donnes rendez-vous où et à quelle heure ?",
+    "answer": "On se retrouve devant le cinéma à sept heures, et le film commence à sept heures et demie.",
+    "unit": "U4",
+    "task": "Viết tin nhắn rủ bạn đi xem phim, đủ ngày, giờ, nơi gặp.",
+    "hint": "On va au cinéma samedi à huit heures ?"
+  },
+  {
+    "id": 12,
+    "question": "Ton ami ne peut pas venir samedi : tu proposes quel autre jour, et à quelle heure ?",
+    "answer": "Ah, samedi je ne peux pas. On peut aller au cinéma dimanche après-midi, à trois heures ? D'accord, à dimanche !",
+    "unit": "U4",
+    "task": "Từ chối lời mời và đề nghị giờ khác. Đóng hai vai bốn lượt.",
+    "hint": "Je ne peux pas. Et dimanche ?"
+  },
+  {
+    "id": 13,
+    "question": "Tu te lèves à quelle heure le matin, d'habitude ?",
+    "answer": "Je me lève du lit à sept heures et je prends mon café.",
+    "unit": "U5",
+    "task": "Kể năm việc trong ngày từ lúc thức dậy đến đi ngủ, kèm giờ.",
+    "hint": "Je me lève à sept heures."
+  },
+  {
+    "id": 14,
+    "question": "Pour venir chez moi, tu prends le métro ou le bus ?",
+    "answer": "Je prends le bus au coin de la rue, puis je tourne à droite.",
+    "unit": "U4–5",
+    "task": "Thu lời hẹn 60 giây. Kiểm đủ địa điểm, giờ, hai chỗ rẽ và giờ thay thế. Đạt 4/5.",
+    "hint": "Nghe lại và vẽ đường đi."
+  },
+  {
+    "id": 15,
+    "question": "Tu mets combien de bouteilles d'eau dans le panier ?",
+    "answer": "Je mets du pain, du fromage et deux bouteilles d'eau.",
+    "unit": "U5",
+    "task": "Lập giỏ hàng bốn món, đọc số lượng và hỏi tổng giá.",
+    "hint": "Je voudrais un kilo de pommes."
+  },
+  {
+    "id": 16,
+    "question": "Finalement, tu prends de la soupe ou du riz ce soir ?",
+    "answer": "Je ne prends pas de soupe, je prends du riz et de la salade.",
+    "unit": "U5",
+    "task": "Đổi lượng mua và nói hai món không mua. Kiểm tra du, de la, de.",
+    "hint": "Je prends du pain. Je ne prends pas de lait."
+  },
+  {
+    "id": 17,
+    "question": "Tu peux me montrer le tee-shirt bleu en taille moyenne ?",
+    "answer": "Bien sûr, voilà un tee-shirt bleu en taille moyenne pour vous.",
+    "unit": "U5",
+    "task": "Mua áo, hỏi màu, cỡ và giá. Xin thử cỡ khác.",
+    "hint": "Vous avez cette chemise en bleu ?"
+  },
+  {
+    "id": 18,
+    "question": "Vous faites cuire les œufs combien de temps dans la poêle ?",
+    "answer": "On faites chauffer l'huile, puis on cuit les œufs trois minutes.",
+    "unit": "U6",
+    "task": "Nói cách làm món trứng bằng bốn bước. Ghi âm không nhìn công thức.",
+    "hint": "Cassez les œufs, puis mélangez."
+  },
+  {
+    "id": 19,
+    "question": "Qu'est-ce que vous prenez comme boisson ?",
+    "answer": "Je prends un thé au citron, s'il vous plaît.",
+    "unit": "U6",
+    "task": "Gọi món chính, đồ uống và xin hóa đơn. Tự đóng vai phục vụ.",
+    "hint": "Un verre d’eau et l’addition, s’il vous plaît."
+  },
+  {
+    "id": 20,
+    "question": "Qu'est-ce que vous avez fait hier soir ?",
+    "answer": "Hier soir, j'ai regardé un film et j'ai mangé une pizza.",
+    "unit": "U6",
+    "task": "Kể ba việc hôm qua. Đổi từ hiện tại sang quá khứ.",
+    "hint": "J’ai acheté du pain. Je suis allé(e) au marché."
+  },
+  {
+    "id": 21,
+    "question": "Vous avez acheté beaucoup de choses au marché ?",
+    "answer": "Oui, j'ai acheté du fromage, des pommes et du pain.",
+    "unit": "U5–6",
+    "task": "Kể chuyến đi chợ rồi gọi món. Kiểm lượng, giá, món, hóa đơn và một câu quá khứ. Đạt 4/5.",
+    "hint": "Không nhìn mẫu. Ghi lại đúng một lỗi cần ôn."
+  },
+  {
+    "id": 22,
+    "question": "Vous avez mal à la tête depuis longtemps ?",
+    "answer": "Oui, j'ai mal à la tête depuis ce matin, et je suis fatigué.",
+    "unit": "U7",
+    "task": "Dùng bài cơ thể trong Alaya. Nói hai triệu chứng và hai lời khuyên.",
+    "hint": "J’ai mal au ventre. Tu devrais te reposer."
+  },
+  {
+    "id": 23,
+    "question": "On va au cinéma samedi à quelle heure ?",
+    "answer": "On va au cinéma samedi à quinze heures, en bus ?",
+    "unit": "U7",
+    "task": "Rủ bạn đi chơi cuối tuần. Nêu phương tiện, giờ, nơi đến.",
+    "hint": "On va prendre le train."
+  },
+  {
+    "id": 24,
+    "question": "Vous êtes allé où pendant votre dernière sortie ?",
+    "answer": "Je suis allé au Mont-Noir avec une amie, et c'était très calme.",
+    "unit": "U7",
+    "task": "Kể một chuyến đi thật hoặc tưởng tượng trong bốn câu quá khứ.",
+    "hint": "Je suis parti(e) tôt. J’ai visité un musée."
+  },
+  {
+    "id": 25,
+    "question": "Tu es déjà allé au bord de la mer cette année ?",
+    "answer": "Oui, je suis allé à Nice en juillet avec mon frère.",
+    "unit": "U7",
+    "task": "Đổi giữa quê quán, nơi ở, chuyến đi đã qua và dự định. Nói hai vòng.",
+    "hint": "Je viens du… • J’habite au… • Hier… • Demain…"
+  },
+  {
+    "id": 26,
+    "question": "Tu apprends le français depuis combien de temps ?",
+    "answer": "J'apprends le français depuis six mois, dans une petite école.",
+    "unit": "U8",
+    "task": "Kể mình học gì, ở đâu, từ bao giờ. Hỏi người đối diện hai câu.",
+    "hint": "J’apprends le français depuis trois mois."
+  },
+  {
+    "id": 27,
+    "question": "Qu'est-ce que tu aimes le plus dans ton travail ?",
+    "answer": "J'aime beaucoup travailler avec les clients, c'est très vivant.",
+    "unit": "U8",
+    "task": "Tả công việc bằng ba động từ. Nói một điều thích và lý do.",
+    "hint": "Je préfère un travail stable parce que…"
+  },
+  {
+    "id": 28,
+    "question": "Le loyer est de combien par mois pour cet appartement ?",
+    "answer": "Le loyer est de huit cents euros par mois, tout compris.",
+    "unit": "U8",
+    "task": "Đọc tin thuê nhà ngắn. Hỏi giá thuê, diện tích và vị trí.",
+    "hint": "Quel est le loyer ? C’est près de la gare ?"
+  },
+  {
+    "id": 29,
+    "question": "On pourrait manger ensemble demain à midi, tu es libre ?",
+    "answer": "Oui, super ! Le restaurant est à gauche de la gare, monte tout droit.",
+    "unit": "U4–8",
+    "task": "Nghe đoạn mới hai lần, ghi ba chi tiết. Viết 40 từ rủ bạn đi ăn và chỉ đường.",
+    "hint": "Đạt khi có ít nhất hai chi tiết đúng và lời hẹn đủ giờ, nơi."
+  },
+  {
+    "id": 30,
+    "question": "Qu'est-ce que tu as fait hier soir après les cours ?",
+    "answer": "Hier soir, j'ai fait du sport, puis j'ai regardé un film chez moi.",
+    "unit": "U1–8",
+    "task": "Thu lại bài ngày 1, thêm chuyện hôm qua và kế hoạch ngày mai. So hai file, ghi ba tiến bộ và hai lỗi tháng tới.",
+    "hint": "Mục tiêu 90 giây, đủ 5 ý, không đọc."
+  }
+];
+
+  /* === ui/inspire.js === */
+(function(){
+  'use strict';
+  const prefix='card:inspire1-v1-';
+  function progress(days,rows){
+    const attempts=rows.filter(r=>r.event.node.startsWith(prefix));
+    const passed=new Set(attempts.filter(r=>r.event.pass).map(r=>r.event.node));
+    const todo=days.find(d=>!passed.has(prefix+d.id));
+    return {attempts,passed,next:todo?.id||days.length};
+  }
+  function event(day,answer,grade,id,at){
+    if(typeof grade.pass!=='boolean'||!grade.feedback?.trim()) throw Error('invalid grade');
+    return {id,at,node:prefix+day.id,stage:2,mode:'review',offset:0,sec:180,
+      memory:{due:at+86400000,last_review:at},pass:grade.pass,cause:grade.pass?'':'syntax',
+      target:'syntax',prompt:'Inspire 1 · '+day.id+' · '+day.task+' '+day.question,
+      answer,feedback:grade.feedback,ai:grade.ai||''};
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={event,progress};return;}
+  const days=VM.inspireDays,esc=VM.esc;
+  let selected=0,busy=false,notice='',rows=[],open=false;
+  const drafts=new Map();
+  VM.inspireRows=data=>{rows=data;};
+  VM.mountInspire=(root,sync)=>{
+    const {attempts,passed,next}=progress(days,rows);
+    const day=days[(selected||next)-1], node=prefix+day.id;
+    const history=attempts.filter(r=>r.event.node===node).sort((a,b)=>b.event.at-a.event.at);
+    const key='inspire1-draft-'+day.id;
+    let draft=drafts.get(key);
+    try{draft??=localStorage.getItem(key);}catch{}
+    root.innerHTML='<section class="um-hero" style="margin-bottom:14px"><div class="um-line"><b>Inspire 1 · '+passed.size+'/30 ngày đạt</b><small>23 phút · '+day.unit+'</small></div>'+
+      '<progress style="width:100%" max="30" value="'+passed.size+'"></progress>'+
+      '<div class="um-line"><select style="width:auto" aria-label="Ngày học" '+(busy?'disabled':'')+'>'+days.map(d=>'<option value="'+d.id+'" '+(day===d?'selected':'')+'>Ngày '+d.id+(passed.has(prefix+d.id)?' ✓':'')+'</option>').join('')+'</select>'+
+      '<small>'+(attempts.some(r=>r.pending)?'Đã lưu máy · Chờ đồng bộ':attempts.length?'Đã đồng bộ':'')+'</small></div>'+
+      '<p>'+esc(day.task)+'</p><button type="button" data-open '+(busy?"disabled":"")+'>'+(open?'Thu gọn':passed.size===30?'Ôn lại':passed.has(node)?'Xem bài đã đạt':'Học ngay')+'</button>'+
+      '<div data-body '+(open?'':'hidden')+'><p>4′ ôn lỗi · 6′ <a href="https&#58;//inspire.hachettefle.fr/inspire-1_livre-de-l-eleve_fr.html" target="_blank" rel="noopener noreferrer">nghe theo unité</a> · 9′ thực hành · 4′ sửa và nói lại.</p>'+
+      '<details><summary>Gợi ý nhiệm vụ</summary><p>'+esc(day.hint)+'</p></details>'+
+      '<h3 lang="fr">'+esc(day.question)+'</h3><p>Gõ hoặc đọc qua mic bàn phím. AI chấm phần tiếng Pháp mày gửi cho nhiệm vụ và câu hỏi thêm. Không chấm phát âm.</p>'+
+      '<form><textarea aria-label="Bài làm tiếng Pháp" lang="fr" rows="5" maxlength="3000" required style="box-sizing:border-box;width:100%;font-size:16px" '+(busy?'readonly':'')+'></textarea>'+
+      '<button class="um-primary" '+(busy?'disabled':'')+'>'+(busy?'Đang chấm…':'Chấm bằng AI')+'</button></form>'+
+      '<p role="status">'+esc(notice)+'</p>'+
+      history.map(({event:e},i)=>'<details '+(!i?'open':'')+'><summary>'+(e.pass?'✓ Đạt':'Thử lại')+' · '+new Date(e.at).toLocaleString('vi-VN')+'</summary><p>'+esc(e.answer)+'</p><p>'+esc(e.feedback)+'</p></details>').join('')+
+      (passed.has(node)&&passed.size<30?'<button data-next>Sang ngày '+next+' →</button>':'')+
+      '<details><summary>Đáp mẫu câu hỏi thêm</summary><p>'+esc(day.answer)+'</p></details></div></section>';
+    const $=s=>root.querySelector(s),area=$('textarea');
+    const redraw=()=>VM.mountInspire(root,sync);
+    const choose=id=>{selected=id;notice='';open=true;redraw();};
+    $('select').onchange=e=>choose(+e.target.value);
+    $('[data-open]').onclick=()=>{open=!open;selected=open?day.id:0;redraw();};
+    if($('[data-next]'))$('[data-next]').onclick=()=>choose(next);
+    area.value=draft||'';
+    area.oninput=()=>{drafts.set(key,area.value);try{localStorage.setItem(key,area.value);}catch{}};
+    $('form').onsubmit=async e=>{
+      e.preventDefault();
+      const value=area.value.trim();
+      if(busy||!value)return;
+      selected=day.id;busy=true;notice='';redraw();
+      try{
+        const grade=await VM.worker.postJson('/mastery/evaluate',{kind:'role',
+          prompt:'Tiếng Pháp A1. '+day.task+' Câu hỏi thêm: '+day.question,
+          rubric:'Chấm tiếng Pháp A1 theo ý, chấp nhận chi tiết cá nhân và cách diễn đạt khác. Cần đáp ứng phần ngôn ngữ của nhiệm vụ và trả lời câu hỏi. Không yêu cầu chứng minh thu âm hay nghe. Đúng ý và mạch lạc là đủ lập luận, áp dụng. Góp ý tiếng Việt, cho câu sửa tiếng Pháp.'});
+        const item=event(day,value,grade,'insp_'+crypto.randomUUID(),Date.now());
+        await VM.masteryLog.append(item);
+        rows=rows.concat({event:item,pending:true});
+        drafts.delete(key);try{localStorage.removeItem(key);}catch{}
+        notice=grade.pass?'Đã ghi nhận ngày '+day.id+'.':'Sửa theo góp ý rồi thử lại.';
+        sync();
+      }catch{notice='Chưa chấm hoặc lưu được. Bài vẫn ở đây, thử lại khi có kết nối.';}
+      finally{busy=false;if(root.isConnected)redraw();else if(document.getElementById('insp'))VM.render();}
+    };
+  };
+})();
+
   /* === ui/mastery-view.js === */
 // @ts-check
 (function () {
@@ -21988,7 +22342,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     selected = id;
     try { localStorage.setItem('VM_FOCUS',id); } catch (_) {}
   }
-  function paint() { if (active() && !$('topicForm')) VM.render(); }
+  function paint() { if (active() && !$('topicForm') && !$('insp')?.contains(document.activeElement)) VM.render(); }
   function transferReviews() {
     return log.drainReviews(review=>{
       const card = VM.state.cards.find(c=>c.id===review.card_id);
@@ -22000,6 +22354,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     await transferReviews();
     const data = await log.read();
     model = E.project(data.domains,data.attempts,data.baseline);
+    VM.inspireRows(data.events);
     loaded = true;
     status = data.events.some(r=>r.pending) || data.trees.some(r=>r.pending) ? 'Đã lưu trên máy · Chờ PC' : 'Đã lưu trên máy';
     if (saved && !saved.result && data.attempts.some(e=>e.id === saved.id)) checkpoint(null);
@@ -22152,7 +22507,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const oldFocus = resume && saved.plan.find(x=>x.mode==='learn');
     const resumeFirst = resume && (!plan.length || !oldFocus || model.nodes[oldFocus.node].domain===d.id);
     main.innerHTML = '<div class="entry-wrap um">'+tabs+'<div class="um-head">'+momentum()+
-      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div class="um-columns"><div><section class="um-hero">'+
+      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div id="insp"></div><div class="um-columns"><div><section class="um-hero">'+
       '<div class="um-line"><span class="um-kicker">Nhiệm vụ hôm nay</span><span>'+(seconds?'~'+Math.round(seconds/60)+' phút':'')+'</span></div>'+
       '<h1>'+esc(title)+'</h1><p>'+esc(next?model.domains.find(x=>x.id===model.nodes[next.node].domain).title:'Chọn một kỹ năng để luyện thêm.')+'</p>'+
       '<div class="um-mix"><span><b>'+due+'</b> Ôn tập</span><span><b>'+repairs+'</b> Sửa lỗi</span><span><b>'+(next?1:0)+'</b> Kỹ năng</span></div>'+
@@ -22162,6 +22517,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         const p = ['tree','radar','evidence'][i];
         return '<button aria-pressed="'+(p===panel)+'" data-panel="'+p+'">'+name+'</button>';
       }).join('')+'</nav>'+(panel==='tree'?tree(d):panel==='radar'?radar():evidence())+'</div></div></div>';
+    if (loaded) VM.mountInspire($('insp'),synchronize);
     main.querySelectorAll('[data-dom]').forEach(b=>b.onclick=()=>{
       VM._userNavigatedToEntry = true;
       VM.state.domain = b.dataset.dom;
