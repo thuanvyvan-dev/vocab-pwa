@@ -18567,6 +18567,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         lang: card.lang,
+        card_id: card.id,
         target_word: card.word,
         target_meaning: card.meaning_vi || '',
         prompt_vi: card.sentence_vi || card.meaning_vi || '',
