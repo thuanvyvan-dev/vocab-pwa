@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@118">
+<meta name="vocab-ver" content="@119">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1647,7 +1647,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@118</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@119</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1705,7 +1705,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@118)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@119)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1746,7 +1746,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@118" };
+  var VM = { APP_VERSION: "@119" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5670,6 +5670,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         domain: st.domain || 'languages',
         energy: st.energy,
         lang: st.lang,
+        early: Boolean(st.sessionEarly),
         levelFilter: st.levelFilter,
         exerciseMode: st.exerciseMode,
         queue: st.queue.map(function (x) { return x._isDrill ? { _isDrill: true, drill: x.drill, id: x.id } : x.id; }),
@@ -5707,9 +5708,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var p = VM.getSavedSessionMeta();
     if (!p || !st.cards.length) return false;
     if (!(opts && opts.manual) && p.paused) return false;
-    var byId = {};
+    // Thẻ đã hẹn ngày khác (chấm trên máy kia, hoặc phiên cũ lấy thừa) thì bỏ khỏi phiên dở.
+    var byId = {}, now = Date.now();
     st.cards.forEach(function (c) {
-      if ((!VM.coreV1||VM.coreV1.eligible(c)) && String(c.status || 'LEARNING') === 'LEARNING') byId[String(c.id)] = c;
+      if ((p.early || (Number(c.due) || 0) <= now) && (!VM.coreV1||VM.coreV1.eligible(c)) && String(c.status || 'LEARNING') === 'LEARNING') byId[String(c.id)] = c;
     });
     var q = [];
     p.queue.forEach(function (item) {
@@ -5729,7 +5731,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.queue = q;
     st.reserve = res;
     st.doneCount = Number(p.doneCount) || 0;
-    st.totalCount = Math.max(st.doneCount + q.length, Number(p.totalCount) || q.length);
+    st.sessionEarly = Boolean(p.early);
+    st.totalCount = Math.max(st.doneCount + q.length, (Number(p.totalCount) || p.queue.length) - (p.queue.length - q.length));
     st.consecutiveMisses = Number(p.consecutiveMisses) || 0;
     st.cushionActive = Boolean(p.cushionActive);
     st.sessionCorrect = Number(p.sessionCorrect) || 0;
@@ -6588,6 +6591,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         : null;
       return {
         domain:st.domain||'languages',energy:st.energy,lang:st.lang,
+        early:Boolean(st.sessionEarly),
         levelFilter:st.levelFilter,exerciseMode:st.exerciseMode,
         queue:remaining,reserve:(st.reserve||[]).map(x=>x.id),
         completed_ids:Array.from(doneSet),
@@ -6646,8 +6650,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           if(!(opts&&opts.manual)&&cp.paused)return false;
           const done=new Set((cp.completed_ids||[]).map(String));
           completedIds=new Set(done);
-          const byId={};
-          st.cards.forEach(c=>{if((!VM.coreV1||VM.coreV1.eligible(c))&&String(c.status||'LEARNING')==='LEARNING')byId[String(c.id)]=c;});
+          const byId={},now=Date.now();
+          st.cards.forEach(c=>{if((cp.early||(Number(c.due)||0)<=now)&&(!VM.coreV1||VM.coreV1.eligible(c))&&String(c.status||'LEARNING')==='LEARNING')byId[String(c.id)]=c;});
           const q=[];
           cp.queue.forEach(item=>{
             if(item&&typeof item==='object'&&item._isDrill){if(!done.has(String(item.id)))q.push(item);}
@@ -6660,7 +6664,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           st.levelFilter=cp.levelFilter||'all';st.exerciseMode=cp.exerciseMode||'auto';
           st.queue=q;st.reserve=res;
           st.doneCount=Number(cp.doneCount)||done.size;
-          st.totalCount=Math.max(st.doneCount+q.length,Number(cp.totalCount)||q.length);
+          st.sessionEarly=Boolean(cp.early);
+          const left=cp.queue.filter(x=>!done.has(String(x&&x._isDrill?x.id:x))).length;
+          st.totalCount=Math.max(st.doneCount+q.length,(Number(cp.totalCount)||left)-(left-q.length));
           st.consecutiveMisses=Number(cp.consecutiveMisses)||0;
           st.cushionActive=Boolean(cp.cushionActive);
           st.sessionCorrect=Number(cp.sessionCorrect)||0;
@@ -16709,12 +16715,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
 
   /* === core/scheduler.js === */
+  VM.isCardDue = function (card, now) { return (Number(card && card.due) || 0) <= (now || Date.now()); };
+
   function orderPoolByDue(pool, energy, now) {
-    var due = pool.filter(function (c) { return (Number(c.due) || 0) <= now; })
+    // Chỉ lấy thẻ đến hạn. Trước đây thiếu thẻ thì bù bằng thẻ hẹn ngày sau, nên thẻ vừa chấm xong quay lại ngay
+    // và ngày hẹn bị tính lại sai.
+    var ordered = pool.filter(function (c) { return VM.isCardDue(c, now); })
       .sort(function (a, b) { return (Number(a.due) || 0) - (Number(b.due) || 0); });
-    var fresh = pool.filter(function (c) { return (Number(c.due) || 0) > now; })
-      .sort(function (a, b) { return (Number(a.reps) || 0) - (Number(b.reps) || 0); });
-    var ordered = due.concat(fresh);
     if (energy === 'high') {
       ordered.sort(function (a, b) { return (Number(b.reps) || 0) - (Number(a.reps) || 0); });
     }
@@ -16768,15 +16775,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return { selected: out, reserve: leftover };
   };
 
-  VM.startSession = function (energy) {
+  // Mọi thẻ đang học khớp tab, tiếng và trình độ đang chọn (kể cả chưa đến hạn).
+  function sessionPool() {
     var st = VM.state;
-    VM.clearSession();
-    st.gradeHistory = [];
-    st.comboStreak = 0;
-    st.energy = energy;
     var dom = st.domain || 'languages';
-    var count = energy === 'low' ? 5 : energy === 'high' ? 15 : (parseInt(st.settings.sprint_size, 10) || 10);
-    var pool = st.cards.filter(function (c) {
+    return (st.cards || []).filter(function (c) {
       if (VM.coreV1 && !VM.coreV1.eligible(c)) return false;
       if (String(c.status || 'LEARNING') !== 'LEARNING') return false;
       var cDom = VM.cardDomain ? VM.cardDomain(c) : 'languages';
@@ -16794,6 +16797,38 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (st.levelFilter !== 'all' && String(c.level || '').toUpperCase() !== st.levelFilter) return false;
       return true;
     });
+  }
+  VM.hasSessionCards = function () { return sessionPool().length > 0; };
+  VM.sessionDueCount = function () {
+    var now = Date.now();
+    return sessionPool().filter(function (c) { return VM.isCardDue(c, now); }).length;
+  };
+  VM.noDueText = function () {
+    var next = Math.min.apply(null, sessionPool().map(function (c) { return Number(c.due) || 0; }));
+    if (!isFinite(next)) return 'Hết thẻ đến hạn.';
+    var d = new Date(next + 7 * 3600000).toISOString();
+    var today = VM.todayKey(), day = d.slice(0, 10) === today ? 'hôm nay' : 'ngày ' + Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7));
+    return 'Hết thẻ đến hạn. Thẻ gần nhất hẹn lúc ' + d.slice(11, 16) + ' ' + day + '.';
+  };
+
+  VM.startSession = function (energy) {
+    var st = VM.state;
+    var dom = st.domain || 'languages';
+    var count = energy === 'low' ? 5 : energy === 'high' ? 15 : (parseInt(st.settings.sprint_size, 10) || 10);
+    var pool = sessionPool();
+    if (pool.length && !VM.sessionDueCount()) {
+      // Không có gì để ôn: giữ nguyên lịch đã hẹn, không lôi thẻ ra sớm.
+      if (st.view === 'study') { VM.clearSession(); st.queue = []; st.reserve = []; VM.resetCardTransient(); }
+      st.view = 'entry';
+      VM.render();
+      VM.toast(VM.noDueText());
+      return;
+    }
+    VM.clearSession();
+    st.gradeHistory = [];
+    st.comboStreak = 0;
+    st.energy = energy;
+    st.sessionEarly = false;
 
     if (!pool.length) {
       VM.toast(dom !== 'languages' && st.lang !== 'all'
@@ -16869,6 +16904,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return false;
     }
     VM.clearSession();
+    st.sessionEarly = true; // người học chủ động ôn phần yếu, được lấy cả thẻ chưa đến hạn
     st.queue = selected.slice(0, 10);
     st.reserve = selected.slice(10);
     st.totalCount = st.queue.length;
@@ -24874,7 +24910,7 @@ VM.mountClinic=(root,sync)=>{
     goLang(lang);
     if (VM.state.exerciseMode === 'listen_pinyin' || VM.state.exerciseMode === 'type_speak') VM.state.exerciseMode = 'auto';
     VM.startSession(energy);
-    if (VM.state.view !== 'study') { VM.render(); VM.toast('Chưa có thẻ ' + NAMES[lang] + ' để ôn. Thêm thẻ mới hoặc đọc bài để lưu cụm.'); }
+    if (VM.state.view !== 'study' && !VM.hasSessionCards()) { VM.render(); VM.toast('Chưa có thẻ ' + NAMES[lang] + ' để ôn. Thêm thẻ mới hoặc đọc bài để lưu cụm.'); }
   }
   function speak(lang, tab) {
     goLang(lang);
@@ -24899,7 +24935,7 @@ VM.mountClinic=(root,sync)=>{
     var ln = NAMES[lang];
     var groups = [
       { title: 'Ôn từ vựng · ' + ln, items: [
-        { id: 'rv-mid', t: 'Ôn thẻ đến hạn', s: langDue ? langDue + ' thẻ đang chờ, app chấm và hẹn ngày ôn' : 'Hết thẻ đến hạn, học thêm thẻ sắp tới', n: langDue, run: function () { review(lang, 'mid'); } },
+        { id: 'rv-mid', t: 'Ôn thẻ đến hạn', s: langDue ? langDue + ' thẻ đang chờ, app chấm và hẹn ngày ôn' : 'Hết thẻ đến hạn, thẻ sau sẽ hiện đúng ngày hẹn', n: langDue, run: function () { review(lang, 'mid'); } },
         { id: 'rv-low', t: 'Ôn nhẹ 5 thẻ', s: 'Trắc nghiệm, không cần nói, khoảng 5 phút', run: function () { review(lang, 'low'); } },
         { id: 'rv-high', t: 'Ôn kỹ 15 thẻ', s: 'Câu khó hơn, khoảng 30 phút', run: function () { review(lang, 'high'); } }
       ] },
@@ -24939,7 +24975,7 @@ VM.mountClinic=(root,sync)=>{
     });
     skills.push({ id: 'sk-cards', t: 'Ôn thẻ kỹ năng', s: skillDue ? skillDue + ' thẻ đến hạn' : 'Ôn thẻ SQL, Power Query, vận hành', n: skillDue, run: function () {
       goDomain('ops_mgmt'); VM.startSession('mid');
-      if (VM.state.view !== 'study') { VM.render(); VM.toast('Chưa có thẻ kỹ năng để ôn. Nạp bộ thẻ ở mục Tiến độ và kho thẻ.'); }
+      if (VM.state.view !== 'study' && !VM.hasSessionCards()) { VM.render(); VM.toast('Chưa có thẻ kỹ năng để ôn. Nạp bộ thẻ ở mục Tiến độ và kho thẻ.'); }
     } });
     groups.push({ title: 'Kỹ năng công việc', items: skills });
 
@@ -25182,7 +25218,9 @@ VM.mountClinic=(root,sync)=>{
       // The language is already chosen: the obvious next step is one tap away.
       btnsHtml = '<button type="button" class="btn-primary" id="btnMainReview">Ôn ' + Math.min(dueCount, sprint) + ' thẻ đến hạn</button>';
     } else if (!oneLang) {
-      btnsHtml = '<button type="button" class="btn-primary" id="btnMainReview">Học ngay</button><p class="home-hint">' + (dueCount ? 'Ôn ' + Math.min(dueCount, sprint) + ' thẻ đến hạn' : 'Hết thẻ đến hạn · học thêm ' + sprint + ' thẻ') + '</p>';
+      btnsHtml = dueCount
+        ? '<button type="button" class="btn-primary" id="btnMainReview">Học ngay</button><p class="home-hint">Ôn ' + Math.min(dueCount, sprint) + ' thẻ đến hạn</p>'
+        : '<p class="home-hint">' + (VM.noDueText ? VM.noDueText() : 'Hết thẻ đến hạn.') + '</p>';
     }
     var ROW_KIND = { btnListenLab: 'k-listen', btnOpenReader: 'k-listen', btnConjExamHome: 'k-conj' };
     function row(id, title, sub) {
@@ -25425,6 +25463,8 @@ VM.mountClinic=(root,sync)=>{
     var st = VM.state;
     var main = document.getElementById('mainView');
     var acc = st.sessionAttempts ? Math.round((st.sessionCorrect / st.sessionAttempts) * 100) : 100;
+    var dueLeft = VM.sessionDueCount ? VM.sessionDueCount() : 0;
+    var moreCount = Math.min(dueLeft, parseInt(st.settings.sprint_size, 10) || 10);
     var weakest = Object.keys(st.missMap).sort(function (a, b) { return st.missMap[b] - st.missMap[a]; })[0] || '';
     VM.playTone(660, 0.12);
     main.innerHTML = '<div class="sum-card">' +
@@ -25439,13 +25479,15 @@ VM.mountClinic=(root,sync)=>{
       '<div class="sum-btns">' +
         '<button class="btn-sec" id="sumRest">Nghỉ — Đủ chỉ tiêu</button>' +
         '<button class="btn-sec" id="sumChunkSpeak">Ghép Chunk yếu</button>' +
-        '<button class="btn-primary" id="sumMore" style="padding:12px;font-size:13px;">Chiến thêm 10 thẻ</button>' +
+        (moreCount ? '<button class="btn-primary" id="sumMore" style="padding:12px;font-size:13px;">Ôn tiếp ' + moreCount + ' thẻ đến hạn</button>' : '') +
       '</div>' +
+      (moreCount ? '' : '<p class="home-hint">' + (VM.noDueText ? VM.noDueText() : 'Hết thẻ đến hạn.') + '</p>') +
     '</div>';
     document.getElementById('sumRest').onclick = function () { st.view = 'entry'; VM.render(); };
     var bScs = document.getElementById('sumChunkSpeak');
     if (bScs) bScs.onclick = function () { if (VM.openChunkSpeak) VM.openChunkSpeak(); };
-    document.getElementById('sumMore').onclick = function () { VM.startSession('mid'); };
+    var bMore = document.getElementById('sumMore');
+    if (bMore) bMore.onclick = function () { VM.startSession('mid'); };
   };
 
   VM.openHskTriage = function () {
@@ -29019,9 +29061,11 @@ VM.mountClinic=(root,sync)=>{
     if (!card) { st.view = 'summary'; VM.render(); return; }
     topProg.style.visibility = 'visible';
     topProg.style.pointerEvents = 'auto';
-    var pct = Math.round((st.doneCount / Math.max(1, st.totalCount)) * 100);
+    // Đếm theo số thẻ đã qua, kể cả thẻ bấm Quên (doneCount chỉ tính thẻ nhớ được).
+    var passed = Math.max(0, st.totalCount - st.queue.length);
+    var pct = Math.round((passed / Math.max(1, st.totalCount)) * 100);
     document.getElementById('progFill').style.width = pct + '%';
-    document.getElementById('progTxt').textContent = (st.doneCount + 1) + '/' + st.totalCount;
+    document.getElementById('progTxt').textContent = (passed + 1) + '/' + st.totalCount;
     ctrls.style.display = 'block';
 
     if (card._isDrill) VM.renderDrillCard(card);
