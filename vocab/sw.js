@@ -1,4 +1,5 @@
-var C = 'vocab-shell-v3';
+var C = 'vocab-shell-v4';
+var FRAME = 'vocab-frame-v1';
 var FILES = ['./', './index.html', '../shell.js', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -14,6 +15,13 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (/\/ui\.html$/.test(u.pathname)) return;
+  // The shell stores the app page here and opens it at a real URL (not srcdoc) so dictionary extensions can run in it.
+  if (/\/app-frame\.html$/.test(u.pathname)) {
+    e.respondWith(caches.open(FRAME).then(function (c) { return c.match(u.origin + u.pathname); }).then(function (hit) {
+      return hit || fetch(e.request);
+    }));
+    return;
+  }
   var immutable = /\.v\d+\.json$/.test(u.pathname);
   e.respondWith(caches.open(C).then(function (c) {
     return c.match(e.request, { ignoreSearch: true }).then(function (hit) {

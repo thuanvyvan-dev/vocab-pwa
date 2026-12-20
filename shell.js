@@ -68,7 +68,21 @@
       f.setAttribute('allow', 'microphone; autoplay; clipboard-write; clipboard-read');
       document.body.appendChild(f);
     }
-    f.srcdoc = html;
+    // A real same-origin URL (served by sw.js from cache) instead of srcdoc: browser extensions such as
+    // dictionary pop-ups only inject into frames with an http(s) address. Without a controlling service worker, fall back to srcdoc.
+    var frameUrl = new URL('app-frame.html', location.href);
+    var swReady = 'serviceWorker' in navigator && 'caches' in window
+      ? Promise.race([navigator.serviceWorker.ready, new Promise(function (r) { setTimeout(r, 1500); })])
+      : Promise.resolve();
+    swReady.then(function () {
+      if (!navigator.serviceWorker || !navigator.serviceWorker.controller) throw new Error('no sw');
+      return caches.open('vocab-frame-v1').then(function (c) {
+        return c.put(frameUrl.origin + frameUrl.pathname, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+      });
+    }).then(function () {
+      f.removeAttribute('srcdoc');
+      f.src = frameUrl.pathname + '?t=' + Date.now();
+    }).catch(function () { f.srcdoc = html; });
     syncFrameViewport_();
     $('boot').style.display = 'none';
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@110">
+<meta name="vocab-ver" content="@111">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1592,7 +1592,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@110</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@111</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1650,7 +1650,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@110)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@111)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1691,7 +1691,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@110" };
+  var VM = { APP_VERSION: "@111" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7201,7 +7201,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   const VOICE_MAP = {
     zh: 'zh-CN-XiaoxiaoNeural',
     fr: 'fr-FR-DeniseNeural',
-    en: 'en-US-JennyNeural'
+    en: 'en-US-JennyNeural',
+    vi: 'vi-VN-HoaiMyNeural'
   };
 
   function createTtsAdapter(deps) {
@@ -7210,7 +7211,28 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     function getVoice(lang) {
       const l = String(lang || 'zh').toLowerCase();
+      // "Giọng tiếng Pháp" in Settings picks fr-FR or fr-CA.
+      const frLoc = typeof VM !== 'undefined' && VM.state && VM.state.settings && VM.state.settings.fr_stt_locale;
+      if (l === 'fr' && frLoc === 'fr-CA') return 'fr-CA-SylvieNeural';
       return VOICE_MAP[l] || VOICE_MAP.zh;
+    }
+    let neuralDownUntil = 0;
+    // Edge neural TTS through the worker (PC or phone bridge, POST /tts/neural). Free, far better than the browser voice.
+    async function fetchEdgeTts(text, lang) {
+      if (Date.now() < neuralDownUntil) return null;
+      const post = d.neural || (typeof VM !== 'undefined' && VM.worker && VM.worker.postJson
+        ? function (body) { return VM.worker.postJson('/tts/neural', body); } : null);
+      if (!post) return null;
+      try {
+        const res = await Promise.race([
+          post({ text: text.slice(0, 800), lang: String(lang || 'en').toLowerCase(), voice: getVoice(lang), rate: '+0%' }),
+          new Promise(function (_, reject) { setTimeout(function () { reject(new Error('tts_timeout')); }, d.neuralTimeoutMs || 4000); })
+        ]);
+        if (res && res.ok && res.audioBase64) return 'data:' + (res.mime || 'audio/mpeg') + ';base64,' + res.audioBase64;
+      } catch (_) {}
+      // Worker off or edge-tts missing: use the browser voice for a minute instead of waiting on every tap.
+      neuralDownUntil = Date.now() + 60000;
+      return null;
     }
 
     function getCacheKey(text, lang, speed) {
@@ -7311,6 +7333,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         } catch (_) {}
       }
 
+      // Tier 2b: Edge neural TTS via worker, cached locally so each sentence is fetched once.
+      const edgeUrl = await fetchEdgeTts(clean, lang);
+      if (edgeUrl) {
+        if (storage && storage.putTtsCache) await storage.putTtsCache(key, edgeUrl);
+        return { url: edgeUrl, tier: 'edge', key: key };
+      }
+
       // Tier 3: Origin Azure Neural TTS (only when Azure is configured; avoids 5-10s RPC delay)
       const azureOn = (typeof d.azureConfigured === 'boolean')
         ? d.azureConfigured
@@ -7357,7 +7386,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         stop();
         const u = new SpeechSynthesisUtterance(text);
         const l = String(lang || 'zh').toLowerCase();
-        u.lang = l === 'fr' ? 'fr-FR' : (l === 'en' ? 'en-US' : 'zh-CN');
+        u.lang = l === 'fr' ? 'fr-FR' : l === 'en' ? 'en-US' : l === 'vi' ? 'vi-VN' : 'zh-CN';
         u.rate = rate || 0.95;
         u.onend = function () { resolve(true); };
         u.onerror = function () { resolve(false); };
@@ -14401,7 +14430,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         body = stepsHtml() + '<div class="cs-line"><span>' + (S.kind === 'slot' ? 'Luyện câu với từ đang học' : 'Nói lại cho tự nhiên hơn') + '</span><span>Câu ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' + it.html + (VM.aiBadge && it.ai ? '<p class="cs-note">' + VM.aiBadge(it.ai) + '</p>' : '');
         var other = S.items.length > 1 ? '<button type="button" data-vd="next">Đổi câu khác</button>' : '';
         if (S.phase === 'ready' && S.frame && !S.peek) body += frameHtml(it, ctx.lang);
-        if (S.phase === 'ready' && S.peek) body += '<p>Câu mẫu: <b>' + esc(it.text) + '</b></p>';
+        if (S.phase === 'ready' && S.peek) body += (S.missed ? '<p class="cs-note">Vừa nói chưa giống: nghe câu mẫu, nhại theo tới khi thuộc rồi nói lại.</p>' : '') +
+          '<p>Câu mẫu: <b>' + esc(it.text) + '</b></p><div class="cs-links cs-links-mid"><button type="button" data-vd="hear">Nghe câu mẫu</button><button type="button" data-vd="hearslow">Nghe chậm</button></div>';
         if (S.phase === 'ready' && S.mic) body += '<p class="cs-note">Không ghi âm được: ' + esc(S.mic) + '</p>';
         if (S.phase === 'ready') body += '<button type="button" class="btn-primary" data-vd="start">Bắt đầu nói</button><div class="cs-links cs-links-mid">' + (S.peek || S.frame || S.kind !== 'slot' ? '' : '<button type="button" data-vd="frame">Gợi ý khung câu</button>') + (S.peek ? '' : '<button type="button" data-vd="peek">Xem câu mẫu trước</button>') + other + '</div>' + (S.kind === 'paraphrase' && ctx.handoff ? '<div class="cs-links cs-links-mid"><button type="button" data-vd="handoff">Sang đối thoại</button></div>' : '');
         if (S.phase === 'ready' && S.kind === 'slot' && (S.more || S.err)) body += '<div class="cs-links cs-links-mid"><span>' + esc(S.more || 'Chưa có câu mới: ' + S.err) + '</span>' + (S.more ? '' : '<button type="button" data-vd="more">Thử lại</button>') + '</div>';
@@ -14429,8 +14459,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (a === 'reload') { S.phase = 'load'; draw(); return load(ctx); }
       if (a === 'more') return loadMore(ctx);
       if (a === 'peek') { S.peek = true; return draw(); }
+      if (a === 'hear' || a === 'hearslow') { if (VM.speak) VM.speak(it.text, ctx.lang, a === 'hear' ? 1 : 0.75); return; }
       if (a === 'frame') { S.frame = true; return draw(); }
-      if (a === 'next') { S.idx = (S.idx + 1) % S.items.length; S.peek = S.frame = false; S.phase = 'ready'; return draw(); }
+      if (a === 'next') { S.idx = (S.idx + 1) % S.items.length; S.peek = S.frame = S.missed = false; S.phase = 'ready'; return draw(); }
       if (a === 'start') { S.mic = '';  S.phase = 'cue'; draw(); S.timer = setTimeout(beginRec, CUE_SEC * 1000); }
       else if (a === 'skip') beginRec();
       else if (a === 'stop') {
@@ -14445,11 +14476,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         // Câu trên thẻ và câu mới cùng một từ: chỉ cộng điểm ôn một lần mỗi bộ.
         if (VM.crossModal && !S.fired[it.learnText]) VM.crossModal.fireDrill(it.id, ctx.lang, it.learnText);
         S.fired[it.learnText] = true;
-        S.idx = (S.idx + 1) % S.items.length; S.peek = S.frame = false; S.phase = 'ready';
+        S.idx = (S.idx + 1) % S.items.length; S.peek = S.frame = S.missed = false; S.phase = 'ready';
         if (S.idx === 0 && it.fresh) writeSlots(''); // hết bộ: lần sau lấy câu mới
         draw();
       } else if (a === 'slip') {
         if (VM.logBehavior) VM.logBehavior({ lang: ctx.lang, module: module(), action: 'card_grade', meta: { result: 'slip' } });
+        // Nói dở thì giữ câu mẫu trên màn hình để nhại theo; chỉ câu kế tiếp mới che lại từ đầu.
+        S.peek = true; S.missed = true;
         S.phase = 'ready'; draw();
       }
     }
