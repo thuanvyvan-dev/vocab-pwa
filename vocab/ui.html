@@ -231,6 +231,21 @@
   .g-role-structure .g-callout { background: rgba(192,132,252,.16); color: var(--purple); border: 1px solid rgba(192,132,252,.4); }
   .g-role-structure .g-stem { background: #c084fc; }
   .g-role-structure .g-word { color: var(--purple); border-bottom: 2px dashed #c084fc; }
+  .g-kind-verb .g-callout { background: rgba(255,179,0,.14); color: var(--accent); border-color: rgba(255,179,0,.45); }
+  .g-kind-verb .g-stem { background: #ffb300; }
+  .g-kind-verb .g-word { color: var(--accent); border-bottom-color: #ffb300; }
+  .g-kind-noun .g-callout { background: rgba(22,229,124,.12); color: var(--green); border-color: rgba(22,229,124,.4); }
+  .g-kind-noun .g-stem { background: #16e57c; }
+  .g-kind-noun .g-word { color: var(--green); border-bottom-color: #16e57c; }
+  .g-kind-prep .g-callout { background: rgba(63,162,255,.14); color: var(--blue); border-color: rgba(63,162,255,.4); }
+  .g-kind-prep .g-stem { background: #3fa2ff; }
+  .g-kind-prep .g-word { color: var(--blue); border-bottom-color: #3fa2ff; }
+  .g-kind-time .g-callout { background: rgba(255,138,61,.14); color: #ff8a3d; border-color: rgba(255,138,61,.45); }
+  .g-kind-time .g-stem { background: #ff8a3d; }
+  .g-kind-time .g-word { color: #ff8a3d; border-bottom-color: #ff8a3d; }
+  .g-kind-adj .g-callout { background: rgba(45,212,191,.12); color: #2dd4bf; border-color: rgba(45,212,191,.4); }
+  .g-kind-adj .g-stem { background: #2dd4bf; }
+  .g-kind-adj .g-word { color: #2dd4bf; border-bottom-color: #2dd4bf; }
 
   .hero-word-box { text-align: center; padding: 6px 0 4px; }
   .word-main { font-size: 30px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
@@ -19720,7 +19735,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     speak_coach: { group: 'deep_coach', maxTokens: 700, temperature: 0.2, thinkingBudget: 256, cache: true },
     // Bài nói dài (Vinh Giang) trả thêm clutter_cut, structure_check, bản mẫu dài và bản dịch nên 700 là không đủ.
     // Chấm nền, không ai ngồi chờ. Cắt ở 18s như nhóm deep_coach thì cả 3 model đều bị bỏ giữa chừng mà vẫn tính tiền (đo 16/12/2026).
-    speak_coach_long: { group: 'deep_coach', slowMs: 45000, timeoutMs: 45000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 256, cache: true },
+    speak_coach_long: { group: 'deep_coach', slowMs: 45000, timeoutMs: 45000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 0, cache: true },
     sparring_summary: { group:'deep_coach', maxTokens:1800, temperature:0.2, timeoutMs:35000, cache:false },
     sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false },
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
@@ -24902,6 +24917,28 @@ VM.mountClinic=(root,sync)=>{
     return '';
   }
 
+  // AI often tags every span "structure" -> all purple. Code decides: span holding the card word = target (pink);
+  // other structure spans get a colour by label kind (verb/noun/prep/time).
+  VM.gSpanClass = function (role, label, spanTxt, word) {
+    var t = String(spanTxt || '').toLowerCase(), w = String(word || '').toLowerCase().trim();
+    var cjk = /[\u3040-\u9fff]/.test(w);
+    var pad = function (x) { return ' ' + x.replace(/[^\p{L}\p{N}']+/gu, ' ').trim() + ' '; };
+    var hit = cjk ? (w && t.indexOf(w) >= 0) : (w.length >= 2 && pad(t).indexOf(pad(w)) >= 0);
+    if (hit) role = 'target';
+    role = role === 'trigger' ? 'trigger' : role === 'target' ? 'target' : 'structure';
+    var cls = 'g-role-' + role;
+    if (role === 'structure') {
+      var l = String(label || '').toLowerCase();
+      var kind = /thời gian|time|lúc|khi/.test(l) ? 'time'
+        : /giới từ|prep|nơi|chỗ|hướng/.test(l) ? 'prep'
+        : /động từ|verb/.test(l) ? 'verb'
+        : /danh từ|noun|chủ ngữ|tân ngữ/.test(l) ? 'noun'
+        : /tính từ|trạng từ|adj|adv/.test(l) ? 'adj' : '';
+      if (kind) cls += ' g-kind-' + kind;
+    }
+    return cls;
+  };
+
   VM.renderCleanSentence = function (card) {
     var sent = String(card.sentence || '');
     var word = String(card.word || '');
@@ -24925,14 +24962,14 @@ VM.mountClinic=(root,sync)=>{
         var out = '', pos = 0;
         ranges.forEach(function (r) {
           if (r.start > pos) out += VM.tokenizeTappable(sent.slice(pos, r.start), card.lang, act);
-          var role = r.role === 'trigger' ? 'trigger' : r.role === 'target' ? 'target' : 'structure';
           var spanTxt = sent.slice(r.start, r.end);
+          var gCls = VM.gSpanClass(r.role, r.label, spanTxt, card.word);
           var isCompact = (meta.isSpaceLang ? spanTxt.length <= 5 : spanTxt.length <= 2) && r.label.length > 8;
           var tokHtml = VM.tokenizeTappable(spanTxt, card.lang, act);
           if (r.label) {
-            out += '<span class="g-wrap g-role-' + role + (isCompact ? ' g-compact' : '') + '"><span class="g-callout">' + VM.esc(r.label) + '</span><span class="g-stem"></span><span class="g-word">' + tokHtml + '</span></span>';
+            out += '<span class="g-wrap ' + gCls + (isCompact ? ' g-compact' : '') + '"><span class="g-callout">' + VM.esc(r.label) + '</span><span class="g-stem"></span><span class="g-word">' + tokHtml + '</span></span>';
           } else {
-            out += '<span class="g-role-' + role + '"><span class="g-word">' + tokHtml + '</span></span>';
+            out += '<span class="' + gCls + '"><span class="g-word">' + tokHtml + '</span></span>';
           }
           pos = r.end;
         });
@@ -24971,14 +25008,14 @@ VM.mountClinic=(root,sync)=>{
     var out = '', pos = 0;
     ranges.forEach(function (r) {
       if (r.start > pos) out += VM.esc(sent.slice(pos, r.start));
-      var role = r.role === 'trigger' ? 'trigger' : r.role === 'target' ? 'target' : 'structure';
       var spanTxtA = sent.slice(r.start, r.end);
+      var gClsA = VM.gSpanClass(r.role, r.label, spanTxtA, card.word);
       var isCompactA = (isSpace ? spanTxtA.length <= 5 : spanTxtA.length <= 2) && r.label.length > 8;
       var txt = VM.esc(spanTxtA);
       if (r.label) {
-        out += '<span class="g-wrap g-role-' + role + (isCompactA ? ' g-compact' : '') + '"><span class="g-callout">' + VM.esc(r.label) + '</span><span class="g-stem"></span><span class="g-word">' + txt + '</span></span>';
+        out += '<span class="g-wrap ' + gClsA + (isCompactA ? ' g-compact' : '') + '"><span class="g-callout">' + VM.esc(r.label) + '</span><span class="g-stem"></span><span class="g-word">' + txt + '</span></span>';
       } else {
-        out += '<span class="g-role-' + role + '"><span class="g-word">' + txt + '</span></span>';
+        out += '<span class="' + gClsA + '"><span class="g-word">' + txt + '</span></span>';
       }
       pos = r.end;
     });
