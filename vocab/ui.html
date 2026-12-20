@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@115">
+<meta name="vocab-ver" content="@116">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1618,7 +1618,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@115</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@116</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1676,7 +1676,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@115)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@116)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1717,7 +1717,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@115" };
+  var VM = { APP_VERSION: "@116" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5747,7 +5747,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.coachResult = null;
     st.coachLoading = false;
     st.coachErr = '';
-    st.coachTranscript = '';
+    st.coachTranscript = ''; st.sttEngine = '';
     st.tilePicked = [];
     st.tileShuffled = [];
     st.tileCardId = '';
@@ -18633,9 +18633,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var targetCardId = card ? String(card.id) : '';
     var useAzure = Boolean(st.settings && st.settings.azure_configured === '1');
     // Nói tự do được chêm tiếng Việt chỗ chưa biết nói. Azure khoá một ngôn ngữ nên chép tiếng Việt thành chữ vô nghĩa:
-    // có khoá Groq thì để Whisper (tự nhận ngôn ngữ) chép.
+    // nên để Whisper (tự nhận ngôn ngữ) chép.
     var mixVi = Boolean(isFluency) && String((card && card.lang) || '') !== 'vi';
-    if (mixVi && useAzure) { try { if (localStorage.getItem('VM_GROQ_KEY')) useAzure = false; } catch (_) {} }
+    // Whisper (Groq rồi Whisper máy tính) chép trước; Azure chỉ là đường lùi cuối khi cả hai hỏng.
+    var azureBackup = mixVi && useAzure;
+    if (mixVi) useAzure = false;
     var azurePrep = useAzure ? Promise.all([VM.getAzureToken(false), loadAzureSdk()]) : Promise.resolve([null, null]);
 
     var audioConstraints = { audio: VM.micConstraints() };
@@ -18653,7 +18655,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var sessionObj = {
         stream: stream, ctx: ctx, src: src, proc: proc, chunks: chunks,
         cardId: targetCardId,
-        isFluency: Boolean(isFluency), useAzure: useAzure,
+        isFluency: Boolean(isFluency), useAzure: useAzure, azureBackup: azureBackup,
         pushStream: null, recognizer: null, streamResultPromise: null, timer: null
       };
 
@@ -18894,6 +18896,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           if (s.isFluency) {
             st.heardText = r.transcript || '';
             st.coachTranscript = r.transcript || '';
+            st.sttEngine = r.engine || '';
             if (r.transcript) VM.requestSpeakCoach(card, r.transcript);
             else st.coachErr = 'Máy không nghe rõ chữ nào — bấm Đọc lại và nói gần mic hơn.';
           } else {
@@ -18903,6 +18906,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (VM.saveSession) VM.saveSession();
         VM.render();
       }).catch(function (err) {
+        if (s.azureBackup) {
+          return fallbackRest().then(function (r) {
+            if (r && r.ok) r.engine = 'azure (chỉ nghe tiếng Anh)';
+            applyAssessment(r);
+          }).catch(function () { st.paLoading = false; VM.render(); });
+        }
         st.paLoading = false;
         if (!isStillOnStopCard()) return;
         var hasGroq = false;
@@ -18928,6 +18937,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (s.isFluency) {
           st.heardText = r.transcript || '';
           st.coachTranscript = r.transcript || '';
+          st.sttEngine = r.engine || 'azure (chỉ nghe tiếng Anh)';
           if (r.transcript) VM.requestSpeakCoach(card, r.transcript);
           else st.coachErr = 'Máy không nghe rõ chữ nào — bấm Đọc lại và nói gần mic hơn.';
         } else {
@@ -25189,7 +25199,7 @@ VM.mountClinic=(root,sync)=>{
     var intent = String(intendedVi || '').trim();
     if (!tr && !intent) return '';
     return '<div class="coach-heard">' +
-      (tr ? '<div class="coach-lbl">Máy nghe được từ bạn:</div><div class="coach-heard-txt">"' + VM.esc(tr) + '"</div>' : '') +
+      (tr ? '<div class="coach-lbl">Máy nghe được từ bạn' + (VM.state && VM.state.sttEngine ? ' <span style="opacity:.6;font-weight:400">· ' + VM.esc(VM.state.sttEngine) + '</span>' : '') + ':</div><div class="coach-heard-txt">"' + VM.esc(tr) + '"</div>' : '') +
       (intent ? '<div class="coach-intent">Ý bạn muốn nói: ' + VM.esc(intent) + '</div>' : '') +
     '</div>';
   }
