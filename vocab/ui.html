@@ -18631,6 +18631,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var myGen = ++recGen;
     var targetCardId = card ? String(card.id) : '';
     var useAzure = Boolean(st.settings && st.settings.azure_configured === '1');
+    // Nói tự do được chêm tiếng Việt chỗ chưa biết nói. Azure khoá một ngôn ngữ nên chép tiếng Việt thành chữ vô nghĩa:
+    // có khoá Groq thì để Whisper (tự nhận ngôn ngữ) chép.
+    var mixVi = Boolean(isFluency) && String((card && card.lang) || '') !== 'vi';
+    if (mixVi && useAzure) { try { if (localStorage.getItem('VM_GROQ_KEY')) useAzure = false; } catch (_) {} }
     var azurePrep = useAzure ? Promise.all([VM.getAzureToken(false), loadAzureSdk()]) : Promise.resolve([null, null]);
 
     var audioConstraints = { audio: VM.micConstraints() };
@@ -18821,6 +18825,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
       var refText = String(card.sentence || card.word || '').trim();
       var cardLang = String(card.lang || 'fr').toLowerCase().slice(0, 2);
+      // Câu mồi hai thứ tiếng, không chứa từ nội dung (tránh Whisper bịa lại): giữ nguyên chỗ chêm tiếng Việt.
+      var MIX_HINT = { en: 'Okay, mình nói xen tiếng Việt với English nhé.', fr: 'Bon, mình nói xen tiếng Việt với français nhé.', zh: '好的，mình nói xen tiếng Việt với 中文 nhé。' };
+      var mixPrompt = cardLang !== 'vi' ? (MIX_HINT[cardLang] || '') : '';
 
       var tryLocalWhisper = function () {
         if (typeof fetch !== 'function') return Promise.reject(new Error('no_fetch'));
@@ -18832,7 +18839,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl ? ctrl.signal : undefined,
-            body: JSON.stringify({ referenceText: refText, lang: cardLang, audioBase64: b64 })
+            body: JSON.stringify({ referenceText: refText, lang: s.isFluency && cardLang !== 'vi' ? 'auto' : cardLang, prompt: s.isFluency ? mixPrompt : undefined, audioBase64: b64 })
           }).then(function (resp) {
             if (tmr) clearTimeout(tmr);
             if (!resp.ok) throw new Error('local_' + resp.status);
@@ -18853,11 +18860,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         var fd = new FormData();
         fd.append('file', wav, 'audio.wav');
         fd.append('model', 'whisper-large-v3-turbo');
-        fd.append('language', cardLang);
+        if (!(s.isFluency && cardLang !== 'vi')) fd.append('language', cardLang);
         fd.append('temperature', '0');
         fd.append('response_format', 'json');
         // Tiếng Trung: Whisper hay trả lẫn giản thể/phồn thể, so từng chữ là bị chấm oan. Câu mồi cùng kiểu chữ với câu mẫu kéo nó về đúng kiểu.
-        if (cardLang === 'zh') fd.append('prompt', /[們這個說對時會來國過還麼裡]/.test(refText) ? '以下是普通話的句子。' : '以下是普通话的句子。');
+        if (s.isFluency && mixPrompt) fd.append('prompt', mixPrompt);
+        else if (cardLang === 'zh') fd.append('prompt', /[們這個說對時會來國過還麼裡]/.test(refText) ? '以下是普通話的句子。' : '以下是普通话的句子。');
         return fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + groqKey },
