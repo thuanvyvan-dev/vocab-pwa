@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@117">
+<meta name="vocab-ver" content="@118">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1603,6 +1603,27 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 @media (prefers-reduced-motion: reduce) { .lt-orb { animation: none !important; } }
 .lt-mins { margin-bottom: 6px; }
 
+/* Bảng sửa lỗi câu trả lời (ui/answer-fix.js) */
+.af-line { font-size: 18px; line-height: 1.75; color: var(--text); text-align: left; word-break: break-word; }
+.af-line.af-good { color: var(--green); }
+.af-pair { text-align: left; }
+.af-del, .af-out, .af-add, .af-in { padding: 1px 5px; border-radius: 5px; font-weight: 600; text-decoration: none; }
+.af-del { color: var(--red); background: color-mix(in srgb, var(--red) 16%, transparent); text-decoration: line-through 2px; }
+.af-add { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+.af-in { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 18%, transparent); }
+.af-out { color: var(--accent2); background: none; outline: 1px dashed currentColor; outline-offset: -1px; text-decoration: line-through; opacity: .75; }
+.af-case { text-decoration: underline dotted var(--muted); text-underline-offset: 4px; }
+.af-key { display: flex; gap: 8px; margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.af-steps { margin: 10px 0 0; padding: 0 0 0 22px; text-align: left; font-size: 15px; line-height: 1.5; color: var(--text); }
+.af-steps li { padding: 4px 0; }
+.af-steps small, .af-minor { color: var(--muted); font-size: 13px; }
+.af-steps .af-minor { list-style: none; }
+.af-retry { margin-top: 12px; text-align: left; }
+.af-retry label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+.af-retry textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; field-sizing: content; }
+.af-live { min-height: 26px; margin-top: 6px; font-size: 14px; color: var(--text); }
+.af-done { color: var(--green); font-weight: 700; }
+
 </style>
 </head>
 <body>
@@ -1626,7 +1647,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@117</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@118</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1684,7 +1705,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@117)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@118)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1725,7 +1746,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@117" };
+  var VM = { APP_VERSION: "@118" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5634,6 +5655,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           revealed: Boolean(st.revealed),
           coachResult: st.coachResult || null,
           coachTranscript: st.coachTranscript || '',
+          coachTyped: Boolean(st.coachTyped),
           paResult: st.paResult || null,
           recallMeta: st.recallMeta || null,
           recallHtml: st.recallHtml || '',
@@ -5722,6 +5744,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       st.revealed = Boolean(ac.revealed);
       st.coachResult = ac.coachResult || null;
       st.coachTranscript = ac.coachTranscript || '';
+      st.coachTyped = Boolean(ac.coachTyped);
       st.paResult = ac.paResult || null;
       st.recallMeta = ac.recallMeta || null;
       st.recallHtml = ac.recallHtml || '';
@@ -5755,7 +5778,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.coachResult = null;
     st.coachLoading = false;
     st.coachErr = '';
-    st.coachTranscript = ''; st.sttEngine = '';
+    st.coachTranscript = ''; st.sttEngine = ''; st.coachTyped = false;
+    st.answerFixDraft = null; st.answerFixCaret = -1;
     st.tilePicked = [];
     st.tileShuffled = [];
     st.tileCardId = '';
@@ -18270,6 +18294,219 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     }).join('');
   };
 
+  /* === ../core/answer-diff.js === */
+// So câu người học với câu đúng để mắt nhìn là thấy sai: từ nào thừa, thiếu, viết sai, đứng sai chỗ.
+// Chạy tại máy, 0 token. Chỉ để hiển thị, không tham gia chấm điểm (điểm ở frontend/core/partial-grade.js).
+(function () {
+  'use strict';
+  var HAN = /[\u3400-\u9fff]/;
+
+  // Từ kèm phần nối phía trước (dấu cách, dấu câu) để dựng lại câu y nguyên.
+  function tokenize(text) {
+    var out = [], re = /[\u3400-\u9fff]|[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*['’]?/gu, s = String(text || '').normalize('NFC'), pos = 0, m;
+    while ((m = re.exec(s))) {
+      out.push({ t: m[0], key: m[0].toLowerCase().replace(/’/g, "'"), pre: s.slice(pos, m.index) });
+      pos = m.index + m[0].length;
+    }
+    out.tail = s.slice(pos);
+    return out;
+  }
+  function bare(k) { return k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae'); }
+  function lev(a, b) {
+    var prev = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // same | accent | form (cùng từ, khác đuôi) | typo | '' (từ khác)
+  function relate(got, exp) {
+    if (got === exp) return 'same';
+    if (HAN.test(got) || HAN.test(exp)) return '';
+    var a = bare(got), b = bare(exp);
+    if (a === b) return 'accent';
+    var short = a.length < b.length ? a : b, long = a.length < b.length ? b : a;
+    if (short.length >= 3 && long.indexOf(short) === 0 && long.length - short.length <= 3) return 'form';
+    var d = lev(a, b);
+    return (b.length >= 7 && d <= 2) || (b.length >= 4 && a.length >= 3 && d === 1) ? 'typo' : '';
+  }
+  var WEIGHT = { same: 1, accent: 0.9, form: 0.7, typo: 0.6 };
+
+  function align(got, exp) {
+    var n = exp.length, m = got.length, dp = [], i, j, pairs = [];
+    for (i = 0; i <= n; i++) dp.push(new Array(m + 1).fill(0));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) {
+      var w = WEIGHT[relate(got[j].key, exp[i].key)] || 0;
+      dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1], w ? w + dp[i + 1][j + 1] : 0);
+    }
+    for (i = 0, j = 0; i < n && j < m;) {
+      var r = relate(got[j].key, exp[i].key), v = WEIGHT[r] || 0;
+      if (v && Math.abs(dp[i][j] - v - dp[i + 1][j + 1]) < 1e-9) { pairs.push({ e: i, g: j, rel: r }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+    }
+    return pairs;
+  }
+  // Cụm vừa bị coi là thừa vừa bị coi là thiếu chính là cụm đứng sai chỗ. Bỏ qua từ quá ngắn (the, in…) để khỏi rối.
+  function findMoves(got, exp, gUsed, eUsed) {
+    var moves = [];
+    for (;;) {
+      var best = null;
+      for (var i = 0; i < exp.length; i++) for (var j = 0; j < got.length; j++) {
+        var k = 0;
+        while (i + k < exp.length && j + k < got.length && !eUsed[i + k] && !gUsed[j + k] && got[j + k].key === exp[i + k].key) k++;
+        if (k && (!best || k > best.k)) best = { e: i, g: j, k: k };
+      }
+      if (!best) return moves;
+      var word = exp.slice(best.e, best.e + best.k).map(function (x) { return x.key; }).join('');
+      if (HAN.test(word) ? best.k < 2 : word.length < 4) return moves;
+      for (var q = 0; q < best.k; q++) { eUsed[best.e + q] = 'move'; gUsed[best.g + q] = 'move'; }
+      moves.push(best);
+    }
+  }
+  function phrase(tokens, from, to) {
+    return tokens.slice(from, to).map(function (t, i) { return (i ? t.pre : '') + t.t; }).join('').trim();
+  }
+
+  // Trả { ops, steps, same, close }.
+  // ops: theo thứ tự câu đúng: {k:'ok'|'case'|'edit'|'add'|'in', t, pre, was, rel} và {k:'del'|'out', t}. 'in'/'out' = cụm đổi chỗ (nơi đến / nơi cũ).
+  // steps: việc cần sửa theo thứ tự: {k:'swap'|'drop'|'add'|'move'|'edit', from, to, after, why}
+  function diff(gotText, expText) {
+    var got = tokenize(gotText), exp = tokenize(expText), pairs = align(got, exp), gUsed = {}, eUsed = {};
+    pairs.forEach(function (p) { gUsed[p.g] = eUsed[p.e] = p.rel; });
+    var moves = findMoves(got, exp, gUsed, eUsed), ops = [], steps = [], caps = 0, gi = 0, ei = 0;
+    function gap(gEnd, eEnd) {
+      var drop = [], add = [], after = ei ? exp[ei - 1].t : '', start = ei;
+      for (; gi < gEnd; gi++) {
+        ops.push({ k: gUsed[gi] === 'move' ? 'out' : 'del', t: got[gi].t, pre: got[gi].pre });
+        if (gUsed[gi] !== 'move') drop.push(gi);
+      }
+      for (; ei < eEnd; ei++) {
+        ops.push({ k: eUsed[ei] === 'move' ? 'in' : 'add', t: exp[ei].t, pre: exp[ei].pre });
+        if (eUsed[ei] !== 'move') add.push(ei);
+      }
+      var from = drop.length ? phrase(got, drop[0], drop[drop.length - 1] + 1) : '';
+      var contiguous = drop.length && drop[drop.length - 1] - drop[0] === drop.length - 1;
+      if (drop.length && !contiguous) from = drop.map(function (x) { return got[x].t; }).join(' ');
+      var to = add.map(function (x, i) { return (i && add[i - 1] === x - 1 ? exp[x].pre : i ? ' ' : '') + exp[x].t; }).join('');
+      if (from && to) steps.push({ k: 'swap', from: from, to: to });
+      else if (from) steps.push({ k: 'drop', from: from });
+      else if (to) steps.push({ k: 'add', to: to, after: add[0] > start ? exp[add[0] - 1].t : after });
+      moves.forEach(function (m) {
+        if (m.e < start || m.e >= eEnd) return;
+        steps.push({ k: 'move', from: phrase(exp, m.e, m.e + m.k), after: m.e ? phrase(exp, Math.max(0, m.e - 2), m.e) : '' });
+      });
+    }
+    pairs.forEach(function (p) {
+      gap(p.g, p.e);
+      var g = got[p.g], e = exp[p.e], sameCase = g.t.replace(/’/g, "'") === e.t.replace(/’/g, "'");
+      if (p.rel === 'same') { if (!sameCase) caps++; ops.push({ k: sameCase ? 'ok' : 'case', t: e.t, pre: e.pre, was: g.t }); }
+      else { ops.push({ k: 'edit', t: e.t, pre: e.pre, was: g.t, rel: p.rel }); steps.push({ k: 'edit', from: g.t, to: e.t, why: p.rel }); }
+      gi = p.g + 1; ei = p.e + 1;
+    });
+    gap(got.length, exp.length);
+    // Giống quá ít thì tô từng từ chỉ thêm rối: nơi hiển thị nên đưa thẳng hai câu cạnh nhau.
+    return { ops: ops, steps: steps, caps: caps, tail: exp.tail, same: !steps.length, close: pairs.length >= Math.max(1, exp.length * 0.35) };
+  }
+
+  var api = { diff: diff, tokenize: tokenize };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.answerDiff = api;
+})();
+
+  /* === ui/answer-fix.js === */
+// Bảng sửa lỗi dưới câu trả lời: một câu tô màu (gạch = bỏ, xanh = thêm, vàng = đổi chỗ), danh sách việc cần sửa, ô gõ lại chấm tại máy.
+(function () {
+  'use strict';
+  var WHY = { form: 'sai đuôi từ', accent: 'sai dấu', typo: 'sai chính tả hoặc dạng từ' };
+  var esc = function (s) { return VM.esc(s); };
+
+  function opsHtml(d, showCase) {
+    // Gộp các từ liền nhau cùng loại thành một khối cho dễ nhìn.
+    var out = '', i = 0;
+    while (i < d.ops.length) {
+      var o = d.ops[i], k = o.k, lead = i ? (/^\s*$/.test(o.pre) ? o.pre : esc(o.pre)) : esc(o.pre), body = esc(o.t), j = i + 1;
+      if (/^(del|out|add|in)$/.test(k)) for (; j < d.ops.length && d.ops[j].k === k; j++) body += esc(d.ops[j].pre) + esc(d.ops[j].t);
+      if (k === 'del') body = '<del class="af-del">' + body + '</del>';
+      else if (k === 'out') body = '<del class="af-out">' + body + '</del>';
+      else if (k === 'add') body = '<ins class="af-add">' + body + '</ins>';
+      else if (k === 'in') body = '<ins class="af-in">' + body + '</ins>';
+      else if (k === 'edit') body = '<del class="af-del">' + esc(o.was) + '</del> <ins class="af-add">' + body + '</ins>';
+      else if (k === 'case' && showCase) body = '<span class="af-case">' + body + '</span>';
+      // Từ bị bỏ và từ thay thế đứng sát nhau trong câu gốc vẫn cần một khoảng hở.
+      if (i && !lead && /^(del|out|add|in)$/.test(k + '') && d.ops[i - 1].k !== 'ok' && !/[\u3400-\u9fff]/.test(o.t)) lead = ' ';
+      out += lead + body;
+      i = j;
+    }
+    return out + esc(d.tail);
+  }
+  function stepHtml(s) {
+    var bad = '<del class="af-del">' + esc(s.from) + '</del>', good = '<ins class="af-add">' + esc(s.to) + '</ins>';
+    var after = s.after ? ' sau “' + esc(s.after) + '”' : ' ở đầu câu';
+    if (s.k === 'swap') return '<b>Đổi</b> ' + bad + ' → ' + good;
+    if (s.k === 'drop') return '<b>Bỏ</b> ' + bad;
+    if (s.k === 'add') return '<b>Thêm</b> ' + good + after;
+    if (s.k === 'move') return '<b>Dời</b> <ins class="af-in">' + esc(s.from) + '</ins> ra' + after;
+    return '<b>Sửa</b> ' + bad + ' → ' + good + ' <small>' + WHY[s.why] + '</small>';
+  }
+
+  // Câu mà phần chấm đã dùng để so: cả câu, hoặc riêng cụm khi thẻ chỉ hỏi cụm.
+  VM.answerReference = function (card, partial) {
+    var marks = (partial && partial.marks) || [];
+    if (!marks.length) return String((card && (card.sentence || card.word)) || '');
+    if (marks.some(function (m) { return m.status === 'ctx'; })) return marks.filter(function (m) { return !m.gap && m.status !== 'ctx'; }).map(function (m) { return m.t; }).join(' ');
+    return marks.map(function (m) { return m.t; }).join('');
+  };
+
+  VM.renderAnswerDiffHtml = function (got, ref, typed) {
+    var d = VM.answerDiff.diff(got, ref);
+    if (!d.close) {
+      return '<div class="af-pair"><span class="diff-lbl wrong">' + (typed ? 'Bạn nhập' : 'Bạn nói') + '</span><div class="af-line">' + esc(got) + '</div>' +
+        '<span class="diff-lbl right">Câu đúng</span><div class="af-line af-good">' + esc(ref) + '</div></div>';
+    }
+    var has = function (k) { return d.ops.some(function (o) { return k.indexOf(o.k) >= 0; }); };
+    var key = [has(['del', 'edit']) ? '<span><del class="af-del">bỏ</del></span>' : '', has(['add', 'edit']) ? '<span><ins class="af-add">viết vào</ins></span>' : '', has(['in']) ? '<span><ins class="af-in">đổi chỗ</ins></span>' : ''].join('');
+    var steps = d.steps.slice(0, 6).map(function (s) { return '<li>' + stepHtml(s) + '</li>'; }).join('');
+    var caps = typed && d.caps ? '<li class="af-minor">Viết hoa: ' + d.ops.filter(function (o) { return o.k === 'case'; }).slice(0, 4).map(function (o) { return esc(o.was) + ' → <b>' + esc(o.t) + '</b>'; }).join(', ') + ' <small>không trừ điểm</small></li>' : '';
+    return '<div class="af-line">' + opsHtml(d, typed) + '</div>' + (key ? '<div class="af-key">' + key + '</div>' : '') +
+      (steps || caps ? '<ol class="af-steps">' + steps + caps + '</ol>' : '') +
+      (d.steps.length > 6 ? '<div class="af-key">và ' + (d.steps.length - 6) + ' chỗ nữa, xem câu tô màu ở trên</div>' : '');
+  };
+
+  // ---- Gõ lại cho đúng (không đổi điểm thẻ) ----
+  function feedback(text, ref) {
+    if (!text.trim()) return '';
+    var d = VM.answerDiff.diff(text, ref);
+    if (d.same) return '<span class="af-done">Đúng rồi.</span>';
+    return 'Còn ' + d.steps.length + ' chỗ: ' + stepHtml(d.steps[0]);
+  }
+  VM.renderAnswerRetryHtml = function (got, ref) {
+    var st = VM.state, el = typeof document !== 'undefined' && document.activeElement;
+    // Màn hình vẽ lại khi góp ý AI về: nhớ con trỏ để người đang gõ không bị văng ra.
+    st.answerFixCaret = el && el.id === 'answerFixInput' ? el.selectionStart : -1;
+    var draft = st.answerFixDraft == null ? got : st.answerFixDraft;
+    return '<div class="af-retry"><label for="answerFixInput">Sửa ngay trên câu của bạn</label>' +
+      '<textarea id="answerFixInput" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false">' + esc(draft) + '</textarea>' +
+      '<div class="af-live" id="answerFixLive" role="status" data-ref="' + esc(ref) + '">' + (st.answerFixDraft == null ? '' : feedback(draft, ref)) + '</div></div>';
+  };
+  VM.bindAnswerRetry = function () {
+    var input = document.getElementById('answerFixInput'), live = document.getElementById('answerFixLive'), st = VM.state;
+    if (!input || !live) return;
+    var ref = live.getAttribute('data-ref'), done = VM.answerDiff.diff(input.value, ref).same;
+    input.oninput = function () {
+      st.answerFixDraft = input.value;
+      live.innerHTML = feedback(input.value, ref);
+      var ok = Boolean(input.value.trim()) && VM.answerDiff.diff(input.value, ref).same;
+      if (ok && !done && VM.playTone) VM.playTone(660, 0.1);
+      done = ok;
+    };
+    input.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); input.blur(); } };
+    if (st.answerFixCaret >= 0) { input.focus(); try { input.setSelectionRange(st.answerFixCaret, st.answerFixCaret); } catch (_) {} st.answerFixCaret = -1; }
+  };
+})();
+
   /* === core/code-view.js === */
 (function(VM){
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -18910,15 +19147,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (pt && !pt.wrongScript) {
       var boxCls = pt.score >= 70 && pt.targetOk ? 'partial-mid' : 'miss';
       var scoreColor = pt.score >= 90 && pt.targetOk ? '#4ade80' : (pt.score >= 70 && pt.targetOk ? '#fbbf24' : '#f87171');
-      var marksHtml = (pt.marks && pt.marks.length && VM.renderPartialMarksHtml)
-        ? VM.renderPartialMarksHtml(pt.marks)
-        : (sc ? VM.speechMarksHtml(sc) : VM.esc(targetSent));
+      var ref = VM.answerReference(card, pt);
       return '<div class="voice-box ' + boxCls + '">' +
         '<div class="voice-head"><span>' + (m.isSpeech ? 'GIỌNG BẠN ĐỌC' : 'BẠN NHẬP') + '</span><span style="color:' + scoreColor + ';">' + pt.score + '/100 • ' + VM.esc(pt.reason) + '</span></div>' +
-        '<div class="diff-row"><span class="diff-lbl wrong">' + (m.isSpeech ? 'Bạn nói:' : 'Bạn nhập:') + '</span><span class="voice-text">"' + diffBody + '"</span></div>' +
-        (marksHtml ? '<div class="diff-row" style="margin-top:4px;"><span class="diff-lbl right">Đối chiếu:</span><span class="voice-text">' + marksHtml + '</span></div>' : '') +
-        accentWarnHtml +
+        VM.renderAnswerDiffHtml(m.text, ref, !m.isSpeech) +
         pyCmp +
+        (m.isSpeech ? '' : VM.renderAnswerRetryHtml(m.text, ref)) +
       '</div>';
     }
     if (sc && m.isSpeech) {
@@ -19003,17 +19237,21 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     };
   }
 
-  VM.requestSpeakCoach = function (card, transcript) {
+  // typed: câu gõ tay. Dùng chung bảng góp ý với phần Nói, chỉ khác cách chấm (không có chuyện máy nghe nhầm).
+  VM.requestSpeakCoach = function (card, transcript, typed) {
     var st = VM.state;
     var said = String(transcript || '').trim();
     if (!said || !card) return Promise.resolve(null);
+    var cacheId = card.id ? (typed ? 'typed:' : '') + card.id : '';
+    st.coachTyped = Boolean(typed);
+    if (typed) st.sttEngine = '';
     var enough = VM.speechGate ? VM.speechGate.checkWords(said, card.lang) : { ok: true };
     if (!enough.ok) {
       st.coachTranscript = said; st.coachResult = null; st.coachLoading = false; st.coachErr = '0 điểm. ' + enough.message;
       VM.render();
       return Promise.resolve(null);
     }
-    var cached = VM.getCachedSpeakCoach ? VM.getCachedSpeakCoach(card.id, said) : null;
+    var cached = VM.getCachedSpeakCoach ? VM.getCachedSpeakCoach(cacheId, said) : null;
     if (cached) {
       st.coachTranscript = said;
       st.coachResult = cached;
@@ -19039,12 +19277,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         target_word: card.word,
         target_meaning: card.meaning_vi || '',
         prompt_vi: card.sentence_vi || card.meaning_vi || '',
+        input_mode: typed ? 'typed' : undefined,
+        reference: typed ? card.sentence || '' : undefined,
         user_transcript: said
       })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok || !j.coach) throw new Error((j && j.error) || 'Coach error');
       if (j.ai) j.coach.ai = j.ai;
-      if (VM.setCachedSpeakCoach) VM.setCachedSpeakCoach(card.id, said, j.coach);
+      if (VM.setCachedSpeakCoach) VM.setCachedSpeakCoach(cacheId, said, j.coach);
       var head = st.queue && st.queue[0];
       if (head && String(head.id) !== String(card.id)) return j.coach;
       st.coachLoading = false;
@@ -19504,11 +19744,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         ? '<span class="diff-ok">Chuẩn xác: "' + VM.esc(got) + '"</span>'
         : '<span class="diff-miss">' + (partial ? (partial.score + '/100 • ' + VM.esc(partial.reason)) : (prefix + '"' + VM.esc(got) + '"')) + '</span>';
       if (ok || (partial && partial.score >= 70 && partial.targetOk)) VM.playTone(660, 0.1);
+      // Gõ sai cả câu (hoặc viết tự do) thì xin góp ý như phần Nói. Đúng hết, chỉ gõ một cụm ngắn, hay xếp ô chữ thì khỏi tốn lượt AI.
+      var wantCoach = !isFromSpeech && exMode !== 'word_tiles' && (!ok || isFluency) && !VM.wrongScript(got, card.lang) &&
+        VM.speechGate && VM.speechGate.checkWords(got, card.lang).ok;
     }
     if (st.revealed) {
       if (VM.saveSession) VM.saveSession();
       VM.render();
     } else VM.flipCard();
+    if (wantCoach) VM.requestSpeakCoach(card, got, true);
   };
 
   VM.flipCard = function () {
@@ -25666,7 +25910,8 @@ VM.mountClinic=(root,sync)=>{
   };
 
   function renderCoachHeardBox(transcript, intendedVi) {
-    var tr = String(transcript || '').trim();
+    // Câu gõ tay đã hiện đủ ở bảng sửa lỗi phía trên, không lặp lại.
+    var tr = VM.state && VM.state.coachTyped ? '' : String(transcript || '').trim();
     var intent = String(intendedVi || '').trim();
     if (!tr && !intent) return '';
     return '<div class="coach-heard">' +
@@ -25712,7 +25957,7 @@ VM.mountClinic=(root,sync)=>{
       }
       return '<div class="pa-card" style="text-align:left;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">' +
-          '<b>Phản xạ ngữ cảnh: <span style="color:' + (co.score >= 75 ? '#4ade80' : '#fbbf24') + ';">' + co.score + '/100</span></b>' +
+          '<b>' + (st.coachTyped ? 'Góp ý câu bạn viết' : 'Phản xạ ngữ cảnh') + ': <span style="color:' + (co.score >= 75 ? '#4ade80' : '#fbbf24') + ';">' + co.score + '/100</span></b>' +
           '<span class="pill-tag">' + (co.target_used ? 'Đúng từ mục tiêu' : 'Chưa dùng đúng từ') + '</span>' +
         '</div>' +
         (VM.aiBadge ? VM.aiBadge(co.ai) : '') +
@@ -25965,7 +26210,7 @@ VM.mountClinic=(root,sync)=>{
         : (card.grammar && card.grammar.pattern ? '' + VM.esc(card.grammar.pattern) + ' ▾' : 'Xem phát âm & giải thích ▾');
 
       var isFluencyRetry = (VM.resolveExerciseMode && VM.resolveExerciseMode(card) === 'fluency_en') ||
-        Boolean(st.coachResult || st.coachTranscript || st.coachErr);
+        (!st.coachTyped && Boolean(st.coachResult || st.coachTranscript || st.coachErr));
 
       var activeTok = st.lookup ? st.lookup.word : '';
       var zhCls = card.lang === 'zh' ? ' lang-zh' : '';
@@ -26029,6 +26274,7 @@ VM.mountClinic=(root,sync)=>{
           VM.render();
         };
       });
+      if (VM.bindAnswerRetry) VM.bindAnswerRetry();
       var bcs = document.getElementById('btnCoachSpeak');
       if (bcs && st.coachResult) bcs.onclick = function () { VM.speak(st.coachResult.native_upgrade, card.lang); };
       var btExp = document.getElementById('btnToggleExplain');
