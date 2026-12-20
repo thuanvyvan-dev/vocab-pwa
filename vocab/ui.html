@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@111">
+<meta name="vocab-ver" content="@112">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1592,7 +1592,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@111</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@112</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1650,7 +1650,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@111)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@112)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1691,7 +1691,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@111" };
+  var VM = { APP_VERSION: "@112" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -18512,6 +18512,128 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     VM.render();
   };
 
+  /* === core/dictate.js === */
+// Đọc chính tả kiểu "dictate": thu cả đoạn, nói xong mới chép một lần bằng Whisper large-v3,
+// khoá đúng ngôn ngữ và có ngữ cảnh. Thay cho nhận giọng có sẵn của trình duyệt (đoán từng chữ,
+// không khoá ngôn ngữ, hay chen chữ Nhật/Trung vào câu tiếng Anh).
+(function () {
+  'use strict';
+  var MAX_SEC = 88;
+  var cur = null; // { opts, since, timer, tick }
+
+  function groqKey() { try { return localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) { return ''; } }
+
+  async function viaGroq(blob, lang, prompt) {
+    var key = groqKey();
+    if (!key) throw new Error('no_groq');
+    var fd = new FormData();
+    fd.append('file', blob, 'speech.wav');
+    fd.append('model', 'whisper-large-v3');
+    fd.append('language', lang);
+    fd.append('temperature', '0');
+    fd.append('response_format', 'json');
+    if (prompt) fd.append('prompt', prompt.slice(0, 600));
+    var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+    if (!r.ok) throw new Error('groq_' + r.status);
+    var j = await r.json();
+    return { text: String((j && j.text) || '').trim(), engine: 'Groq Whisper large-v3' };
+  }
+  async function viaWorker(b64, lang, prompt) {
+    var j = await VM.worker.postJson('/transcribe-audio', { audioBase64: b64, lang: lang, prompt: prompt || '' });
+    if (j && j.noSpeech) return { text: '', engine: j.engine || 'worker' };
+    if (!j || !j.ok) throw new Error((j && j.error) || 'worker_stt');
+    return { text: String(j.transcript || j.text || '').trim(), engine: j.engine || 'Whisper trên PC' };
+  }
+
+  // Whisper đôi khi bịa câu cảm ơn khi gần như im lặng.
+  var HALLUCINATION = /^(thank you( for watching)?|thanks for watching|cảm ơn (các bạn )?đã xem|subtitles? by .*)[.!]?$/i;
+
+  async function transcribe(audio, lang, prompt) {
+    var errs = [];
+    try { var g = await viaGroq(audio.wavBlob, lang, prompt); if (g.text || g.text === '') return g; } catch (e) { errs.push(e.message); }
+    try { return await viaWorker(audio.wavBase64, lang, prompt); } catch (e) { errs.push(e.message); }
+    throw new Error(errs.indexOf('no_groq') >= 0 && errs.length === 2
+      ? 'Chưa chép được: cần key Groq trong Cài đặt hoặc bật worker trên PC.'
+      : 'Chưa chép được lời (' + errs.join(', ') + ').');
+  }
+
+  function emit(state, info) { if (cur && cur.opts.onState) cur.opts.onState(state, info || {}); }
+
+  async function start(opts) {
+    if (cur) await stop();
+    if (!VM.audioPipeline) throw new Error('Máy này chưa thu âm được.');
+    var lang = String(opts.lang || 'en').slice(0, 2).toLowerCase();
+    var res = await VM.audioPipeline.start({ mode: 'free', lang: lang, enableStream: false });
+    if (!res || !res.ok) throw new Error('Cần cho phép dùng micro.');
+    cur = { opts: Object.assign({}, opts, { lang: lang }), since: Date.now() };
+    cur.timer = setTimeout(function () { stop(); }, MAX_SEC * 1000);
+    cur.tick = setInterval(function () { emit('rec', { sec: Math.floor((Date.now() - cur.since) / 1000) }); }, 1000);
+    emit('rec', { sec: 0 });
+  }
+
+  async function stop() {
+    var c = cur;
+    if (!c) return;
+    cur = null;
+    clearTimeout(c.timer); clearInterval(c.tick);
+    var on = function (s, i) { if (c.opts.onState) c.opts.onState(s, i || {}); };
+    on('busy');
+    try {
+      var audio = await VM.audioPipeline.stop();
+      if (audio && audio.objectUrl) { try { URL.revokeObjectURL(audio.objectUrl); } catch (_) {} }
+      if (!audio || !audio.ok) throw new Error((audio && audio.message) || 'Chưa nghe rõ giọng, thử lại nhé.');
+      var out = await transcribe(audio, c.opts.lang, c.opts.prompt || '');
+      var text = HALLUCINATION.test(out.text) ? '' : out.text;
+      if (!text) throw new Error('Chưa nghe thấy lời nói. Nói gần mic hơn rồi thử lại.');
+      if (c.opts.onText) c.opts.onText(text, out.engine);
+      on('idle', { engine: out.engine });
+    } catch (e) {
+      on('error', { message: e.message || String(e) });
+    }
+  }
+
+  function cancel() {
+    var c = cur;
+    if (!c) return;
+    cur = null;
+    clearTimeout(c.timer); clearInterval(c.tick);
+    try { VM.audioPipeline.cancel(); } catch (_) {}
+    if (c.opts.onState) c.opts.onState('idle', {});
+  }
+
+  // Ghép chữ mới vào sau chữ đã có trong ô (giống bấm dictate nhiều lần).
+  function append(input, text) {
+    var base = String(input.value || '').replace(/\s+$/, '');
+    input.value = base ? base + ' ' + text : text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Nút 🎤 dùng chung: bấm để nói, bấm lại để dừng và chép.
+  function bindButton(button, input, getOpts) {
+    var label = button.textContent;
+    button.onclick = async function () {
+      if (cur && cur.button === button) return stop();
+      var o = getOpts ? getOpts() : {};
+      try {
+        await start(Object.assign({}, o, {
+          onText: function (t) { if (input.isConnected) append(input, t); if (o.onText) o.onText(t); },
+          onState: function (s, i) {
+            if (!button.isConnected) return;
+            button.disabled = s === 'busy';
+            button.classList.toggle('is-rec', s === 'rec');
+            button.textContent = s === 'rec' ? '⏹ Dừng · ' + i.sec + 's' : s === 'busy' ? '⏳ Đang chép…' : label;
+            if (s === 'error' && VM.toast) VM.toast(i.message);
+            if (o.onState) o.onState(s, i);
+          }
+        }));
+        if (cur) cur.button = button;
+      } catch (e) { if (VM.toast) VM.toast(e.message); }
+    };
+  }
+
+  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, append: append };
+})();
+
   /* === core/phonetic-respell.js === */
   var LS_SHOW_IPA = 'VM_SHOW_IPA';
   var LS_LOOKUP_AUTO_SPEAK = 'VM_LOOKUP_AUTO_SPEAK';
@@ -21512,24 +21634,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         };
       });
       var bMic = document.getElementById('btnPolyMic');
-      if (bMic) bMic.onclick = function () {
-        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { VM.toast('Trình duyệt chưa hỗ trợ nói. Dùng Mic bàn phím nhé!'); return; }
-        if (st.polyRec) { try { st.polyRec.stop(); } catch (e) {} st.polyRec = null; bMic.textContent = 'Nói'; return; }
-        var rec = new SR();
-        rec.lang = 'vi-VN';
-        rec.interimResults = true;
-        rec.continuous = true;
-        rec.onresult = function (ev) {
-          var out = '';
-          for (var i = 0; i < ev.results.length; i++) out += ev.results[i][0].transcript;
-          var inEl = document.getElementById('polyIn');
-          if (inEl) inEl.value = out;
-        };
-        rec.onend = function () { st.polyRec = null; var b = document.getElementById('btnPolyMic'); if (b) b.textContent = 'Nói'; };
-        rec.onerror = function () { st.polyRec = null; VM.toast('Không nghe được, thử lại nhé.'); };
-        try { rec.start(); st.polyRec = rec; bMic.textContent = 'Dừng'; } catch (e) { VM.toast('Không mở được Micro.'); }
-      };
+      var polyIn0 = document.getElementById('polyIn');
+      // Nhận giọng kiểu dictate (Whisper, khoá tiếng Việt), thay cho nhận giọng của trình duyệt.
+      if (bMic && polyIn0 && VM.dictate) VM.dictate.bindButton(bMic, polyIn0, function () {
+        return { lang: 'vi', prompt: String((p && (p.q || p.question)) || card.word || '') };
+      });
       ctrls.innerHTML = '<button class="btn-primary" id="btnPolyFlip">Kiểm tra / Lật đáp án</button>';
       document.getElementById('btnPolyFlip').onclick = function () {
         var inp = document.getElementById('polyIn');
@@ -21549,7 +21658,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
             ? 'Tích đủ mục [Cốt lõi] ở trên để mở khóa nút Tốt / Dễ (chưa nghĩ ra thì chọn Khó hoặc Quên)'
             : (db.score + '/100 • ' + db.reason);
         } else if ((ct === 'sys_tradeoff' || ct === 'ops_case' || ct === 'feynman_concept') && typeof VM.gradePolyAnswer === 'function') {
-          if (st.polyRec) { try { st.polyRec.stop(); } catch (e) {} st.polyRec = null; }
+          if (VM.dictate && VM.dictate.active()) VM.dictate.cancel();
           var pg = VM.gradePolyAnswer(ct, p, { pickedOpt: st.polyPickedOpt || '', userText: rawTxt, rubricTicks: st.rubricTicks || {} });
           st.recallMeta = { ok: pg.maxGrade !== 'forget', text: rawTxt, isSpeech: false, polyGrade: pg, numericResult: pg.numRes };
           st.scoreCap = pg.maxGrade === 'good' ? 'know' : pg.maxGrade;
@@ -22772,20 +22881,16 @@ if(typeof module!=='undefined'&&module.exports){module.exports={state,score,make
 const esc=VM.esc,{sheets,pq,interview}=VM.productionPrep,banks={pq,interview,...VM.foundationBank}
 let rows=[],mode='',i=-1,level='',busy=false,output='',opened=false
 const drafts=new Map()
-let rec=null
 const VI=/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/
-function stopMic(){const r=rec;rec=null;if(r)try{r.stop()}catch{}}
-function toggleMic(input,b,lang){
- if(rec)return stopMic()
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition
- if(!SR)return VM.toast('Trình duyệt chưa hỗ trợ nói. Dùng Chrome hoặc mic bàn phím.')
- const r=new SR(),base=input.value.trim()
- r.lang=lang;r.interimResults=true;r.continuous=true
- r.onresult=ev=>{let t='';for(let k=0;k<ev.results.length;k++)t+=ev.results[k][0].transcript;input.value=(base?base+' ':'')+t.trim();input.dispatchEvent(new Event('input'))}
- r.onerror=ev=>{if(/not-allowed/.test(ev.error))VM.toast('Chưa cho phép dùng mic. Bật quyền mic cho trang này.')}
- r.onend=()=>{if(rec===r)rec=null;if(b.isConnected)b.textContent='🎤 Nói'}
- try{r.start()}catch{return VM.toast('Không bật được mic.')}
- rec=r;b.textContent='⏹ Dừng'
+// Mic kiểu dictate: thu cả đoạn rồi Whisper chép một lần (frontend/core/dictate.js).
+function stopMic(){if(VM.dictate&&VM.dictate.active())VM.dictate.cancel()}
+function toggleMic(input,b,lang,prompt){
+ if(!VM.dictate)return VM.toast('Máy này chưa thu âm được.')
+ if(VM.dictate.active())return VM.dictate.stop()
+ VM.dictate.start({lang:lang.slice(0,2),prompt:prompt||'',
+  onText:t=>{if(input.isConnected)VM.dictate.append(input,t)},
+  onState:(s,i)=>{if(!b.isConnected)return;b.disabled=s==='busy';b.textContent=s==='rec'?'⏹ Dừng · '+i.sec+'s':s==='busy'?'⏳ Đang chép…':'🎤 Nói';if(s==='error')VM.toast(i.message)}
+ }).catch(e=>VM.toast(e.message))
 }
 VM.clinicRows=data=>{rows=data}
 // Mục lục chọn thẳng một bộ (pq, interview, zh, fr).
@@ -22860,7 +22965,7 @@ VM.mountClinic=(root,sync)=>{
  if(!form)return
  const input=form.querySelector('textarea')
  const mic=form.querySelector('[data-mic]')
- if(mic)mic.onclick=()=>toggleMic(input,mic,VI.test(task.toLowerCase())?'vi-VN':'en-US')
+ if(mic)mic.onclick=()=>toggleMic(input,mic,VI.test(task.toLowerCase())?'vi-VN':'en-US',task)
  input.oninput=()=>drafts.set(key,input.value)
  form.onsubmit=e=>{e.preventDefault();submit(false)}
  async function submit(unknown){
@@ -22957,26 +23062,24 @@ VM.mountClinic=(root,sync)=>{
   }
 
   /* ---------- micro ---------- */
-  function stopMic() { recOn = false; if (rec) { try { rec.stop(); } catch (_) {} rec = null; } }
+  // Nhận giọng kiểu dictate (frontend/core/dictate.js): thu cả đoạn rồi Whisper chép một lần, khoá ngôn ngữ.
+  var micState = '', micSec = 0;
+  function stopMic() { if (recOn && VM.dictate) VM.dictate.stop(); }
+  function cancelMic() { if (recOn && VM.dictate) VM.dictate.cancel(); recOn = false; micState = ''; }
   function startMic(root) {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { VM.toast('Máy này không có nhận giọng. Gõ hoặc dùng mic bàn phím.'); return; }
-    stopMic();
-    var base = text ? text.replace(/\s*$/, ' ') : '', fin = '';
-    rec = new SR(); rec.lang = STT[lang()]; rec.continuous = true; rec.interimResults = true;
-    rec.onresult = function (e) {
-      var inter = '';
-      for (var i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else inter += e.results[i][0].transcript;
+    if (!VM.dictate) { VM.toast('Máy này chưa thu âm được. Gõ câu trả lời nhé.'); return; }
+    var c = cur, l = lang();
+    VM.dictate.start({
+      lang: l,
+      // Ngữ cảnh giúp Whisper nghe đúng tên riêng và từ chuyên ngành.
+      prompt: c ? (tx(c.q, l) + ' ' + (text || '')).trim() : '',
+      onText: function (t) { if (cur === c && !res) text = (text ? text.replace(/\s+$/, '') + ' ' : '') + t; },
+      onState: function (st, info) {
+        recOn = st === 'rec'; micState = st; micSec = info.sec || 0;
+        if (st === 'error') VM.toast(info.message);
+        draw(root);
       }
-      text = (base + fin + inter).replace(/\s+/g, ' ').trimStart();
-      var ta = root.querySelector('#ivText'); if (ta) ta.value = text;
-    };
-    rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') VM.toast('Chưa cho phép micro'); };
-    rec.onend = function () { if (recOn) { try { rec.start(); } catch (_) { recOn = false; draw(root); } } else draw(root); };
-    recOn = true;
-    try { rec.start(); } catch (_) { recOn = false; }
-    draw(root);
+    }).catch(function (e) { recOn = false; micState = ''; VM.toast(e.message); draw(root); });
   }
 
   /* ---------- chấm: worker → Groq → tại máy ---------- */
@@ -23047,7 +23150,7 @@ VM.mountClinic=(root,sync)=>{
       '<div class="iv-row2"><button class="btn-sec" data-iv="sayq">🔊 Nghe câu hỏi</button>' + (c.tip ? '<details class="iv-tip"><summary>💡 Vì sao họ hỏi</summary>' + esc(c.tip) + '</details>' : '') + '</div></div>';
     if (!res) {
       s += '<textarea id="ivText" class="iv-in iv-ta" placeholder="Bấm 🎤 rồi nói như đang ngồi trước người phỏng vấn…">' + esc(text) + '</textarea>';
-      s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic">' + (recOn ? '⏹ Dừng' : '🎤 Nói') + '</button>' +
+      s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic"' + (micState === 'busy' ? ' disabled' : '') + '>' + (recOn ? '⏹ Dừng · ' + micSec + 's' : micState === 'busy' ? '⏳ Đang chép lời…' : '🎤 Nói') + '</button>' +
         '<button class="btn-primary" data-iv="grade"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm…' : '✅ Chấm') + '</button></div>';
       if (prev) s += '<p class="iv-mu">Lần trước: nội dung ' + prev.s + ' · trôi chảy ' + prev.f + '. Nói lại cho hơn.</p>';
       return s;
@@ -23073,7 +23176,7 @@ VM.mountClinic=(root,sync)=>{
     var ta = host.querySelector('#ivText'); if (ta) ta.oninput = function () { text = ta.value; };
     var ci = host.querySelector('#ivCode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') act(root, 'unlock'); };
   }
-  function open(c) { stopMic(); cur = c; res = null; text = ''; var h = c && lastOf(c); prev = h || null; }
+  function open(c) { cancelMic(); cur = c; res = null; text = ''; var h = c && lastOf(c); prev = h || null; }
   async function act(root, a, v) {
     var l = lang();
     if (a === 'unlock') {
@@ -23094,7 +23197,7 @@ VM.mountClinic=(root,sync)=>{
     else if (a === 'again') { prev = { s: res.score, f: res.fluency }; res = null; text = ''; }
     else if (a === 'next') open(nextCard(cur.id));
     else if (a === 'grade') {
-      stopMic();
+      if (recOn || micState === 'busy') { VM.toast('Đợi chép lời xong rồi chấm'); return; }
       var ta = root.querySelector('#ivText'); if (ta) text = ta.value;
       if (text.trim().split(/\s+/).length < 3 && text.trim().length < 6) { VM.toast('Nói hoặc gõ câu trả lời trước'); return; }
       busy = true; draw(root);
@@ -23111,7 +23214,7 @@ VM.mountClinic=(root,sync)=>{
     main.innerHTML = '<div class="entry-wrap iv">' + tabsHtml + '<div id="ivHost"></div></div>';
     main.querySelectorAll('[data-dom]').forEach(function (b) {
       b.onclick = function () {
-        stopMic();
+        cancelMic();
         VM.state.domain = b.getAttribute('data-dom') || 'languages';
         VM.state.lang = 'all'; VM.state.levelFilter = 'all';
         if (VM.syncDomainPillsUi) VM.syncDomainPillsUi();
@@ -27382,24 +27485,11 @@ VM.mountClinic=(root,sync)=>{
         renderDrawer();
       };
       var bMic = document.getElementById('btnWriteMic');
-      if (bMic) bMic.onclick = function () {
-        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { if (VM.toast) VM.toast('Trình duyệt chưa hỗ trợ nói'); return; }
-        if (W.rec) { try { W.rec.stop(); } catch (_) {} W.rec = null; bMic.textContent = 'Nói'; return; }
-        var rec = new SR();
-        rec.lang = W.lang === 'zh' ? 'zh-CN' : (W.lang === 'en' ? 'en-US' : (W.lang === 'vi' ? 'vi-VN' : 'fr-FR'));
-        rec.interimResults = true;
-        rec.onresult = function (ev) {
-          var txt = '';
-          for (var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
-          var aEl = document.getElementById('wAnswer');
-          if (aEl) aEl.value = txt;
-        };
-        rec.onend = function () { W.rec = null; bMic.textContent = 'Nói'; };
-        rec.start();
-        W.rec = rec;
-        bMic.textContent = 'Dừng';
-      };
+      var aEl0 = document.getElementById('wAnswer');
+      // Nhận giọng kiểu dictate (Whisper, khoá ngôn ngữ), thay cho nhận giọng của trình duyệt.
+      if (bMic && aEl0 && VM.dictate) VM.dictate.bindButton(bMic, aEl0, function () {
+        return { lang: W.lang || 'fr', prompt: [W.sourceText, W.prompt].filter(Boolean).join(' ') };
+      });
       var bSub = document.getElementById('btnWriteSubmit');
       if (bSub) bSub.onclick = function () {
         W.sourceText = (document.getElementById('wSource') || {}).value || '';
