@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@113">
+<meta name="vocab-ver" content="@115">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1570,6 +1570,16 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .cat-go{font-style:normal;color:var(--muted);font-size:22px}.cat-badge{font-style:normal;min-width:26px;text-align:center;padding:2px 8px;border-radius:999px;background:var(--accent);color:#111;font-weight:800;font-size:13px}
 .vm-dictating{color:var(--muted)!important;font-style:italic}
 
+/* Live Talk (ui/live-talk.js) */
+.lt-topic { font-size: 18px; }
+.lt-clock { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.lt-interim { color: var(--muted); }
+.lt-live .spar-bubble-user { border-style: dashed; }
+.lt-ctrl { position: sticky; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 6px; background: var(--bg); }
+.lt-ctrl .lt-mic { width: 100%; margin: 0; }
+.lt-ctrl .lt-mic.is-rec { background: var(--red); color: #fff; }
+.lt-mins { margin-bottom: 6px; }
+
 </style>
 </head>
 <body>
@@ -1593,7 +1603,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@113</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@115</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1651,7 +1661,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@113)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@115)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1692,7 +1702,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@113" };
+  var VM = { APP_VERSION: "@115" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7021,6 +7031,117 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   else VM.speechGate = api;
 })();
 
+  /* === ../core/stt-fix.js === */
+// Sửa chữ máy nghe nhầm (STT) theo ngữ cảnh, dùng chung cho worker (require) và PWA (VM.sttFix).
+// Chỉ sửa lỗi NGHE (từ đồng âm, gần âm, sai chữ viết, từ đang học bị nghe thành từ khác).
+// Lỗi của người nói (ngữ pháp, chia động từ, dùng từ) phải giữ nguyên vì còn để chấm.
+// Thuần: không mạng, không DOM.
+(function () {
+  'use strict';
+
+  var LANG_NAME = { fr: 'French', zh: 'Chinese (simplified)', en: 'English', vi: 'Vietnamese' };
+  var MAX_TEXT = 1500;
+  var MAX_CHANGE = 0.35; // sửa quá 35% số ký tự (câu ngắn: quá 4 ký tự) thì coi như AI viết lại câu: bỏ, giữ bản máy nghe
+
+  // System tĩnh 100% (luật cache của dự án): mọi thứ thay đổi nằm ở phần user.
+  var SYSTEM = [
+    'You repair speech-to-text errors for a Vietnamese learner of French, Chinese and English.',
+    'The learner may mix Vietnamese, French, Chinese and English inside one sentence; mixed language is correct, keep it.',
+    'Change a word ONLY when it is very likely a mis-hearing by the machine:',
+    '- a word that sounds like another word which fits the context or the studied words much better (homophones, near-homophones);',
+    '- a studied word heard as a similar-sounding word;',
+    '- a word in the wrong script or spelled in the wrong language (Japanese kana in Chinese, a French or English word written with Vietnamese or pinyin spelling, a Vietnamese word written without its diacritics or as an English word);',
+    '- wrong Chinese characters for the same pinyin, or traditional characters;',
+    '- a broken proper name that the context names.',
+    'Never fix the learner\'s own mistakes: grammar, conjugation, gender, agreement, word choice, word order, missing or extra words, fillers, repetitions. They are graded, so keep them exactly as heard.',
+    'Do not translate, do not paraphrase, do not complete or shorten sentences, do not add words. When unsure, keep the original word.',
+    'Reply with JSON only: {"text":"<repaired transcript>","fixes":[{"from":"<as heard>","to":"<repaired>"}]}.',
+    'If nothing needs repair, return the original text unchanged and "fixes":[].'
+  ].join('\n');
+
+  function clip(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) : s; }
+
+  // Từ đang học của một tiếng: thẻ đang học đến hạn sớm nhất trước, bỏ trùng, tối đa n từ.
+  function pickVocab(cards, lang, n) {
+    var l = String(lang || '').slice(0, 2).toLowerCase(), seen = {}, out = [];
+    var list = (Array.isArray(cards) ? cards : []).filter(function (c) {
+      return c && String(c.lang || '').slice(0, 2).toLowerCase() === l && String(c.word || '').trim() &&
+        String(c.status || 'LEARNING') !== 'ARCHIVED';
+    }).sort(function (a, b) {
+      var la = String(a.status || 'LEARNING') === 'LEARNING' ? 0 : 1, lb = String(b.status || 'LEARNING') === 'LEARNING' ? 0 : 1;
+      return la - lb || (Number(a.due) || 0) - (Number(b.due) || 0);
+    });
+    for (var i = 0; i < list.length && out.length < (n || 30); i++) {
+      var w = clip(list[i].word, 40), k = w.toLowerCase();
+      if (!w || seen[k]) continue;
+      seen[k] = 1; out.push(w);
+    }
+    return out;
+  }
+
+  function buildFixParts(input) {
+    var b = input || {};
+    var lang = String(b.lang || 'en').slice(0, 2).toLowerCase();
+    var hist = (Array.isArray(b.history) ? b.history : []).slice(-4).map(function (h) {
+      return (h && h.role === 'user' ? 'Learner: ' : 'Partner: ') + clip(h && h.text, 300);
+    }).filter(function (x) { return x.length > 10; });
+    var vocab = (Array.isArray(b.vocab) ? b.vocab : []).slice(0, 40).map(function (w) { return clip(w, 40); }).filter(Boolean);
+    var user = [
+      'Main language: ' + (LANG_NAME[lang] || lang),
+      b.context ? 'Topic or question: ' + clip(b.context, 500) : '',
+      hist.length ? 'Recent turns:\n' + hist.join('\n') : '',
+      vocab.length ? 'Words the learner is studying: ' + vocab.join(', ') : '',
+      'Transcript as heard:\n<<<' + clip(b.text, MAX_TEXT) + '>>>'
+    ].filter(Boolean).join('\n');
+    return { system: SYSTEM, user: user };
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    var m = a.length, n = b.length, prev = new Array(n + 1), cur = new Array(n + 1), i, j;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1));
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+  function changeRatio(a, b) {
+    var x = String(a || '').toLowerCase(), y = String(b || '').toLowerCase();
+    var n = Math.max(x.length, y.length);
+    return n ? levenshtein(x, y) / n : 0;
+  }
+
+  function parseJson(raw) {
+    if (raw && typeof raw === 'object') return raw;
+    var s = String(raw || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
+    var a = s.indexOf('{'), z = s.lastIndexOf('}');
+    if (a < 0 || z <= a) return null;
+    try { return JSON.parse(s.slice(a, z + 1)); } catch (_) { return null; }
+  }
+
+  // Kết quả AI → { text, fixes, changed }. Null khi AI trả sai dạng. Sửa quá tay thì trả bản gốc (changed:false, rejected:true).
+  function parseFix(raw, original) {
+    var j = parseJson(raw);
+    if (!j || typeof j.text !== 'string') return null;
+    var orig = clip(original, MAX_TEXT), text = clip(j.text, MAX_TEXT + 200);
+    if (!text) return null;
+    var low = orig.toLowerCase();
+    var fixes = (Array.isArray(j.fixes) ? j.fixes : []).map(function (f) {
+      return { from: clip(f && f.from, 80), to: clip(f && f.to, 80) };
+    }).filter(function (f) { return f.from && f.to && f.from !== f.to && low.indexOf(f.from.toLowerCase()) >= 0; }).slice(0, 12);
+    if (text === orig) return { text: orig, fixes: [], changed: false };
+    var dist = levenshtein(orig.toLowerCase(), text.toLowerCase());
+    if (dist > Math.max(4, MAX_CHANGE * Math.max(orig.length, text.length))) return { text: orig, fixes: [], changed: false, rejected: true };
+    return { text: text, fixes: fixes, changed: true };
+  }
+
+  var api = { SYSTEM: SYSTEM, pickVocab: pickVocab, buildFixParts: buildFixParts, parseFix: parseFix, changeRatio: changeRatio };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.sttFix = api;
+})();
+
   /* === core/grade-outbox.js === */
 // Hàng chờ chấm bài nói phía trình duyệt. Mọi bài đều ghi vào đây trước khi gửi, worker xác nhận nhận bài rồi mới xóa,
 // nên mất mạng, tắt máy tính hay tải lại trang đều không mất bài. id = utterance_id: gửi lại bao nhiêu lần worker cũng chỉ chấm một lần.
@@ -9362,6 +9483,43 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 })();
 
+  /* === ../core/talk-topics.js === */
+// Nguồn chủ đề nói chung cho Đối thoại (Sparring) và Live Talk. Sửa chủ đề ở đây là cả hai cùng đổi.
+// Thuần: không mạng, không DOM.
+(function () {
+  'use strict';
+
+  var LIST = [
+    'Đổi việc và cách đánh giá một cơ hội nghề nghiệp mới',
+    'Xử lý bất đồng quan điểm khi phối hợp giữa các phòng ban',
+    'AI đang thay đổi cách con người làm việc và học kỹ năng mới',
+    'Làm việc từ xa (remote/hybrid) so với làm trực tiếp tại văn phòng/nhà máy',
+    'Cách kiểm soát áp lực và tránh kiệt sức (burnout) trong công việc',
+    'Quản lý thời gian và giữ kỷ luật tự học sau giờ làm',
+    'Tầm quan trọng của quy trình rõ ràng (SOP) so với sự linh hoạt cá nhân',
+    'Giao tiếp thẳng thắn với sếp khi phát hiện lỗ hổng trong hệ thống',
+    'Tự học thực chiến so với bằng cấp đại học truyền thống',
+    'Thói quen chi tiêu, tiết kiệm và đầu tư cho bản thân ở tuổi 25',
+    'Sống gần gia đình ở tỉnh/khu công nghiệp so với lên thành phố lớn',
+    'Ra quyết định quan trọng khi dữ liệu chưa đầy đủ',
+    'Cân bằng giữa sự ổn định và chấp nhận rủi ro trong sự nghiệp',
+    'Cách xây dựng thói quen lâu dài thay vì dựa vào động lực nhất thời',
+    'Học ngoại ngữ thực dụng cho công việc so với học để thi lấy bằng',
+    'Kinh nghiệm giải quyết một sự cố bất ngờ dưới áp lực thời gian'
+  ];
+
+  // Chủ đề ngẫu nhiên khác chủ đề vừa dùng.
+  function pick(prev, rnd) {
+    var pool = LIST.filter(function (t) { return t !== prev; });
+    var r = typeof rnd === 'function' ? rnd() : Math.random();
+    return pool[Math.floor(r * pool.length)] || LIST[0];
+  }
+
+  var api = { list: LIST, pick: pick };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.talkTopics = api;
+})();
+
   /* === ../core/sparring.js === */
 // Luật đối thoại (Sparring) dùng chung cho worker và PWA: prompt, chốt an toàn cho câu trả lời của AI, và khớp cụm đã dùng.
 // Mọi thứ ở đây chạy tại chỗ, không gọi mạng. Câu AI chưa đạt thì sửa tại chỗ, không gọi lại model.
@@ -9972,24 +10130,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var workerOnline = false;
     var pinged = false;
     var inboxExpanded = activeTab !== 'sparring';
-    var SPARRING_TOPICS = [
-      'Đổi việc và cách đánh giá một cơ hội nghề nghiệp mới',
-      'Xử lý bất đồng quan điểm khi phối hợp giữa các phòng ban',
-      'AI đang thay đổi cách con người làm việc và học kỹ năng mới',
-      'Làm việc từ xa (remote/hybrid) so với làm trực tiếp tại văn phòng/nhà máy',
-      'Cách kiểm soát áp lực và tránh kiệt sức (burnout) trong công việc',
-      'Quản lý thời gian và giữ kỷ luật tự học sau giờ làm',
-      'Tầm quan trọng của quy trình rõ ràng (SOP) so với sự linh hoạt cá nhân',
-      'Giao tiếp thẳng thắn với sếp khi phát hiện lỗ hổng trong hệ thống',
-      'Tự học thực chiến so với bằng cấp đại học truyền thống',
-      'Thói quen chi tiêu, tiết kiệm và đầu tư cho bản thân ở tuổi 25',
-      'Sống gần gia đình ở tỉnh/khu công nghiệp so với lên thành phố lớn',
-      'Ra quyết định quan trọng khi dữ liệu chưa đầy đủ',
-      'Cân bằng giữa sự ổn định và chấp nhận rủi ro trong sự nghiệp',
-      'Cách xây dựng thói quen lâu dài thay vì dựa vào động lực nhất thời',
-      'Học ngoại ngữ thực dụng cho công việc so với học để thi lấy bằng',
-      'Kinh nghiệm giải quyết một sự cố bất ngờ dưới áp lực thời gian'
-    ];
+    var SPARRING_TOPICS = VM.talkTopics.list; // nguồn chung với Live Talk: core/talk-topics.js
     var LS_SPAR = 'vm_cs_spar_v1';
     var LS_SPAR_TEXT = 'VM_SPAR_TEXT';
     function pickRandomTopic(prev) {
@@ -11577,6 +11718,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
       // sttAnswered: có bộ nghe nào thật sự chạy không. Không có thì giữ bản ghi âm để chép lời sau, khác với "nghe rồi mà không rõ".
       var sttAnswered = Boolean(transcript);
+      // Đối thoại: câu AI vừa hỏi làm ngữ cảnh cho bước sửa chữ nghe nhầm. Whisper vẫn không mồi (chấm công bằng).
+      var sparCtx = '';
+      if (activeTab === 'sparring' && !attempt) {
+        for (var ci = spar.history.length - 1; ci >= 0; ci--) {
+          if (spar.history[ci] && spar.history[ci].role === 'ai') { sparCtx = spar.history[ci].text || ''; break; }
+        }
+      }
       async function tryGroqStt() {
         var groqKey = lsGet('VM_GROQ_KEY', '');
         if (transcript || !res.wavBlob || !groqKey) return;
@@ -11609,6 +11757,15 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var sttPrio = (typeof VM !== 'undefined' && VM.getSttPriority) ? VM.getSttPriority() : 'groq';
       if (sttPrio === 'local') { await tryLocalStt(); await tryGroqStt(); }
       else { await tryGroqStt(); await tryLocalStt(); }
+
+      // Đối thoại: Claude sửa chữ máy nghe nhầm theo câu hỏi, mấy lượt trước và từ đang học (giữ nguyên lỗi của người nói).
+      if (activeTab === 'sparring' && !attempt && transcript && VM.dictate && VM.dictate.fixHeard) {
+        var fx = await VM.dictate.fixHeard(transcript, subj, {
+          context: sparCtx || getSparScenarioObj().scenario,
+          history: spar.history.slice(-4).map(function (h) { return { role: h.role, text: h.text }; })
+        });
+        if (fx) { transcript = fx.text; VM.dictate.fixToast(fx); }
+      }
 
       // Chưa có bộ nghe nào chạy thì giữ bản ghi âm để chép sau, đừng coi là không nói.
       var enough = (transcript || sttAnswered) && VM.speechGate ? VM.speechGate.checkWords(transcript, subj) : { ok: true };
@@ -11748,6 +11905,304 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { openChunkSpeak: openChunkSpeak, speakNeuralWithFallback: speakNeuralWithFallback };
   }
+})();
+
+  /* === ../ui/live-talk.js === */
+// Live Talk: nói liên tục quanh một chủ đề, kiểu gọi thoại.
+// Bước 1 (bản thử): nghe bằng Web Speech của trình duyệt, chốt lượt khi im lặng, AI đáp bằng câu hỏi có sẵn
+// của Sparring (VM.sparring.offlineTurn), chưa gọi AI nên 0 token. Mục đích: thử Web Speech trên điện thoại thật.
+// Không dùng chung trạng thái với Đối thoại (Sparring): khóa lưu riêng vm_live_talk_v1.
+(function () {
+  'use strict';
+
+  var LS_STATE = 'vm_live_talk_v1';
+  var SILENCE_MS = 1300;         // im lặng chừng này sau chữ cuối thì chốt lượt
+  var MAX_RESTARTS = 12;         // Android hay tự tắt mic sau mỗi câu: bật lại tối đa chừng này lần trong một lượt
+  var MINUTES = [5, 10, 15];
+  var NAMES = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
+
+  function esc(s) { return VM.esc ? VM.esc(s) : String(s == null ? '' : s); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+  function now() { return Date.now(); }
+
+  function recognitionCtor() {
+    var w = typeof window !== 'undefined' ? window : {};
+    return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+  }
+  function locale(lang) {
+    if (lang === 'fr') return VM.state && VM.state.settings && VM.state.settings.fr_stt_locale === 'fr-CA' ? 'fr-CA' : 'fr-FR';
+    return lang === 'zh' ? 'zh-CN' : 'en-US';
+  }
+  function resolveLang(want) {
+    var st = VM.state || {};
+    var l = want || st.activeLang || (st.lang && st.lang !== 'all' ? st.lang : '') || 'en';
+    return NAMES[l] ? l : 'en';
+  }
+  function words(s) { return (String(s || '').match(/[\p{L}\p{N}']+/gu) || []).length; }
+  function clock(ms) {
+    var s = Math.max(0, Math.round(ms / 1000));
+    return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+
+  // Ghép chữ từ event.results của Web Speech. Chrome Android với continuous=true hay trả lại cả câu cũ
+  // kèm phần mới thành một kết quả "final" nữa, nên câu sau bắt đầu bằng câu trước thì thay chứ không nối.
+  function joinResults(results) {
+    var finals = [], interim = '';
+    for (var i = 0; i < (results ? results.length : 0); i++) {
+      var r = results[i], t = String((r && r[0] && r[0].transcript) || '').trim();
+      if (!t) continue;
+      if (r.isFinal) {
+        var prev = finals[finals.length - 1];
+        if (prev && t.toLowerCase().indexOf(prev.toLowerCase()) === 0) finals[finals.length - 1] = t;
+        else if (!prev || prev.toLowerCase().indexOf(t.toLowerCase()) !== 0) finals.push(t);
+      } else interim += (interim ? ' ' : '') + t;
+    }
+    return { final: finals.join(' '), interim: interim };
+  }
+
+  function loadState(lang) {
+    var s = null;
+    try { s = JSON.parse(lsGet(LS_STATE) || 'null'); } catch (_) {}
+    if (!s || s.lang !== lang) {
+      var keepTopic = s && s.topicByLang && s.topicByLang[lang];
+      s = { lang: lang, topic: keepTopic || VM.talkTopics.pick(''), minutes: (s && s.minutes) || 10, history: [], started: false, ended: false, startedAt: 0, endedAt: 0, topicByLang: (s && s.topicByLang) || {} };
+    }
+    if (!Array.isArray(s.history)) s.history = [];
+    if (MINUTES.indexOf(Number(s.minutes)) < 0) s.minutes = 10;
+    return s;
+  }
+
+  function openLiveTalk(wantLang) {
+    var app = document.getElementById('mainView') || document.getElementById('app');
+    if (!app) return;
+    if (VM.liveTalk && VM.liveTalk._stop) VM.liveTalk._stop();
+    var ctrls = document.getElementById('controlsView');
+    if (ctrls) ctrls.style.display = 'none';
+    VM.state.view = 'live_talk';
+    if (document.body && document.body.dataset) document.body.dataset.view = 'live_talk';
+
+    var lang = resolveLang(wantLang);
+    var st = loadState(lang);
+    var Rec = recognitionCtor();
+    var mic = { on: false, rec: null, text: '', interim: '', carried: '', restarts: 0, startedAt: 0, lastHeardAt: 0, silenceTimer: null, error: '' };
+    var tick = null;
+    var alive = true;
+
+    function save() {
+      st.topicByLang = st.topicByLang || {};
+      st.topicByLang[lang] = st.topic;
+      lsSet(LS_STATE, JSON.stringify(st));
+    }
+    function stillHere() { return alive && VM.state.view === 'live_talk'; }
+    function leftMs() { return st.started && !st.ended ? st.startedAt + st.minutes * 60000 - now() : 0; }
+    function turnIndex() { return st.history.filter(function (h) { return h.role === 'user'; }).length; }
+
+    function aiSay() {
+      var t = VM.sparring.offlineTurn(lang, turnIndex(), 99, st.history);
+      st.history.push({ role: 'ai', text: t.ai_reply, vi: t.ai_reply_vi, reading: t.ai_reading || '', at: now(), stock: true });
+    }
+
+    // ---- Mic ----
+    function clearSilence() { if (mic.silenceTimer) { clearTimeout(mic.silenceTimer); mic.silenceTimer = null; } }
+    function heardText() { return (mic.carried + ' ' + mic.text + ' ' + mic.interim).replace(/\s+/g, ' ').trim(); }
+    function startRec() {
+      var r;
+      try { r = new Rec(); } catch (e) { mic.error = 'Không mở được bộ nghe: ' + (e && e.message || e); return false; }
+      r.lang = locale(lang);
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onresult = function (ev) {
+        if (!mic.on || mic.rec !== r) return;
+        var j = joinResults(ev.results);
+        mic.text = j.final; mic.interim = j.interim; mic.lastHeardAt = now();
+        clearSilence();
+        mic.silenceTimer = setTimeout(function () { if (mic.on && mic.rec === r) finishTurn('silence'); }, SILENCE_MS);
+        paintLive();
+      };
+      r.onerror = function (ev) {
+        var code = ev && ev.error;
+        if (code === 'no-speech' || code === 'aborted') return;
+        mic.error = code === 'not-allowed' || code === 'service-not-allowed' ? 'Trình duyệt chưa cho dùng mic. Mở quyền micro cho trang này rồi thử lại.'
+          : code === 'network' ? 'Bộ nghe của trình duyệt cần mạng (Chrome gửi giọng lên Google để nhận chữ).'
+          : 'Bộ nghe báo lỗi: ' + code;
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'network') { mic.on = false; clearSilence(); render(); }
+      };
+      r.onend = function () {
+        if (mic.rec !== r) return;
+        if (!mic.on || !stillHere()) return;
+        // Android tự tắt sau mỗi câu: giữ chữ đã nghe rồi bật lại, lượt vẫn chưa chốt cho tới khi im lặng đủ lâu.
+        mic.carried = (mic.carried + ' ' + mic.text + ' ' + mic.interim).trim(); mic.text = ''; mic.interim = '';
+        if (mic.restarts >= MAX_RESTARTS) return finishTurn('restarts');
+        mic.restarts++;
+        if (!startRec()) finishTurn('error');
+      };
+      mic.rec = r;
+      try { r.start(); } catch (e) { mic.error = 'Không bật được mic: ' + (e && e.message || e); mic.rec = null; return false; }
+      return true;
+    }
+    function startListening() {
+      if (!Rec || mic.on || st.ended) return;
+      if (VM.ttsAdapter && VM.ttsAdapter.stop) { try { VM.ttsAdapter.stop(); } catch (_) {} }
+      mic.on = true; mic.text = ''; mic.interim = ''; mic.carried = ''; mic.restarts = 0; mic.error = '';
+      mic.startedAt = now(); mic.lastHeardAt = 0;
+      if (!startRec()) mic.on = false;
+      render();
+    }
+    function stopRec() {
+      clearSilence();
+      var r = mic.rec;
+      mic.on = false; mic.rec = null;
+      if (r) { try { r.onend = null; r.abort ? r.abort() : r.stop(); } catch (_) {} }
+    }
+    function finishTurn(why) {
+      if (!mic.on) return;
+      var said = heardText();
+      var meta = { why: why, restarts: mic.restarts, ms: (mic.lastHeardAt || now()) - mic.startedAt, words: words(said) };
+      stopRec();
+      if (!stillHere()) return;
+      if (!said) { mic.error = 'Chưa nghe được chữ nào. Bấm mic rồi nói lại.'; return render(); }
+      st.history.push({ role: 'user', text: said, at: now(), meta: meta });
+      if (leftMs() <= 0) return endSession('time');
+      aiSay();
+      save();
+      render();
+    }
+
+    // ---- Phiên ----
+    function startSession() {
+      st.started = true; st.ended = false; st.startedAt = now(); st.endedAt = 0; st.history = [];
+      aiSay();
+      save();
+      startTick();
+      render();
+    }
+    function endSession(why) {
+      stopRec();
+      st.ended = true; st.endedAt = now(); st.endWhy = why || 'stop';
+      stopTick();
+      save();
+      if (stillHere()) render();
+    }
+    function newSession() {
+      stopRec(); stopTick();
+      st.started = false; st.ended = false; st.history = []; st.startedAt = 0;
+      st.topic = VM.talkTopics.pick(st.topic);
+      save();
+      render();
+    }
+    function startTick() {
+      stopTick();
+      tick = setInterval(function () {
+        if (!stillHere()) return stopAll();
+        if (leftMs() <= 0) {
+          if (mic.on && heardText()) return finishTurn('time');
+          return endSession('time');
+        }
+        var el = document.getElementById('ltClock');
+        if (el) el.textContent = clock(leftMs());
+      }, 1000);
+    }
+    function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+    function stopAll() { alive = false; stopRec(); stopTick(); }
+
+    // ---- Vẽ ----
+    function bubble(h, idx) {
+      if (h.role === 'user') {
+        var m = h.meta || {};
+        return '<div class="sp-me"><div class="spar-bubble spar-bubble-user">' + esc(h.text) + '</div>' +
+          '<div class="sp-note">' + esc(m.words || 0) + ' từ' + (m.restarts ? ' · mic tự bật lại ' + esc(m.restarts) + ' lần' : '') + '</div></div>';
+      }
+      return '<div class="sp-ai"><span class="sp-ava" aria-hidden="true">LT</span><div class="spar-bubble spar-bubble-ai">' +
+        '<div class="spar-txt">' + esc(h.text) + '</div>' + (h.reading ? '<small>' + esc(h.reading) + '</small>' : '') + (h.vi ? '<small>' + esc(h.vi) + '</small>' : '') +
+        '<div class="sp-acts"><button type="button" data-lt-play="' + idx + '">Nghe</button></div></div></div>';
+    }
+    function liveHtml() {
+      if (!mic.on) return '';
+      var t = heardText();
+      return '<div class="sp-me lt-live" id="ltLive"><div class="spar-bubble spar-bubble-user">' +
+        (t ? esc(mic.carried + ' ' + mic.text) + ' <span class="lt-interim">' + esc(mic.interim) + '</span>' : '<span class="lt-interim">Đang nghe…</span>') + '</div></div>';
+    }
+    function paintLive() {
+      var el = document.getElementById('ltLive');
+      if (!el) return render();
+      var t = heardText();
+      el.innerHTML = '<div class="spar-bubble spar-bubble-user">' + (t ? esc((mic.carried + ' ' + mic.text).trim()) + ' <span class="lt-interim">' + esc(mic.interim) + '</span>' : '<span class="lt-interim">Đang nghe…</span>') + '</div>';
+    }
+    function statsHtml() {
+      var turns = st.history.filter(function (h) { return h.role === 'user'; });
+      var n = turns.length, w = 0, restarts = 0, ms = 0;
+      turns.forEach(function (h) { var m = h.meta || {}; w += m.words || 0; restarts += m.restarts || 0; ms += m.ms || 0; });
+      var mins = st.startedAt ? ((st.endedAt || now()) - st.startedAt) / 60000 : 0;
+      return '<section class="cs-sum lt-sum"><h3>Kết quả thử Web Speech</h3>' +
+        '<p>' + esc(n) + ' lượt nói, ' + esc(w) + ' từ trong ' + esc(clock(mins * 60000)) + (n ? ', trung bình ' + esc(Math.round(w / n)) + ' từ một lượt' : '') + '.</p>' +
+        '<p>Mic tự tắt rồi bật lại ' + esc(restarts) + ' lần' + (n ? ', mỗi lượt nói dài trung bình ' + esc(Math.round(ms / n / 100) / 10) + ' giây' : '') + '.</p>' +
+        '<p class="cs-note">Bản thử chưa chấm điểm. Đọc lại các câu mày nói ở trên: chữ sai chỗ nào, từ tiếng Việt hay tiếng Pháp chen vào bị nghe thành gì. Bấm Sao chép để gửi lại cho Claude.</p>' +
+        '<div class="sp-acts"><button type="button" id="ltCopy">Sao chép bản ghi</button><button type="button" id="ltNew">Phiên mới</button></div></section>';
+    }
+    function render() {
+      if (!stillHere()) return;
+      var head = '<div class="cs-top-bar"><button type="button" class="link-btn" id="ltBack">← Quay lại</button>' +
+        (st.started && !st.ended ? '<span class="lt-clock" id="ltClock">' + esc(clock(leftMs())) + '</span>' : '') + '</div>' +
+        '<p class="cs-kicker">Live Talk · ' + esc(NAMES[lang]) + ' · bản thử</p>';
+      var body = '';
+      if (!Rec) {
+        body = '<h2 class="cs-topic">' + esc(st.topic) + '</h2><p class="cs-note">Trình duyệt này không có bộ nghe giọng nói (Web Speech). Mở bằng Chrome trên điện thoại.</p>';
+      } else if (!st.started) {
+        body = '<h2 class="cs-topic">' + esc(st.topic) + '</h2>' +
+          '<div class="cs-links"><button type="button" id="ltShuffle">Đổi chủ đề</button></div>' +
+          '<p class="cs-kicker">Thời lượng</p><div class="sp-who lt-mins">' + MINUTES.map(function (m) {
+            return '<button type="button" data-lt-min="' + m + '" aria-pressed="' + (m === Number(st.minutes)) + '">' + m + ' phút</button>';
+          }).join('') + '</div>' +
+          '<button type="button" class="btn-primary" id="ltStart">Bắt đầu</button>' +
+          '<p class="cs-note">Bản thử để xem trình duyệt nghe mày có đúng không. Bấm mic rồi nói, im chừng 1 giây là app tự chốt lượt. AI chưa được gọi: câu đáp là câu hỏi có sẵn, 0 token. Thử chen một từ tiếng Việt hoặc tiếng Pháp để xem nó nghe ra gì.</p>';
+      } else {
+        body = '<h2 class="cs-topic lt-topic">' + esc(st.topic) + '</h2>' +
+          '<div class="spar-chat">' + st.history.map(bubble).join('') + liveHtml() + '</div>' +
+          (mic.error ? '<p class="cs-status">' + esc(mic.error) + '</p>' : '') +
+          (st.ended ? statsHtml()
+            : '<div class="lt-ctrl"><button type="button" class="btn-primary lt-mic' + (mic.on ? ' is-rec' : '') + '" id="ltMic">' + (mic.on ? 'Nói xong' : 'Bấm để nói') + '</button>' +
+              '<button type="button" class="link-btn" id="ltStop">Dừng phiên</button></div>');
+      }
+      document.getElementById('mainView').innerHTML = '<div class="study-wrap chunk-speak-wrap lt-wrap">' + head + body + '</div>';
+      bind();
+      var live = document.getElementById('ltLive') || document.getElementById('ltMic');
+      if (live && live.scrollIntoView) { try { live.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+    }
+    function on(id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; }
+    function bind() {
+      on('ltBack', function () { stopAll(); if (VM.ttsAdapter && VM.ttsAdapter.stop) { try { VM.ttsAdapter.stop(); } catch (_) {} } VM.state.view = 'entry'; VM.render(); });
+      on('ltShuffle', function () { st.topic = VM.talkTopics.pick(st.topic); save(); render(); });
+      on('ltStart', startSession);
+      on('ltMic', function () { if (mic.on) finishTurn('tap'); else startListening(); });
+      on('ltStop', function () { if (mic.on && heardText()) finishTurn('tap'); endSession('stop'); });
+      on('ltNew', newSession);
+      on('ltCopy', function () {
+        var txt = 'Live Talk ' + lang + ' · ' + st.topic + '\n' + st.history.map(function (h) { return (h.role === 'user' ? 'Tao: ' : 'AI: ') + h.text; }).join('\n');
+        var done = function () { if (VM.toast) VM.toast('Đã sao chép bản ghi'); };
+        try { navigator.clipboard.writeText(txt).then(done, function () { if (VM.toast) VM.toast('Không sao chép được'); }); } catch (_) { if (VM.toast) VM.toast('Không sao chép được'); }
+      });
+      var mins = document.querySelectorAll ? document.querySelectorAll('[data-lt-min]') : [];
+      Array.prototype.forEach.call(mins, function (b) { b.onclick = function () { st.minutes = Number(b.getAttribute('data-lt-min')) || 10; save(); render(); }; });
+      var plays = document.querySelectorAll ? document.querySelectorAll('[data-lt-play]') : [];
+      Array.prototype.forEach.call(plays, function (b) {
+        b.onclick = function () {
+          var h = st.history[Number(b.getAttribute('data-lt-play'))];
+          if (h && VM.ttsAdapter) VM.ttsAdapter.speak(h.text, lang, 1);
+        };
+      });
+    }
+
+    VM.liveTalk._stop = stopAll;
+    // Mở lại giữa phiên: hết giờ trong lúc vắng thì chốt luôn, còn giờ thì chạy tiếp.
+    if (st.started && !st.ended) { if (leftMs() <= 0) { st.ended = true; st.endedAt = st.startedAt + st.minutes * 60000; save(); } else startTick(); }
+    render();
+  }
+
+  var api = { open: openLiveTalk, joinResults: joinResults, locale: locale, _stop: null };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof VM !== 'undefined') { VM.liveTalk = api; VM.openLiveTalk = openLiveTalk; }
 })();
 
   /* === ../core/learner-level.js === */
@@ -18627,6 +19082,33 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       : 'Chưa chép được lời (' + errs.join(', ') + ').');
   }
 
+  // Từ đang học của tiếng này, chỉ đưa cho bước sửa nghe nhầm. Không mồi vào Whisper: mồi từ thì Whisper hay
+  // viết ra đúng từ đó dù người nói không nói, chấm sẽ không công bằng (xem tests/speech-score.test.js).
+  function vocabFor(lang) {
+    return VM.sttFix && VM.state ? VM.sttFix.pickVocab(VM.state.cards, lang, 30) : [];
+  }
+  function promptFor(o) { return o.prompt || ''; }
+
+  // Bản chốt → worker /stt/fix: Claude sửa chữ nghe nhầm theo ngữ cảnh (đồng âm, sai chữ, từ đang học).
+  // Tắt bằng localStorage VM_STT_FIX=0. Worker tắt, lỗi, quá 8 giây thì giữ nguyên bản máy nghe.
+  async function fixHeard(text, lang, o) {
+    var off = '';
+    try { off = localStorage.getItem('VM_STT_FIX') || ''; } catch (_) {}
+    if (off === '0' || !VM.worker || !VM.sttFix || String(text).length < 4) return null;
+    var body = { text: text, lang: lang, context: o.context || o.prompt || '', history: o.history || [], vocab: vocabFor(lang) };
+    try {
+      var j = await Promise.race([
+        VM.worker.postJson('/stt/fix', body),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('stt_fix_timeout')); }, 8000); })
+      ]);
+      return j && j.ok && j.changed && j.text ? j : null;
+    } catch (_) { return null; }
+  }
+  function fixToast(j) {
+    if (!VM.toast || !j || !j.fixes || !j.fixes.length) return;
+    VM.toast('Sửa chữ nghe nhầm: ' + j.fixes.slice(0, 3).map(function (f) { return f.from + ' → ' + f.to; }).join(', '));
+  }
+
   function emit(state, info) { if (cur && cur.opts.onState) cur.opts.onState(state, info || {}); }
 
   // Chữ tạm: chỉ khi có key Groq (turbo, nhanh) hoặc worker PC (miễn phí). Lỗi thì im lặng, bản cuối vẫn chép đủ.
@@ -18636,7 +19118,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (!seg) return;
     c.pending = true;
     try {
-      var ctx = (c.opts.prompt || '') + ' ' + c.preview.slice(-200);
+      var ctx = promptFor(c.opts) + ' ' + c.preview.slice(-200);
       var out;
       if (groqKey()) out = await viaGroq(seg.wavBlob, c.opts.lang, ctx.trim(), 'whisper-large-v3-turbo');
       else out = await viaWorker(await VM.audioPipeline.blobToBase64(seg.wavBlob), c.opts.lang, ctx.trim());
@@ -18677,11 +19159,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       var audio = await VM.audioPipeline.stop();
       if (audio && audio.objectUrl) { try { URL.revokeObjectURL(audio.objectUrl); } catch (_) {} }
       if (!audio || !audio.ok) throw new Error((audio && audio.message) || 'Chưa nghe rõ giọng, thử lại nhé.');
-      var out = await transcribe(audio, c.opts.lang, c.opts.prompt || '');
+      var out = await transcribe(audio, c.opts.lang, promptFor(c.opts));
       var text = HALLUCINATION.test(out.text) ? '' : out.text;
       if (!text) throw new Error('Chưa nghe thấy lời nói. Nói gần mic hơn rồi thử lại.');
+      var fixed = await fixHeard(text, c.opts.lang, c.opts);
       clearPreview();
-      if (c.opts.onText) c.opts.onText(text, out.engine);
+      if (fixed) fixToast(fixed);
+      if (c.opts.onText) c.opts.onText(fixed ? fixed.text : text, out.engine, { heard: text, fixes: fixed ? fixed.fixes : [] });
       on('idle', { engine: out.engine });
     } catch (e) {
       // Bản cuối lỗi mà đã có chữ tạm thì giữ chữ tạm, khỏi mất công nói.
@@ -18745,7 +19229,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     };
   }
 
-  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, append: append, previewInto: previewInto };
+  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, append: append, previewInto: previewInto, fixHeard: fixHeard, fixToast: fixToast, promptFor: promptFor };
 })();
 
   /* === core/phonetic-respell.js === */
@@ -19242,7 +19726,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
     skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true },
     // Tab Phỏng vấn: điểm từng ý 0/1/2, trôi chảy, câu sửa gọn; câu mẫu chỉ viết khi mẫu của thẻ quá dài, nên 750 token là đủ.
-    interview_grade: { group: 'deep_coach', maxTokens: 750, temperature: 0.2, thinkingBudget: 0, cache: true }
+    interview_grade: { group: 'deep_coach', maxTokens: 750, temperature: 0.2, thinkingBudget: 0, cache: true },
+    // Sửa chữ mic nghe nhầm theo ngữ cảnh (core/stt-fix.js). Người dùng đang chờ chữ hiện ra nên trần 7s; quá giờ thì giữ bản máy nghe.
+    stt_fix: { group: 'fast_single', maxTokens: 500, temperature: 0, thinkingBudget: 0, timeoutMs: 7000, cache: true }
   };
   // Việc nền: tên task riêng (bg_*) để tách chi phí khỏi Speaking trong api_usage. Đầu ra thường là mảng/đối tượng lớn nên
   // không ép json_object (json:false), không cache (mỗi lần chạy là một lần sinh mới), trần token rộng chỉ để chặn chạy lan man.
@@ -23670,6 +24156,7 @@ VM.mountClinic=(root,sync)=>{
       ] },
       { title: 'Nói · ' + ln, items: [
         { id: 'sp-sparring', t: 'Đối thoại với AI', s: 'Nói qua lại 4 lượt theo chủ đề, có tổng kết lỗi', run: function () { speak(lang, 'sparring'); } },
+        { id: 'sp-live', t: 'Live Talk', s: 'Nói liên tục quanh một chủ đề như gọi thoại (bản thử: chỉ thử mic, chưa gọi AI)', run: function () { goLang(lang); VM.render(); if (VM.openLiveTalk) VM.openLiveTalk(lang); } },
         { id: 'sp-long', t: 'Nói dài 60–90 giây', s: 'Nói một mạch theo đề, AI chấm', run: function () { speak(lang, 'long_form'); } },
         { id: 'sp-chunk', t: 'Ghép cụm thành câu', s: 'Ghép 2–3 cụm đã học thành câu của mày', run: function () { speak(lang, 'chunk'); } },
         { id: 'sp-drill', t: 'Luyện câu', s: 'Xem nghĩa, nói cả câu, so với câu mẫu', run: function () { speak(lang, 'drill'); } }
@@ -27848,6 +28335,7 @@ VM.mountClinic=(root,sync)=>{
       if (VM.state.view === 'study') VM.startSession(VM.state.energy);
       else if (VM.state.view === 'chunk_speak' && VM.openChunkSpeak) VM.openChunkSpeak();
       else if (VM.state.view === 'listen_lab' && VM.openListenLab) VM.openListenLab();
+      else if (VM.state.view === 'live_talk' && VM.openLiveTalk) VM.openLiveTalk();
       else if (VM.state.view === 'entry') VM.render();
     };
   });
