@@ -2,9 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@104">
+<meta name="vocab-ver" content="@110">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1558,6 +1558,16 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .iv .iv-next{font-weight:600}
 .iv .iv-back{margin-bottom:4px}
 .iv .iv-ai{font-size:12px}
+.um-goal{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--blue) 12%,transparent)}.um-goal.done{color:var(--green,#4ade80)}
+/* Tab "Tất cả bài": mục lục mọi chức năng */
+.cat-head h1{margin:14px 0 4px;font-size:24px}.cat-head p{margin:0 0 12px;color:var(--muted)}
+.cat-langs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.cat-langs button{padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:600}
+.cat-langs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#111}
+.cat-group{margin:18px 0 0}.cat-group h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.cat-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);min-height:56px}
+.cat-row span{display:flex;flex-direction:column;gap:2px}.cat-row b{font-size:15.5px}.cat-row small{color:var(--muted);font-size:13px;line-height:1.35}
+.cat-go{font-style:normal;color:var(--muted);font-size:22px}.cat-badge{font-style:normal;min-width:26px;text-align:center;padding:2px 8px;border-radius:999px;background:var(--accent);color:#111;font-weight:800;font-size:13px}
 
 </style>
 </head>
@@ -1582,7 +1592,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@104</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@110</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1640,7 +1650,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@104)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@110)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1681,7 +1691,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@104" };
+  var VM = { APP_VERSION: "@110" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5414,13 +5424,25 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return VM.state.dailyCounts[dk];
   };
 
+  // One effort count for both home screens: card reviews (dailyCounts) + Mastery steps that are not cards.
+  VM.dayEffort = function (d) {
+    var extra = 0;
+    try { extra = Number((VM.masteryDays && VM.masteryDays()[d]) || 0); } catch (_) {}
+    return (Number((VM.state.dailyCounts || {})[d]) || 0) + extra;
+  };
+
   VM.calcStreak = function () {
     var s = 0;
     var minReq = VM.STREAK_MIN_DAILY || 5;
+    var dayAt = function (i) { return new Date(Date.now() + 7 * 3600000 - i * 86400000).toISOString().slice(0, 10); };
+    // One missed day per 7 is forgiven (streak freeze) when the day before it was met:
+    // a single busy day should not wipe weeks of habit.
+    var lastFreeze = -99;
     for (var i = 0; i < 365; i++) {
-      var d = new Date(Date.now() + 7 * 3600000 - i * 86400000).toISOString().slice(0, 10);
-      if ((Number(VM.state.dailyCounts[d]) || 0) >= minReq) s++;
-      else if (i > 0) break;
+      if (VM.dayEffort(dayAt(i)) >= minReq) s++;
+      else if (i === 0) continue;
+      else if (i - lastFreeze > 7 && VM.dayEffort(dayAt(i + 1)) >= minReq) lastFreeze = i;
+      else break;
     }
     return s;
   };
@@ -5428,7 +5450,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   VM.getStreakStatus = function () {
     var minReq = VM.STREAK_MIN_DAILY || 5;
     var dk = VM.todayKey();
-    var todayCount = Number((VM.state.dailyCounts && VM.state.dailyCounts[dk]) || 0);
+    var todayCount = VM.dayEffort(dk);
     return {
       streak: VM.calcStreak(),
       todayCount: todayCount,
@@ -5708,6 +5730,111 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.fluencyHit = false;
     st.autoTranslatingId = '';
   };
+
+  /* === core/caret-follow.js === */
+// Keep the line with the caret visible while typing on a phone.
+// The on-screen keyboard shrinks the frame (shell syncs iframe height to visualViewport),
+// but nothing scrolled .main to the caret: typing below the fold happened blind.
+(function () {
+  var MIRROR_PROPS = ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+    'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'fontFamily', 'fontSize',
+    'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent',
+    'whiteSpace', 'wordBreak', 'overflowWrap', 'tabSize'];
+  var mirror = null;
+
+  function editable(el) {
+    if (!el || el.disabled || el.readOnly) return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    if (el.tagName === 'INPUT') return /^(text|search|url|email|number|tel|password|)$/i.test(el.type || '');
+    return !!el.isContentEditable;
+  }
+
+  // Caret top/bottom inside a textarea, in px from the textarea's border box top (before its own scroll).
+  function textareaCaret(ta) {
+    var cs = getComputedStyle(ta);
+    if (!mirror) {
+      mirror = document.createElement('div');
+      mirror.setAttribute('aria-hidden', 'true');
+      mirror.style.cssText = 'position:absolute;visibility:hidden;top:0;left:-9999px;overflow:hidden;height:auto;';
+      document.body.appendChild(mirror);
+    }
+    MIRROR_PROPS.forEach(function (p) { mirror.style[p] = cs[p]; });
+    if (cs.whiteSpace === 'normal' || !cs.whiteSpace) mirror.style.whiteSpace = 'pre-wrap';
+    mirror.style.width = ta.offsetWidth + 'px';
+    var pos = ta.selectionEnd == null ? ta.value.length : ta.selectionEnd;
+    mirror.textContent = ta.value.slice(0, pos);
+    var mark = document.createElement('span');
+    mark.textContent = '\u200b';
+    mirror.appendChild(mark);
+    var lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 16) * 1.4;
+    var top = mark.offsetTop;
+    return { top: top, bottom: top + lh };
+  }
+
+  function caretRect(el) {
+    var r = el.getBoundingClientRect();
+    if (el.tagName !== 'TEXTAREA') return { top: r.top, bottom: r.bottom };
+    var c = textareaCaret(el);
+    var top = r.top + c.top - el.scrollTop, bottom = r.top + c.bottom - el.scrollTop;
+    // Clamp to the textarea box: its own scroll already keeps the caret inside it.
+    return { top: Math.max(r.top, Math.min(top, r.bottom)), bottom: Math.min(r.bottom, Math.max(bottom, r.top)) };
+  }
+
+  function scroller(el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      var oy = getComputedStyle(p).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+    }
+    return null;
+  }
+
+  // Sticky docks (.sp-dock, .rd-bar) sit over the bottom of the scroller and hide the caret line too.
+  function bottomCover(box) {
+    var cover = 0;
+    document.querySelectorAll('.sp-dock,.rd-bar').forEach(function (d) {
+      var r = d.getBoundingClientRect();
+      if (r.height && r.top < box.bottom && r.bottom > box.bottom - 200) cover = Math.max(cover, box.bottom - r.top);
+    });
+    return cover;
+  }
+
+  function follow() {
+    var el = document.activeElement;
+    if (!editable(el)) return;
+    var vv = window.visualViewport;
+    var viewTop = vv ? vv.offsetTop : 0, viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    var sc = scroller(el);
+    var box = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    var top = Math.max(box.top, viewTop), bottom = Math.min(box.bottom, viewBottom);
+    bottom -= bottomCover({ bottom: bottom });
+    var c = caretRect(el), pad = 28, dy = 0;
+    if (c.bottom + pad > bottom) dy = c.bottom + pad - bottom;
+    else if (c.top - pad < top) dy = c.top - pad - top;
+    if (Math.abs(dy) < 2) return;
+    if (sc) sc.scrollTop += dy; else window.scrollBy(0, dy);
+  }
+
+  var raf = 0;
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () { raf = 0; try { follow(); } catch (e) {} });
+  }
+  var lastH = window.innerHeight;
+  function onResize() {
+    // The keyboard opening shrinks the frame: re-run after the layout settles.
+    var h = window.innerHeight, shrank = h < lastH;
+    lastH = h;
+    schedule();
+    if (shrank) setTimeout(schedule, 260);
+  }
+  document.addEventListener('focusin', function (e) { if (editable(e.target)) { schedule(); setTimeout(schedule, 350); } });
+  document.addEventListener('input', function (e) { if (editable(e.target)) schedule(); });
+  document.addEventListener('keyup', function (e) { if (/^(Arrow|Enter|Page|Home|End)/.test(e.key || '')) schedule(); });
+  document.addEventListener('selectionchange', schedule);
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  VM.followCaret = schedule;
+})();
 
   /* === ../adapters/storage-adapter.js === */
 (function(VM){
@@ -10020,6 +10147,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         spar.pendingSummary = Boolean(savedSpar.pendingSummary);
       }
     } catch (_) {}
+    // Giữ chủ đề vừa hiện: mở lại màn này không được tự đổi sang chủ đề khác.
+    if (!savedSpar) saveSparState();
     // Mức nói chốt lúc bắt đầu buổi và giữ nguyên tới hết buổi.
     function speakLevel() { return VM.learner && /^(fr|zh|en)$/.test(subj) ? VM.learner.speakNote(subj) : ''; }
     function learnSpeak(ev) {
@@ -15087,7 +15216,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         feedback = pos < 0 ? 'Có phần thừa ở cuối câu.' : 'Nghe lại từ vị trí ' + (pos + 1) + ' · ' + ref[pos];
       }
     } else return null;
-    return { pass, cause: pass ? '' : cause, feedback: pass ? 'Chính xác.' : feedback || 'Đáp án đối chiếu · ' + unit.answer };
+    return { pass, cause: pass ? '' : cause, feedback: pass ? 'Chính xác.' : feedback || 'Đáp án đối chiếu · ' + unit.answer.split('|').join(' hoặc ') };
   }
   // Reconsider only free responses. Preserve exact transcription, executable SQL
   // and arithmetic checks. A retry requiring a calculation still needs the work.
@@ -16567,7 +16696,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         };
       });
     }
-    step1();
+    // The language was already picked on the home screen: ask only the level.
+    if (opts.askLang || LANGS.indexOf(lang0) < 0) step1(); else step2();
   }
   function maybeOnboard(lang) {
     if (typeof document === 'undefined' || shown[lang] || !needsOnboarding(lang)) return false;
@@ -21632,6 +21762,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     u.open = id; u.sql = c.starter || ''; u.hints = 0; u.tries = 0; u.out = null; u.peek = false;
     if (VM.state.view === 'entry') VM.render();
   }
+  // Mục lục mở thẳng ca kế tiếp (hoặc ca 1 khi đã giải hết).
+  VM.openNextSqlCase = function () {
+    var C = VM.sqlCases; if (!C) return;
+    var next = C.nextCase(load().solved) || C.CASES[0];
+    VM.state.domain = 'ops_mgmt';
+    openCase(next.id);
+  };
   function insertAtCursor(text) {
     var ta = document.getElementById('cvSql');
     if (!ta) return;
@@ -21914,6 +22051,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       output.textContent = [res.columns.join('  ·  '),...res.rows.slice(0,20).map(r=>r.join('  ·  ')),res.total+' dòng'].join('\n');
     } catch (e) { output.textContent = e.message; }
   }
+  // One-line answers: Enter submits (the submit button is often under the phone keyboard).
+  function short(u,session) { return !session.voice && ['intuition','language','formula','scenario'].includes(u.kind); }
   function controls(u,session) {
     const audio = u.kind === 'language', voice = session.voice;
     const speak = voice === 'role' || voice === 'shadow';
@@ -21933,7 +22072,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       (voice==='shadow'?'<p lang="'+esc(u.lang)+'">'+esc(u.answer)+'</p><b>Nhại lại câu vừa nghe.</b>':'')+
       (speak?'<button id="um-record" type="button">Thu âm · '+(voice==='role'?45:30)+' giây</button>':'')+
       '<label for="um-answer">'+label+'</label><textarea '+(code?'class="um-code" ':'')+(speak?'readonly ':'')+
-      'required id="um-answer" rows="'+(code?6:u.kind==='intuition'||audio?2:5)+'" maxlength="5000" spellcheck="false">'+esc(session.draft)+'</textarea>'+
+      'required id="um-answer" enterkeyhint="'+(short(u,session)?'done':'enter')+'" rows="'+(code?6:u.kind==='intuition'||audio?2:5)+'" maxlength="5000" spellcheck="false">'+esc(session.draft)+'</textarea>'+
       (u.kind==='sql'?'<button id="um-run" type="button">Chạy thử</button><pre id="um-output" aria-live="polite"></pre>':'')+
       '<p id="um-msg" aria-live="polite"></p><button class="um-primary" id="um-submit">'+
       (u.kind==='teach' && !session.exchange?'Nhận câu phản biện':u.kind==='boss'?'Nộp bài':'Kiểm tra')+'</button>';
@@ -22002,8 +22141,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const done = () => {
       store(null);
       step.innerHTML = '<span class="um-kicker">Hết phiên</span><h1>+'+Math.max(0,m.stats.xp-s.xp)+' XP</h1>'+
-        '<p>Tiến độ toàn bộ kỹ năng · '+pct(s.before)+' → '+pct(progress())+'</p><button class="um-primary" id="um-end">Xem cây kỹ năng</button>';
+        '<p>Tiến độ toàn bộ kỹ năng · '+pct(s.before)+' → '+pct(progress())+'</p>'+
+        (ctx.again?'<button class="um-primary" id="um-again">Học tiếp một phiên →</button><button id="um-end">Về Hôm nay</button>':
+          '<button class="um-primary" id="um-end">Xem cây kỹ năng</button>');
       $('um-end').onclick = leave;
+      if ($('um-again')) $('um-again').onclick = ()=>{ if (!ctx.again()) { VM.toast('Hết bài đến hạn hôm nay. Mai gặp lại!'); leave(); } };
     };
     if (!item) { done(); return; }
     const n = m.nodes[item.node], state = m.states[item.node] || E.fresh();
@@ -22027,18 +22169,26 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const showResult = result => {
       VM.stopMasteryPlayer();
       const tryAgain = (u.kind==='sql' && !result.pass) || item.mode==='learn' && state.stage===item.stage && !state.passed;
-      step.innerHTML = '<span class="um-kicker">'+(result.pass?'Đạt':'Cần luyện lại')+'</span><h2>'+
-        (result.proof?'Đã lưu bằng chứng thành thạo':result.pass?'Hoàn thành chặng':esc(labels[result.cause]))+'</h2>'+
+      step.innerHTML = '<span class="um-kicker">'+(result.pass?'Đạt':result.slow?'Đúng · quá giờ':'Cần luyện lại')+'</span><h2>'+
+        (result.proof?'Đã lưu bằng chứng thành thạo':result.pass?'Hoàn thành chặng':result.slow?'Nhớ đúng rồi':esc(labels[result.cause]))+'</h2>'+
         (u.kind==='sql' && result.score!=null?'<strong>'+result.score+'/100 · '+(result.pass?'SQL đúng':'Điểm ý tưởng')+'</strong>':'')+
         '<p>'+esc(result.feedback)+'</p>'+VM.aiBadge(result.ai)+
         (u.kind==='sql'?'<details open><summary>SQL mẫu</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.answer.replace(/ (FROM|WHERE|GROUP BY|HAVING|ORDER BY|LEFT JOIN|JOIN) /gi,'\n$1 '))+'</pre></details>':'')+
         (card?'<p>'+esc(card.word)+' · '+esc(card.meaning_vi)+'</p>':'')+
+        (!result.pass && !card && u.kind!=='sql' && u.answer && !/Đáp án đối chiếu/.test(result.feedback||'')?
+          '<details><summary>Xem đáp án mẫu</summary><p style="white-space:pre-wrap">'+esc(u.answer.split('|')[0])+'</p></details>':'')+
         (result.pass?'<p>Nắm vững · '+pct(result.before)+' → '+pct(result.after)+'</p>':
-          '<p>Đã ghi lỗi. Lần ôn tới sẽ tập trung vào phần này.</p>')+
+          '<p>'+(result.slow?'Lần ôn tới sẽ gặp lại sớm để nhanh hơn.':'Đã ghi lỗi. Lần ôn tới sẽ tập trung vào phần này.')+'</p>')+
         (tryAgain && result.pass?'<p>Cần thêm một lần chứng minh độc lập để đạt ngưỡng 80%.</p>':'')+
         '<button class="um-primary" id="um-next">'+(tryAgain?'Thử lại':s.index+1===s.plan.length?'Tổng kết':'Tiếp tục →')+'</button>'+
-        (tryAgain?'<button id="um-later">Để lúc khác</button>':'');
+        (tryAgain?(s.plan.slice(s.index+1).some(x=>x.node!==item.node)?'<button id="um-skip">Bỏ qua, sang bài kế</button>':'')+'<button id="um-later">Để lúc khác</button>':'');
       $('um-next').onclick = ()=>advance(tryAgain);
+      // A wall you cannot pass should not end the whole session: the miss is logged, move on.
+      // Later stages of the same skill need this one first, so skip them too.
+      if ($('um-skip')) $('um-skip').onclick = ()=>{
+        while (s.index+1<s.plan.length && s.plan[s.index+1].node===item.node && s.plan[s.index+1].mode==='learn') s.index++;
+        advance(false);
+      };
       if ($('um-later')) $('um-later').onclick = ()=>{store(null);leave();};
     };
     if (s.result) { showResult(s.result); return; }
@@ -22047,7 +22197,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const headline = card?'Thẻ đến hạn':n.title;
     step.innerHTML = '<div class="um-line"><span class="um-kicker">'+(s.index+1)+' / '+s.plan.length+' · '+
       (item.target?'Gỡ lỗi · '+esc(labels[item.target]):item.mode==='review'?'Ôn tập':names[item.stage])+'</span><span id="um-clock"></span></div>'+
-      '<h1>'+esc(headline)+'</h1><small>Xác suất dự đoán '+pct(variant.p)+'</small>'+
+      '<h1>'+esc(headline)+'</h1><small>Vừa sức · khả năng làm đúng ~'+pct(variant.p)+'</small>'+
       (item.target && item.stage!==4?'<p>'+esc(C.repairs[item.target])+'</p>':'')+
       '<form id="um-answer-form">'+controls(u,s)+'</form>';
     const answer = /** @type {HTMLTextAreaElement} */ ($('um-answer')), msg = $('um-msg');
@@ -22067,6 +22217,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const exit = /** @type {HTMLButtonElement} */ ($('um-exit'));
     let useLocal=false;
     if(u.kind==='sql') VM.sqlEditor(answer);
+    answer.onkeydown = e=>{
+      if (e.key!=='Enter' || e.isComposing || e.shiftKey) return;
+      if (!(e.ctrlKey || e.metaKey) && !short(u,s)) return;
+      e.preventDefault();
+      submit.click();
+    };
     answer.oninput = ()=>{ useLocal=false; msg.textContent=''; s.draft=answer.value;store(s); };
     if ($('um-audio')) {
       $('um-audio').onclick = ()=>say(u,1);
@@ -22091,8 +22247,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       answer.readOnly = true;
       const sent = Date.now();
       try {
-        let grade = remaining()<=0 && u.kind!=='sql' ? {pass:false,cause:'recall',feedback:'Hết thời gian. Thử lại với nhịp chậm hơn.'} :
-          await C.gradeFixed(u,value,useLocal?null:async request=>{
+        const late = remaining()<=0 && u.kind!=='sql' ? Math.floor((Date.now()-s.start)/1000)-variant.sec : 0;
+        let grade = await C.gradeFixed(u,value,useLocal?null:async request=>{
             msg.textContent='Đang kiểm tra cách diễn đạt khác…';
             return VM.worker.postJson('/mastery/evaluate',request);
           });
@@ -22116,6 +22272,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           store(s); play(); return;
         }
         if (typeof grade.pass !== 'boolean') throw Error('Chưa nhận được kết quả chấm.');
+        // Over time stays a miss for the time-calibrated model, but the learner sees the answer was right.
+        if (late>0) grade = grade.pass ? {...grade,pass:false,slow:true,cause:'recall',
+          feedback:'Đúng rồi, chỉ chậm hơn '+late+' giây. Lần sau nhớ nhanh hơn là qua.'} :
+          {...grade,cause:grade.cause||'recall',feedback:'Hết giờ. '+(grade.feedback||'')};
         if (grade.pass && n && u.kind==='language') {
           if (!s.voice) { s.dictation=value; s.voice='shadow'; }
           else { s.shadow=value; s.voice='role'; }
@@ -22130,7 +22290,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (card) {
           const latest = getCard();
           if (!latest || latest.status!=='LEARNING') throw Error('Thẻ không còn trong lịch ôn.');
-          review = VM.crossModal.prepareReview(latest,grade.pass?3:1,'um_'+s.id,event.at);
+          review = VM.crossModal.prepareReview(latest,grade.pass?3:grade.slow?2:1,'um_'+s.id,event.at);
           event.memory = VM.migrateCardToFsrs(review,event.at);
         }
         await VM.masteryLog.append(event,review);
@@ -22595,6 +22755,8 @@ function toggleMic(input,b,lang){
  rec=r;b.textContent='⏹ Dừng'
 }
 VM.clinicRows=data=>{rows=data}
+// Mục lục chọn thẳng một bộ (pq, interview, zh, fr).
+VM.clinicOpen=m=>{if(!banks[m])return;mode=m;level='';output='';opened=false;i=pick()}
 function stat(j){return state(rows.map(x=>x.event),keyOf(mode,j),Date.now())}
 const btn=(action,label,on=false)=>'<button type="button" data-c="'+action+'" aria-pressed="'+on+'">'+esc(label)+'</button>'
 function pick(){
@@ -22607,7 +22769,7 @@ VM.mountClinic=(root,sync)=>{
  const draw=()=>VM.mountClinic(root,sync)
  const bank=banks[mode],gap=mode==='zh'||mode==='fr'
  const total=m=>banks[m].filter((_,j)=>rows.some(r=>r.event.node===keyOf(m,j)&&r.event.pass)).length
- let html='<section class="um-hero clinic"><div class="um-line"><b>Ôn phỏng vấn · Thống kê sản xuất</b><small>'+total('pq')+'/10 Power Query · '+total('interview')+'/9 phỏng vấn</small></div><div class="clinic-actions">'+[['pq','Power Query'],['interview','Phỏng vấn'],['zh','Nền HSK'],['fr','Nền tiếng Pháp']].map(([m,title])=>btn(m,title,mode===m)).join('')+'</div>'
+ let html='<section class="um-hero clinic"><div class="um-line"><b>Ôn phỏng vấn · Thống kê sản xuất</b><small>'+total('pq')+'/10 Power Query · '+total('interview')+'/9 phỏng vấn</small></div><div class="clinic-actions">'+[['pq','Power Query'],['interview','Phỏng vấn thống kê'],['zh','Nền HSK'],['fr','Nền tiếng Pháp']].map(([m,title])=>btn(m,title,mode===m)).join('')+'</div>'
  let task,answer,tip,key,step
  if(mode){
  const status=bank.map((_,j)=>stat(j))
@@ -22992,16 +23154,13 @@ VM.mountClinic=(root,sync)=>{
       else localStorage.removeItem('VM_QUEST');
     } catch (_) {}
   }
+  VM.masteryDays = () => (model && model.stats && model.stats.days) || {};
   function momentum() {
-    const { days, today, combo, xp } = model.stats;
-    let streak = 0;
-    for (let i = 0; i < 3650; i++) {
-      const d = E.day(Date.now()-i*86400000);
-      const effort = (days[d] || 0) + Number(VM.state.dailyCounts[d] || 0);
-      if (effort >= 5) streak++;
-      else if (i) break;
-    }
-    return '<div class="um-stats"><span><b>' + streak + '</b> ngày bền</span><span><b>' + xp +
+    const { combo, xp, today } = model.stats;
+    const st = VM.getStreakStatus();
+    const goal = st.todayDone ? '<span class="um-goal done">✓ Đủ hôm nay</span>' :
+      '<span class="um-goal" title="Đủ '+st.minDaily+' lượt mỗi ngày để giữ chuỗi. Lỡ 1 ngày mỗi tuần vẫn giữ.">Hôm nay <b>'+st.todayCount+'/'+st.minDaily+'</b></span>';
+    return '<div class="um-stats"><span><b>' + st.streak + '</b> ngày bền</span>'+goal+'<span><b>' + xp +
       '</b> XP</span><span>Combo <b>×' + E.multiplier(today === E.day(Date.now()) ? combo : 0) + '</b></span></div>';
   }
   function radar() {
@@ -23093,6 +23252,33 @@ VM.mountClinic=(root,sync)=>{
     checkpoint(session);
     play();
   }
+  // Mục lục: liệt kê từng cây kỹ năng và mở phiên của đúng cây đó.
+  VM.masteryDomainList = () => model.domains.map(d => ({ id:d.id, title:d.title,
+    done:d.nodes.filter(n=>model.states[n.id] && model.states[n.id].passed).length, total:d.nodes.length }));
+  VM.masteryStart = id => {
+    if (!model.domains.some(d=>d.id===id)) return false;
+    focus(id);
+    // Chọn đúng cây nào thì chỉ học cây đó: bỏ thẻ từ vựng và bài của cây khác ra khỏi phiên.
+    let plan = E.quest(model,VM.state.cards,Date.now(),id).plan.filter(x=>model.nodes[x.node] && model.nodes[x.node].domain===id);
+    if (!plan.length) {
+      const d = model.domains.find(x=>x.id===id);
+      const n = d.nodes.find(x=>!model.states[x.id].passed && x.parents.every(p=>model.states[p] && model.states[p].passed)) ||
+        d.nodes.find(x=>!model.states[x.id].passed);
+      if (!n) return false;
+      const s = model.states[n.id];
+      plan = [1,2,3,4].filter(i=>i>=s.stage).map(stage=>({node:n.id,stage,offset:0,target:'',mode:'learn'}));
+    }
+    begin(plan);
+    return true;
+  };
+  // "Học tiếp" on the end screen: next quest for the same focus, false when nothing is due.
+  function again() {
+    const d = model.domains.find(x=>x.id===selected) || model.domains[0];
+    const {plan} = E.quest(model,VM.state.cards,Date.now(),d.id);
+    if (!plan.length) return false;
+    begin(plan);
+    return true;
+  }
   function leave() {
     VM.stopMasteryPlayer();
     session = null;
@@ -23101,7 +23287,7 @@ VM.mountClinic=(root,sync)=>{
   }
   function play() {
     if (!active() || !session) return;
-    VM.playMastery({ session, model, checkpoint, leave, sync:synchronize, play, momentum, labels, transferReviews });
+    VM.playMastery({ session, model, checkpoint, leave, sync:synchronize, play, momentum, labels, transferReviews, again });
   }
   VM.renderMastery = function (main,tabs) {
     if (!loading) init();
@@ -23116,12 +23302,12 @@ VM.mountClinic=(root,sync)=>{
     const oldFocus = resume && saved.plan.find(x=>x.mode==='learn');
     const resumeFirst = resume && (!plan.length || !oldFocus || model.nodes[oldFocus.node].domain===d.id);
     main.innerHTML = '<div class="entry-wrap um">'+tabs+'<div class="um-head">'+momentum()+
-      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div id="clinic"></div><div id="insp"></div><div class="um-columns"><div><section class="um-hero">'+
+      '<button id="um-add" '+(loaded?'':'disabled')+'>＋ Chủ đề</button></div><div class="um-columns"><div><section class="um-hero">'+
       '<div class="um-line"><span class="um-kicker">Nhiệm vụ hôm nay</span><span>'+(seconds?'~'+Math.round(seconds/60)+' phút':'')+'</span></div>'+
       '<h1>'+esc(title)+'</h1><p>'+esc(next?model.domains.find(x=>x.id===model.nodes[next.node].domain).title:'Chọn một kỹ năng để luyện thêm.')+'</p>'+
       '<div class="um-mix"><span><b>'+due+'</b> Ôn tập</span><span><b>'+repairs+'</b> Sửa lỗi</span><span><b>'+(next?1:0)+'</b> Kỹ năng</span></div>'+
       '<button class="um-primary" id="um-go" '+((!plan.length && !resume) || !loaded?'disabled':'')+'>'+(resumeFirst?'Tiếp tục phiên':plan.length?'Bắt đầu ngay →':'Hết bài đến hạn')+'</button>'+
-      (resume && plan.length?'<button id="um-new">'+(resumeFirst?'Bắt đầu phiên mới':'Tiếp tục · '+esc(model.nodes[oldFocus.node].title))+'</button>':'')+'</section><small class="um-status">'+esc(status)+'</small></div>'+
+      (resume && plan.length?'<button id="um-new">'+(resumeFirst?'Bắt đầu phiên mới':'Tiếp tục · '+esc(model.nodes[oldFocus.node].title))+'</button>':'')+'<button type="button" id="um-all">Chọn bài khác · xem tất cả</button></section><small class="um-status">'+esc(status)+'</small><div id="clinic"></div><div id="insp"></div></div>'+
       '<div><nav aria-label="Tiến độ">'+['Cây kỹ năng','Radar chữ T','Sổ học'].map((name,i)=>{
         const p = ['tree','radar','evidence'][i];
         return '<button aria-pressed="'+(p===panel)+'" data-panel="'+p+'">'+name+'</button>';
@@ -23139,6 +23325,7 @@ VM.mountClinic=(root,sync)=>{
     const selector = /** @type {HTMLSelectElement} */ ($('um-domain'));
     if (selector) selector.onchange = ()=>{focus(selector.value);paint();};
     $('um-add').onclick = topic;
+    $('um-all').onclick = ()=>{ VM.state.domain='catalog'; VM._userNavigatedToEntry=true; VM.render(); };
     const resumeSaved = ()=>{session=saved;play();};
     $('um-go').onclick = resumeFirst ? resumeSaved : ()=>begin(plan);
     if ($('um-new')) $('um-new').onclick = resumeFirst ? ()=>begin(plan) : resumeSaved;
@@ -23150,6 +23337,166 @@ VM.mountClinic=(root,sync)=>{
   };
 })();
 
+  /* === ui/catalog.js === */
+// Tab "Tất cả bài": mọi chức năng học ở một chỗ, nhóm theo việc muốn luyện.
+// Mỗi dòng bấm một lần là vào đúng bài đó, không qua gợi ý hay màn chọn trung gian.
+(function () {
+  'use strict';
+  var esc = VM.esc;
+  var LS_LANG = 'VM_CAT_LANG';
+  var NAMES = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
+  function pickedLang() {
+    var l = '';
+    try { l = localStorage.getItem(LS_LANG) || ''; } catch (_) {}
+    if (!NAMES[l]) l = NAMES[VM.state.lang] ? VM.state.lang : 'en';
+    return l;
+  }
+  function due(filter) {
+    var now = Date.now();
+    return (VM.state.cards || []).filter(function (c) {
+      return String(c.status || 'LEARNING') === 'LEARNING' && (Number(c.due) || 0) <= now && filter(c);
+    }).length;
+  }
+  function langDomain(c) { return (VM.cardDomain ? VM.cardDomain(c) : 'languages') === 'languages'; }
+
+  // Chuyển sang tab/ngôn ngữ của bài rồi mới mở bài, để mọi màn con đọc đúng ngữ cảnh.
+  function goLang(lang) {
+    var st = VM.state;
+    st.domain = 'languages'; st.lang = lang; st.activeLang = lang; st.levelFilter = 'all'; st.pickLang = false;
+    VM._userNavigatedToEntry = true;
+    VM._skipOnboardUntil = Date.now() + 3000; // người học đã tự chọn bài: không chen màn hỏi trình độ lên trên bài
+    if (VM.syncLangPillsUi) VM.syncLangPillsUi();
+    if (VM.syncDomainPillsUi) VM.syncDomainPillsUi();
+  }
+  function goDomain(dom) {
+    var st = VM.state;
+    st.domain = dom; st.lang = 'all'; st.levelFilter = 'all'; st.pickLang = false;
+    VM._userNavigatedToEntry = true;
+    if (VM.syncDomainPillsUi) VM.syncDomainPillsUi();
+  }
+  function review(lang, energy) {
+    goLang(lang);
+    if (VM.state.exerciseMode === 'listen_pinyin' || VM.state.exerciseMode === 'type_speak') VM.state.exerciseMode = 'auto';
+    VM.startSession(energy);
+    if (VM.state.view !== 'study') { VM.render(); VM.toast('Chưa có thẻ ' + NAMES[lang] + ' để ôn. Thêm thẻ mới hoặc đọc bài để lưu cụm.'); }
+  }
+  function speak(lang, tab) {
+    goLang(lang);
+    try { localStorage.setItem('VM_VG_TAB', tab); } catch (_) {}
+    VM.render();
+    if (VM.openChunkSpeak) VM.openChunkSpeak();
+  }
+  // Ôn phỏng vấn, Nền HSK/Pháp và Inspire nằm trong màn Hôm nay: mở đúng bộ rồi cuộn tới.
+  function onToday(anchor, before) {
+    if (before) before();
+    goDomain('mastery');
+    VM.render();
+    setTimeout(function () {
+      var el = document.getElementById(anchor);
+      if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 120);
+  }
+
+  function actions(lang) {
+    var langDue = due(function (c) { return langDomain(c) && c.lang === lang; });
+    var skillDue = due(function (c) { return VM.cardDomain && VM.cardDomain(c) === 'ops_mgmt'; });
+    var ln = NAMES[lang];
+    var groups = [
+      { title: 'Ôn từ vựng · ' + ln, items: [
+        { id: 'rv-mid', t: 'Ôn thẻ đến hạn', s: langDue ? langDue + ' thẻ đang chờ, app chấm và hẹn ngày ôn' : 'Hết thẻ đến hạn, học thêm thẻ sắp tới', n: langDue, run: function () { review(lang, 'mid'); } },
+        { id: 'rv-low', t: 'Ôn nhẹ 5 thẻ', s: 'Trắc nghiệm, không cần nói, khoảng 5 phút', run: function () { review(lang, 'low'); } },
+        { id: 'rv-high', t: 'Ôn kỹ 15 thẻ', s: 'Câu khó hơn, khoảng 30 phút', run: function () { review(lang, 'high'); } }
+      ] },
+      { title: 'Nói · ' + ln, items: [
+        { id: 'sp-sparring', t: 'Đối thoại với AI', s: 'Nói qua lại 4 lượt theo chủ đề, có tổng kết lỗi', run: function () { speak(lang, 'sparring'); } },
+        { id: 'sp-long', t: 'Nói dài 60–90 giây', s: 'Nói một mạch theo đề, AI chấm', run: function () { speak(lang, 'long_form'); } },
+        { id: 'sp-chunk', t: 'Ghép cụm thành câu', s: 'Ghép 2–3 cụm đã học thành câu của mày', run: function () { speak(lang, 'chunk'); } },
+        { id: 'sp-drill', t: 'Luyện câu', s: 'Xem nghĩa, nói cả câu, so với câu mẫu', run: function () { speak(lang, 'drill'); } }
+      ] },
+      { title: 'Nghe và đọc · ' + ln, items: [
+        { id: 'in-listen', t: 'Luyện nghe', s: 'Nghe từng đoạn ngắn rồi nhại lại', run: function () { goLang(lang); VM.render(); if (VM.openListenLab) VM.openListenLab(); } },
+        { id: 'in-read', t: 'Phòng Đọc', s: 'Đọc bài ngắn hoặc dán bài, chạm cụm để tra và lưu thẻ', run: function () { goLang(lang); VM.render(); if (VM.openReaderDrawer) VM.openReaderDrawer(lang); } }
+      ] }
+    ];
+    var base = [];
+    if (lang === 'fr') {
+      base.push({ id: 'fr-conj', t: 'Chia động từ 6 ngôi', s: 'Quét Je → Ils, có bảng đối chiếu', run: function () {
+        goLang('fr'); var st = VM.state; st.conjScope = 'exam24'; st.conjSweep = null; st.drillRecentInf = [];
+        VM.startDrillArena('infinite', ''); document.getElementById('drawerRoad').classList.add('open'); } });
+      base.push({ id: 'fr-base', t: 'Nền tiếng Pháp', s: 'Sàng lọc lỗ hổng theo nhóm, ôn lại sau 1, 3, 7 ngày', run: function () { onToday('clinic', function () { VM.clinicOpen && VM.clinicOpen('fr'); }); } });
+    }
+    if (lang === 'zh') {
+      base.push({ id: 'zh-base', t: 'Nền HSK', s: 'Sàng lọc lỗ hổng HSK theo nhóm', run: function () { onToday('clinic', function () { VM.clinicOpen && VM.clinicOpen('zh'); }); } });
+      base.push({ id: 'zh-triage', t: 'Rà nhanh HSK 1–4', s: 'Lọc từ đã biết, nạp từ chưa biết thành thẻ', run: function () { goLang('zh'); VM.render(); if (VM.openHskTriage) VM.openHskTriage(); } });
+    }
+    if (base.length) groups.push({ title: 'Nền tảng · ' + ln, items: base });
+
+    var skills = [
+      { id: 'sk-sql', t: 'Vụ án SQL', s: 'Gõ SQL thật để phá án, mỗi ca khoảng 5 phút', run: function () { goDomain('ops_mgmt'); if (VM.openNextSqlCase) VM.openNextSqlCase(); else VM.render(); } }
+    ];
+    (VM.masteryDomainList ? VM.masteryDomainList() : []).forEach(function (d) {
+      skills.push({ id: 'ms-' + d.id, t: d.title, s: 'Cây kỹ năng · ' + d.done + '/' + d.total + ' chặng đạt', run: function () {
+        goDomain('mastery');
+        if (!VM.masteryStart || !VM.masteryStart(d.id)) { VM.render(); VM.toast('Cây này chưa có bài đến hạn. Chọn một chặng trong Cây kỹ năng.'); }
+      } });
+    });
+    skills.push({ id: 'sk-cards', t: 'Ôn thẻ kỹ năng', s: skillDue ? skillDue + ' thẻ đến hạn' : 'Ôn thẻ SQL, Power Query, vận hành', n: skillDue, run: function () {
+      goDomain('ops_mgmt'); VM.startSession('mid');
+      if (VM.state.view !== 'study') { VM.render(); VM.toast('Chưa có thẻ kỹ năng để ôn. Nạp bộ thẻ ở mục Tiến độ và kho thẻ.'); }
+    } });
+    groups.push({ title: 'Kỹ năng công việc', items: skills });
+
+    groups.push({ title: 'Phỏng vấn', items: [
+      { id: 'iv-lab', t: 'Luyện phỏng vấn', s: 'Nói câu trả lời, AI chấm ý và độ trôi chảy', run: function () { goDomain('interview'); VM.render(); } },
+      { id: 'iv-stats', t: 'Phỏng vấn thống kê', s: 'Thống kê sản xuất · 9 câu chấm theo tiêu chí', run: function () { onToday('clinic', function () { VM.clinicOpen && VM.clinicOpen('interview'); }); } },
+      { id: 'iv-pq', t: 'Power Query', s: '10 bài thực hành với 4 file CSV', run: function () { onToday('clinic', function () { VM.clinicOpen && VM.clinicOpen('pq'); }); } }
+    ] });
+    groups.push({ title: 'Thử thách', items: [
+      { id: 'ch-today', t: 'Nhiệm vụ hôm nay', s: 'App tự trộn ôn tập, sửa lỗi và một kỹ năng mới', run: function () { goDomain('mastery'); VM.render(); } },
+      { id: 'ch-inspire', t: 'Inspire 30 ngày', s: 'Mỗi ngày một bài nói tiếng Pháp, AI chấm', run: function () { onToday('insp'); } }
+    ] });
+    groups.push({ title: 'Thêm nội dung', items: [
+      { id: 'add-card', t: 'Thêm thẻ mới', s: 'Gõ từ hoặc dán danh sách, AI điền nghĩa và ví dụ', run: function () { if (VM.openAddCardDrawer) VM.openAddCardDrawer(); } },
+      { id: 'path', t: 'Lộ trình', s: 'Xem và chỉnh lộ trình học', run: function () { if (VM.openPath) VM.openPath(); } }
+    ] });
+    return groups;
+  }
+
+  VM.renderCatalog = function (main, tabsHtml) {
+    var lang = pickedLang();
+    var groups = actions(lang);
+    var all = {};
+    main.innerHTML = '<div class="entry-wrap cat">' + tabsHtml +
+      '<div class="cat-head"><h1>Chọn bài để học</h1><p>Mọi chức năng ở đây. Chạm một dòng là vào bài ngay.</p>' +
+      '<div class="cat-langs" role="group" aria-label="Ngôn ngữ cho phần Ngoại ngữ">' + Object.keys(NAMES).map(function (l) {
+        return '<button type="button" data-cat-lang="' + l + '" aria-pressed="' + (l === lang) + '">' + NAMES[l] + '</button>';
+      }).join('') + '</div></div>' +
+      groups.map(function (g) {
+        return '<section class="cat-group"><h2>' + esc(g.title) + '</h2>' + g.items.map(function (it) {
+          all[it.id] = it;
+          return '<button type="button" class="cat-row" data-cat="' + esc(it.id) + '"><span><b>' + esc(it.t) + '</b><small>' + esc(it.s) + '</small></span>' +
+            (it.n ? '<i class="cat-badge">' + it.n + '</i>' : '<i class="cat-go" aria-hidden="true">›</i>') + '</button>';
+        }).join('') + '</section>';
+      }).join('') + '</div>';
+    main.querySelectorAll('[data-dom]').forEach(function (b) {
+      b.onclick = function () { goDomain(b.getAttribute('data-dom') || 'languages'); VM.render(); };
+    });
+    main.querySelectorAll('[data-cat-lang]').forEach(function (b) {
+      b.onclick = function () {
+        try { localStorage.setItem(LS_LANG, b.getAttribute('data-cat-lang')); } catch (_) {}
+        VM.renderCatalog(main, tabsHtml);
+      };
+    });
+    main.querySelectorAll('[data-cat]').forEach(function (b) {
+      b.onclick = function () {
+        var it = all[b.getAttribute('data-cat')];
+        try { localStorage.setItem('VM_CAT_LAST', it.id); } catch (_) {}
+        it.run();
+      };
+    });
+  };
+})();
+
   /* === ui/entry-view.js === */
   var TAB_LABEL = { languages: 'Ngoại ngữ', cs_ai: 'CS & AI', ops_mgmt: 'Kỹ năng', mix: 'Trộn', radar: 'Radar' };
   var LANG_NAME = { fr: 'Tiếng Pháp', zh: 'Tiếng Trung', en: 'Tiếng Anh' };
@@ -23157,7 +23504,8 @@ VM.mountClinic=(root,sync)=>{
 
   TAB_LABEL.mastery = 'Hôm nay';
   TAB_LABEL.interview = 'Phỏng vấn';
-  var MAIN_TABS = ['mastery', 'languages', 'ops_mgmt', 'interview'];
+  TAB_LABEL.catalog = 'Tất cả';
+  var MAIN_TABS = ['mastery', 'catalog', 'languages', 'ops_mgmt', 'interview'];
   VM.entryTabs = function (dom) { return MAIN_TABS.indexOf(dom) >= 0 ? MAIN_TABS : MAIN_TABS.concat(dom); };
   var LS_TOOLS = 'VM_TOOLS_OPEN';
   function toolsOpen() { try { return localStorage.getItem(LS_TOOLS) === '1'; } catch (_) { return false; } }
@@ -23189,6 +23537,10 @@ VM.mountClinic=(root,sync)=>{
 
     if (dom === 'mastery' && VM.renderMastery) {
       VM.renderMastery(main, domainTabsHtml);
+      return;
+    }
+    if (dom === 'catalog' && VM.renderCatalog) {
+      VM.renderCatalog(main, domainTabsHtml);
       return;
     }
     if (dom === 'interview' && VM.renderInterview) {
@@ -23329,8 +23681,11 @@ VM.mountClinic=(root,sync)=>{
       if (pickLang && !st.pickLang) btnsHtml += '<button type="button" class="btn-sec home-second" id="btnPickLang">Học việc khác</button>';
     } else if (pickLang) {
       if (!st.pickLang) btnsHtml = '<button type="button" class="btn-primary" id="btnPickLang">Học ngay</button>';
+    } else if (oneLang && dueCount) {
+      // The language is already chosen: the obvious next step is one tap away.
+      btnsHtml = '<button type="button" class="btn-primary" id="btnMainReview">Ôn ' + Math.min(dueCount, sprint) + ' thẻ đến hạn</button>';
     } else if (!oneLang) {
-      btnsHtml = '<button type="button" class="btn-primary" id="btnMainReview">Học ngay</button><p class="home-hint">Ôn ' + sprint + ' thẻ</p>';
+      btnsHtml = '<button type="button" class="btn-primary" id="btnMainReview">Học ngay</button><p class="home-hint">' + (dueCount ? 'Ôn ' + Math.min(dueCount, sprint) + ' thẻ đến hạn' : 'Hết thẻ đến hạn · học thêm ' + sprint + ' thẻ') + '</p>';
     }
     var ROW_KIND = { btnListenLab: 'k-listen', btnOpenReader: 'k-listen', btnConjExamHome: 'k-conj' };
     function row(id, title, sub) {
@@ -23377,7 +23732,7 @@ VM.mountClinic=(root,sync)=>{
       '<div class="entry-rest"' + (focusCase ? ' hidden' : '') + '>' +
       '<div class="home-head">' +
         '<h1>' + VM.esc(isLangDom ? (LANG_NAME[st.lang] || 'Ngoại ngữ') : track.label) + '</h1>' +
-        '<p>' + dueCount + ' thẻ đến hạn, hôm nay đã học ' + sk.todayCount + '/' + sk.minDaily + (sk.streak ? ', chuỗi ' + sk.streak + ' ngày' : '') + '</p>' +
+        '<p>' + dueCount + ' thẻ đến hạn, ' + (sk.todayDone ? 'hôm nay đủ chỉ tiêu (' + sk.todayCount + ' lượt)' : 'hôm nay ' + sk.todayCount + '/' + sk.minDaily + ' lượt để giữ chuỗi') + (sk.streak ? ', chuỗi ' + sk.streak + ' ngày' : '') + '</p>' +
       '</div>' +
       btnsHtml + pathHtml +
       '<div class="home-list">' + listHtml +
@@ -23416,7 +23771,7 @@ VM.mountClinic=(root,sync)=>{
         if (VM.openChunkSpeak) VM.openChunkSpeak();
       };
     });
-    if (isLangDom && VM.progressive) VM.progressive.maybeOnboard(st.lang);
+    if (isLangDom && VM.progressive && !(VM._skipOnboardUntil > Date.now())) VM.progressive.maybeOnboard(st.lang);
     var bll = document.getElementById('btnListenLab');
     if (bll) bll.onclick = function () { if (VM.openListenLab) VM.openListenLab(); };
     var bce = document.getElementById('btnConjExamHome');
@@ -27110,7 +27465,11 @@ VM.mountClinic=(root,sync)=>{
     var topProg = document.getElementById('topProg');
     var ctrls = document.getElementById('controlsView');
     if (document.body) document.body.dataset.view = st.view;
-    if (document.body) document.body.dataset.mastery = String(st.domain === 'mastery' && st.view === 'entry');
+    // Mở lại app thì về đúng tab người học dùng lần trước, không ép về Hôm nay.
+    if (st.view === 'entry' && /^(mastery|catalog|languages|ops_mgmt|interview)$/.test(st.domain || '')) {
+      try { localStorage.setItem('VM_LAST_TAB', st.domain); } catch (_) {}
+    }
+    if (document.body) document.body.dataset.mastery = String((st.domain === 'mastery' || st.domain === 'catalog') && st.view === 'entry');
     var bPrevCard = document.getElementById('btnPrevCard');
     var bNextCard = document.getElementById('btnNextCard');
     if (bPrevCard) bPrevCard.disabled = !(Array.isArray(st.gradeHistory) && st.gradeHistory.length);
@@ -27581,7 +27940,9 @@ VM.mountClinic=(root,sync)=>{
   if (VM.rehydrateStarterCards) VM.rehydrateStarterCards(VM.state.cards);
   VM.restoreSession();
   if (VM.masteryLog && VM.state.view === 'entry') {
-    VM.state.domain = 'mastery';
+    var lastTab = '';
+    try { lastTab = localStorage.getItem('VM_LAST_TAB') || ''; } catch (_) {}
+    VM.state.domain = /^(mastery|catalog|languages|ops_mgmt|interview)$/.test(lastTab) ? lastTab : 'mastery';
     VM._userNavigatedToEntry = true;
   }
   VM.render();

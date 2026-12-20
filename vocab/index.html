@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
 <meta name="mobile-web-app-capable" content="yes">
 <title>VOCAB-MINER</title>
@@ -27,6 +27,7 @@
   #sMsg { margin-top: 10px; font-weight: 700; color: #f87171; }
   #inst { display: none; position: fixed; right: 12px; bottom: 76px; z-index: 99999; background: #fbbf24; color: #09090b; border: none; padding: 11px 16px; border-radius: 24px; font-size: 14px; font-weight: 900; box-shadow: 0 3px 12px rgba(0,0,0,.45); cursor: pointer; }
   #upd { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 74px; z-index: 99999; background: #1e293b; color: #fff; border: 1px solid #334155; padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.55); cursor: pointer; white-space: nowrap; }
+  body.kb-open #inst, body.kb-open #upd { display: none !important; }
 </style>
 </head>
 <body>

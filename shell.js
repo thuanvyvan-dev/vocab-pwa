@@ -44,7 +44,13 @@
   function syncFrameViewport_() {
     var f = $('app');
     if (!f || !window.visualViewport) return;
+    // Keyboard open: the visual viewport shrinks and may pan; the frame follows both so the
+    // app's own scroller (and caret-follow.js) sees exactly the visible area.
     f.style.height = Math.round(window.visualViewport.height) + 'px';
+    f.style.top = Math.round(window.visualViewport.offsetTop) + 'px';
+    f.style.bottom = 'auto';
+    // Floating install/update pills must not sit on top of the field being typed in.
+    document.body.classList.toggle('kb-open', window.visualViewport.height < window.innerHeight * 0.8);
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncFrameViewport_);
