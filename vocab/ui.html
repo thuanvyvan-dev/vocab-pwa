@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@121">
+<meta name="vocab-ver" content="@122">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1647,7 +1647,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@121</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@122</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1705,7 +1705,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@121)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@122)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1746,7 +1746,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@121" };
+  var VM = { APP_VERSION: "@122" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7095,6 +7095,73 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   else VM.speechGate = api;
 })();
 
+  /* === ../core/hearing.js === */
+// Luật nghe dùng chung cho mọi chỗ người học nói tự do: Phỏng vấn, Live Talk, Đối thoại, luyện nói, thẻ, bài chờ chấm.
+// Thuần: không mạng, không DOM. Trình duyệt gọi máy nghe qua adapters/hearing.js, worker gọi thẳng Whisper.
+// Số đo 21/12/2026 trên 15 câu giọng thật của người dùng: khoá tiếng Anh sai 17,1% số từ (nguyên một câu tiếng Việt bị
+// dịch bịa sang tiếng Anh), tự nhận tiếng kèm câu mồi Anh–Việt và tên riêng sai 10,6%.
+(function () {
+  'use strict';
+  // Câu mồi hai thứ tiếng để Whisper giữ chỗ chêm tiếng Việt. Không chứa từ nội dung, không bao giờ mồi câu hỏi hay từ đang học.
+  var HINT = { en: 'Okay, mình nói xen tiếng Việt với English nhé.', fr: 'Bon, mình nói xen tiếng Việt với français nhé.', zh: '好的，mình nói xen tiếng Việt với 中文 nhé。' };
+  var DOUBT = -0.45, UNSURE = -1.1; // độ chắc trung bình (avg_logprob): lời rõ khoảng -0,02 tới -0,35; tiếng ồn dưới -1,1
+  function gate() { return typeof module !== 'undefined' && module.exports ? require('./speech-gate') : VM.speechGate; }
+  function talk() { return typeof module !== 'undefined' && module.exports ? require('./live-talk') : VM.liveTalkCore; }
+  function two(lang) { return String(lang || 'en').slice(0, 2).toLowerCase(); }
+  function bare(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+
+  // Tên riêng và chữ viết tắt. Từ viết hoa chỉ vì đứng đầu câu thì không tính. Thiếu tên: Tripod ra "a pod", ERP ra "ARP".
+  function namesOf(text) {
+    var s = String(text || ''), out = [], seen = {}, re = /\p{Script=Latin}[\p{Script=Latin}\p{N}]*(?:[-&'’][\p{Script=Latin}\p{N}]+)*/gu, m;
+    while ((m = re.exec(s)) && out.length < 12) {
+      var w = m[0], acronym = /^[A-Z][A-Z0-9&-]+$/.test(w), k = w.toLowerCase();
+      if (!/^\p{Lu}/u.test(w) || /^I(['’]|$)/.test(w) || seen[k]) continue;
+      if (!acronym && /(^|[.!?。！？:;\n"“(])\s*$/.test(s.slice(0, m.index))) continue;
+      seen[k] = 1; out.push(w);
+    }
+    return out;
+  }
+
+  // Bỏ chữ máy bịa: không chắc, câu chào kênh, lặp một từ, vọng lại lời mồi.
+  function clean(text, sure, o) {
+    var lang = two(o.lang), names = (o.names || []).map(bare);
+    // Cả câu chỉ là danh sách tên đã mồi ("Tripod, PCB, ERP, MES."): máy đọc lại lời mồi. Một, hai tên thì có thể là người nói thật.
+    var t = (gate().dropGhosts(text).match(/[^.!?。！？]+[.!?。！？]*\s*/g) || []).filter(function (s) {
+      var w = bare(s).split(' ');
+      return w.length < 3 || w.filter(function (x) { return names.indexOf(x) >= 0; }).length < w.length * 0.7;
+    }).join('').trim(), b = bare(t), w = b.split(' ');
+    if (!b || sure < UNSURE) return '';
+    if (w.length > 2 && w.every(function (x) { return x === w[0]; })) return '';
+    if ((w.length > 1 || b === 'mình') && (' ' + bare(HINT[lang]) + ' ').indexOf(' ' + b + ' ') >= 0) return '';
+    if (/^(thank you|thanks|you|bye|okay|so|i m sorry|mm+|hm+|uh+|um+)$/.test(b) && sure < -0.4) return '';
+    // Chữ Hán lạc vào câu tiếng Anh, Pháp, Việt là chỗ nghe hụt: hiện dấu ba chấm cho người nói thấy mà điền.
+    if (lang !== 'zh') t = t.replace(/[,，\s]*[\u3400-\u9fff]+[,，]?/g, ' …').trim();
+    return t.replace(/\s+([.,!?])/g, '$1');
+  }
+
+  // ask(lang, prompt) → { text, sure, detected, unsure, ... }. o: { lang, names, mixed, quick }.
+  // mixed: false là đọc theo mẫu hoặc chép chính tả: khoá tiếng, không mồi gì, trả nguyên chữ máy nghe để chấm công bằng.
+  async function listen(ask, o) {
+    var lang = two(o.lang), hint = o.mixed === false ? '' : HINT[lang] || '', names = o.mixed === false ? [] : o.names || [];
+    var out = await ask(hint ? 'auto' : lang, (hint + ' ' + (names.length ? names.join(', ') + '.' : '')).trim());
+    if (o.mixed === false) return Object.assign({}, out, { text: String(out.text || '').trim(), firm: true });
+    // Không chắc, hoặc đoán lạc sang tiếng thứ ba: chép lại, khoá đúng tiếng đang luyện, lấy bản chắc hơn.
+    // Bản khoá mà ngắn hẳn đi là nó đã nuốt chữ Việt: giữ bản đầu.
+    var stray = Boolean(hint && out.text && !talk().heardLangOk(out.detected, lang));
+    if (!o.quick && hint && out.text && (stray || out.sure < DOUBT)) {
+      try {
+        var again = await ask(lang, (hint + ' ' + (names.length ? names.join(', ') + '.' : '')).trim());
+        if (again.text && (stray || (again.sure > out.sure && again.text.length >= out.text.length * 0.9))) { out = again; stray = false; }
+      } catch (e) { if (e && e.message === 'abort') throw e; }
+    }
+    return Object.assign({}, out, { text: clean(out.text, out.sure, { lang: lang, names: names }), firm: !stray && out.sure >= DOUBT });
+  }
+
+  var api = { HINT: HINT, namesOf: namesOf, clean: clean, listen: listen };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.hearingRules = api;
+})();
+
   /* === ../core/stt-fix.js === */
 // Sửa chữ máy nghe nhầm (STT) theo ngữ cảnh, dùng chung cho worker (require) và PWA (VM.sttFix).
 // Chỉ sửa lỗi NGHE (từ đồng âm, gần âm, sai chữ viết, từ đang học bị nghe thành từ khác).
@@ -7117,10 +7184,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     '- a word in the wrong script or spelled in the wrong language (Japanese kana in Chinese, a French or English word written with Vietnamese or pinyin spelling, a Vietnamese word written without its diacritics or as an English word);',
     '- wrong Chinese characters for the same pinyin, or traditional characters;',
     '- a broken proper name that the context names.',
+    'Words listed as unsure are where the machine itself doubted what it heard: look there first. Sure words can still be wrong.',
     'Never fix the learner\'s own mistakes: grammar, conjugation, gender, agreement, word choice, word order, missing or extra words, fillers, repetitions. They are graded, so keep them exactly as heard.',
     'Do not translate, do not paraphrase, do not complete or shorten sentences, do not add words. When unsure, keep the original word.',
-    'Reply with JSON only: {"text":"<repaired transcript>","fixes":[{"from":"<as heard>","to":"<repaired>"}]}.',
-    'If nothing needs repair, return the original text unchanged and "fixes":[].'
+    'Reply with JSON only, listing just the repairs, never the whole transcript: {"fixes":[{"from":"<exact words as heard>","to":"<repaired words>"}]}.',
+    '"from" must be copied exactly from the transcript. If the same words also appear elsewhere and are right there, include a neighbouring word in both "from" and "to".',
+    'If nothing needs repair: {"fixes":[]}.'
   ].join('\n');
 
   function clip(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) : s; }
@@ -7150,11 +7219,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       return (h && h.role === 'user' ? 'Learner: ' : 'Partner: ') + clip(h && h.text, 300);
     }).filter(function (x) { return x.length > 10; });
     var vocab = (Array.isArray(b.vocab) ? b.vocab : []).slice(0, 40).map(function (w) { return clip(w, 40); }).filter(Boolean);
+    var unsure = (Array.isArray(b.unsure) ? b.unsure : []).slice(0, 8).map(function (w) { return clip(w, 60); }).filter(Boolean);
     var user = [
       'Main language: ' + (LANG_NAME[lang] || lang),
       b.context ? 'Topic or question: ' + clip(b.context, 500) : '',
       hist.length ? 'Recent turns:\n' + hist.join('\n') : '',
       vocab.length ? 'Words the learner is studying: ' + vocab.join(', ') : '',
+      unsure.length ? 'Unsure words: ' + unsure.map(function (w) { return '"' + w + '"'; }).join(', ') : '',
       'Transcript as heard:\n<<<' + clip(b.text, MAX_TEXT) + '>>>'
     ].filter(Boolean).join('\n');
     return { system: SYSTEM, user: user };
@@ -7185,16 +7256,23 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     try { return JSON.parse(s.slice(a, z + 1)); } catch (_) { return null; }
   }
 
+  // Thay cụm từ trọn vẹn (không đụng "shop" nằm trong "workshop"), mọi chỗ xuất hiện.
+  function swapWords(text, from, to) {
+    var esc = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return text.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + esc + '(?![\\p{L}\\p{N}])', 'giu'), function (_, before) { return before + to; });
+  }
+
   // Kết quả AI → { text, fixes, changed }. Null khi AI trả sai dạng. Sửa quá tay thì trả bản gốc (changed:false, rejected:true).
   function parseFix(raw, original) {
     var j = parseJson(raw);
-    if (!j || typeof j.text !== 'string') return null;
-    var orig = clip(original, MAX_TEXT), text = clip(j.text, MAX_TEXT + 200);
-    if (!text) return null;
-    var low = orig.toLowerCase();
+    if (!j || (typeof j.text !== 'string' && !Array.isArray(j.fixes))) return null;
+    var orig = clip(original, MAX_TEXT), low = orig.toLowerCase();
     var fixes = (Array.isArray(j.fixes) ? j.fixes : []).map(function (f) {
       return { from: clip(f && f.from, 80), to: clip(f && f.to, 80) };
     }).filter(function (f) { return f.from && f.to && f.from !== f.to && low.indexOf(f.from.toLowerCase()) >= 0; }).slice(0, 12);
+    // AI chỉ trả danh sách chỗ sửa, máy tự thay vào: nhanh hơn hẳn với bài dài và AI không có cớ viết lại cả câu.
+    var text = typeof j.text === 'string' ? clip(j.text, MAX_TEXT + 200) : fixes.reduce(function (t, f) { return swapWords(t, f.from, f.to); }, orig);
+    if (!text) return null;
     if (text === orig) return { text: orig, fixes: [], changed: false };
     var dist = levenshtein(orig.toLowerCase(), text.toLowerCase());
     if (dist > Math.max(4, MAX_CHANGE * Math.max(orig.length, text.length))) return { text: orig, fixes: [], changed: false, rejected: true };
@@ -7347,45 +7425,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     };
   }
 
-  function bytesOf(b64) {
-    var bin = atob(b64), out = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-
-  // Chép lời bằng Groq Whisper (cần key trong trình duyệt). Ném lỗi khi không gọi được; trả JSON của Groq khi được.
-  async function groqTranscribe(blob, lang, key) {
-    var fd = new FormData();
-    fd.append('file', blob, 'audio.wav');
-    fd.append('model', 'whisper-large-v3-turbo');
-    fd.append('language', String(lang).slice(0, 2));
-    fd.append('temperature', '0');
-    fd.append('response_format', 'verbose_json');
-    fd.append('timestamp_granularities[]', 'word');
-    fd.append('timestamp_granularities[]', 'segment');
-    var resp = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
-    if (!resp.ok) throw new Error('groq_http_' + resp.status);
-    return resp.json();
-  }
-
+  // Bài lưu lúc chưa có bộ nghe. Trả null khi vẫn chưa nghe được, để lần sau thử tiếp.
   async function transcribeSaved(item) {
-    var p = item.payload, key = '';
-    try { key = localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) {}
-    if (key) {
-      try {
-        var g = await groqTranscribe(new Blob([bytesOf(p.audioBase64)], { type: 'audio/wav' }), p.lang, key);
-        if (g && typeof g.text === 'string') return { text: g.text.trim(), engine: 'groq-whisper' };
-      } catch (_) {}
-    }
-    try {
-      var tr = await VM.worker.postJson('/transcribe-audio', { audioBase64: p.audioBase64, lang: p.lang });
-      if (tr && tr.ok) return { text: String(tr.transcript || tr.text || '').trim(), engine: tr.engine || 'local-whisper' };
-    } catch (_) {}
-    return null;
+    var p = item.payload;
+    try { var r = await VM.hearing.hear({ b64: p.audioBase64 }, { lang: p.lang }); return { text: r.text, engine: r.engine }; } catch (_) { return null; }
   }
 
   VM.createGradeOutbox = createOutbox;
-  VM.groqTranscribe = groqTranscribe;
   VM.gradeOutbox = createOutbox({
     store: idbStore(),
     submit: function (p) { return VM.worker.postJson('/speak-queue/submit', p); },
@@ -8106,6 +8152,94 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { createAudioPipeline: createAudioPipeline };
   }
+})();
+
+  /* === ../adapters/hearing.js === */
+// Bộ nghe chung của giao diện: Groq (có key) hoặc Whisper trên PC, có hạn giờ, máy nào lỗi thì đổi máy. Luật nghe ở core/hearing.js.
+(function () {
+  'use strict';
+  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
+  function toBlob(b64) {
+    var bin = atob(String(b64).split(',').pop()), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: 'audio/wav' });
+  }
+
+  async function viaGroq(clip, lang, prompt, signal) {
+    var fd = new FormData();
+    fd.append('file', clip.blob || (clip.blob = toBlob(clip.b64)), 'speech.wav');
+    fd.append('model', 'whisper-large-v3-turbo');
+    if (lang !== 'auto') fd.append('language', lang);
+    if (prompt) fd.append('prompt', prompt);
+    fd.append('temperature', '0');
+    fd.append('response_format', 'verbose_json');
+    fd.append('timestamp_granularities[]', 'word');
+    fd.append('timestamp_granularities[]', 'segment');
+    var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + ls('VM_GROQ_KEY') }, body: fd, signal: signal });
+    if (!r.ok) throw new Error('groq_' + r.status);
+    var j = await r.json(), all = Array.isArray(j.segments) ? j.segments : [];
+    // Bỏ câu mà chính Whisper cũng nghi là không có tiếng người.
+    var segs = all.filter(function (s) { return !(Number(s.no_speech_prob) > 0.6 && Number(s.avg_logprob) < -0.5); });
+    return {
+      text: all.length ? segs.map(function (s) { return String(s.text || '').trim(); }).join(' ') : String(j.text || ''),
+      sure: Math.min.apply(null, [0].concat(segs.map(function (s) { return Number(s.avg_logprob) || 0; }))),
+      detected: j.language, unsure: [], words: Array.isArray(j.words) ? j.words : [], segments: segs, engine: 'groq-whisper'
+    };
+  }
+  async function viaWorker(clip, lang, prompt, ms, post) {
+    clip.b64 = clip.b64 || await VM.audioPipeline.blobToBase64(clip.blob);
+    var j = await (post || VM.worker.postJson)('/transcribe-audio', { audioBase64: clip.b64, lang: lang, prompt: prompt, strict: true }, { timeoutMs: ms });
+    if (j && j.noSpeech) return { text: '', sure: 0, engine: j.engine, noSpeech: true };
+    if (!j || !j.ok) throw new Error((j && j.error) || 'worker_stt');
+    return { text: String(j.transcript || j.text || ''), sure: Number(j.sure) || 0, detected: j.detected, unsure: j.unsure || [], words: j.wordTimestamps || [], segments: j.segments || [], engine: j.engine || 'local-whisper' };
+  }
+
+  // o: { lang, names, mixed, post }. post thay cho VM.worker.postJson khi màn đó có cách chờ worker riêng.
+  function create(o) {
+    var down = {}, kill = null;
+    // Máy nào vừa lỗi thì nghỉ 20 giây, khỏi bắt mọi đoạn sau chờ hết hạn ở đó.
+    function engines() {
+      var list = VM.getSttPriority && VM.getSttPriority() === 'local' ? ['worker', 'groq'] : ['groq', 'worker'];
+      return list.filter(function (e) { return e === 'groq' ? ls('VM_GROQ_KEY') : VM.worker; })
+        .sort(function (a, b) { return ((down[a] || 0) > Date.now()) - ((down[b] || 0) > Date.now()); });
+    }
+    function timed(ms, run) {
+      var ctl = new AbortController(), t;
+      return new Promise(function (ok, no) {
+        kill = function () { no(new Error('abort')); ctl.abort(); };
+        t = setTimeout(function () { no(new Error('timeout')); ctl.abort(); }, ms);
+        Promise.resolve().then(function () { return run(ctl.signal); }).then(ok, no);
+      }).finally(function () { clearTimeout(t); kill = null; });
+    }
+    // input: { pcm } (Float32 16 kHz), { blob } hoặc { b64 } (WAV). quick: chép nháp, chỉ một máy, không chép lại.
+    async function hear(input, quick) {
+      var p = VM.audioPipeline, clip = { b64: input.b64, blob: input.blob || (input.pcm && p.encodeWav16k(p.normalizeAudioPeak(input.pcm))) };
+      var sec = input.pcm ? input.pcm.length / 16000 : ((clip.blob && clip.blob.size) || String(clip.b64 || '').length * 0.75) / 32000 || 0;
+      var list = engines(), err = new Error('no_engine');
+      if (quick) list = list.slice(0, 1);
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i], ms = quick ? 6000 : o.post && e === 'worker' ? 60000 : (e === 'groq' ? 6000 : 10000) + sec * 150;
+        try {
+          return await VM.hearingRules.listen(function (lang, prompt) {
+            return timed(ms, function (signal) { return e === 'groq' ? viaGroq(clip, lang, prompt, signal) : viaWorker(clip, lang, prompt, ms, o.post); });
+          }, { lang: o.lang, names: o.names, mixed: o.mixed, quick: quick });
+        } catch (x) {
+          if (x.message === 'abort') throw x;
+          err = x; down[e] = Date.now() + 20000;
+        }
+      }
+      throw err;
+    }
+    return { hear: hear, kill: function () { if (kill) kill(); }, first: function () { return engines()[0] || ''; } };
+  }
+  function explain(e) {
+    var m = String((e && e.message) || e);
+    return new Error(m === 'no_engine' || /offline/.test(m) ? 'Chưa chép được lời: dán key Groq trong Cài đặt hoặc bật worker.' : 'Chưa chép được lời (' + m.replace(/timeout|abort/, 'quá lâu') + ').');
+  }
+  // Chép một bản ghi trọn vẹn.
+  function hear(input, o) { return create(o).hear(input).catch(function (e) { throw explain(e); }); }
+
+  VM.hearing = { create: create, hear: hear, explain: explain, namesOf: function (t) { return VM.hearingRules.namesOf(t); } };
 })();
 
   /* === ../adapters/ai-adapter.js === */
@@ -11762,43 +11896,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           if (spar.history[ci] && spar.history[ci].role === 'ai') { sparCtx = spar.history[ci].text || ''; break; }
         }
       }
-      async function tryGroqStt() {
-        var groqKey = lsGet('VM_GROQ_KEY', '');
-        if (transcript || !res.wavBlob || !groqKey) return;
+      // Nhại lại câu mẫu thì khoá tiếng và không mồi gì. Nói tự do thì nghe trộn tiếng Việt; bản của Azure khoá một tiếng nên chỉ để dự phòng.
+      var unsure = [];
+      if ((res.wavBlob || b64) && !(attempt && transcript)) {
         try {
-          var gJson = await VM.groqTranscribe(res.wavBlob, attempt ? attempt.lang : subj, groqKey);
+          var heard = await VM.hearing.hear({ blob: res.wavBlob, b64: b64 }, { lang: attempt ? attempt.lang : subj, mixed: !attempt, post: sparringWorker });
           sttAnswered = true;
-          if (gJson && gJson.text) {
-            transcript = String(gJson.text).trim();
-            sttEngine = 'groq-whisper';
-            if (Array.isArray(gJson.words)) wordTimestamps = gJson.words;
-            if (Array.isArray(gJson.segments)) segments = gJson.segments;
-          }
+          if (heard.text) { transcript = heard.text; sttEngine = heard.engine; wordTimestamps = heard.words; segments = heard.segments; unsure = heard.unsure || []; }
         } catch (_) {}
       }
-
-      async function tryLocalStt() {
-        if (transcript || !b64) return;
-        try {
-          var tr = await sparringWorker('/transcribe-audio', { audioBase64: b64, lang: attempt ? attempt.lang : subj });
-          if (tr && tr.ok) sttAnswered = true;
-          if (tr && tr.ok && (tr.transcript || tr.text)) {
-            transcript = tr.transcript || tr.text;
-            sttEngine = tr.engine || 'local-whisper';
-            if (Array.isArray(tr.wordTimestamps)) wordTimestamps = tr.wordTimestamps;
-            if (Array.isArray(tr.segments)) segments = tr.segments;
-          }
-        } catch (_) {}
-      }
-
-      var sttPrio = (typeof VM !== 'undefined' && VM.getSttPriority) ? VM.getSttPriority() : 'groq';
-      if (sttPrio === 'local') { await tryLocalStt(); await tryGroqStt(); }
-      else { await tryGroqStt(); await tryLocalStt(); }
 
       // Đối thoại: Claude sửa chữ máy nghe nhầm theo câu hỏi, mấy lượt trước và từ đang học (giữ nguyên lỗi của người nói).
       if (activeTab === 'sparring' && !attempt && transcript && VM.dictate && VM.dictate.fixHeard) {
         var fx = await VM.dictate.fixHeard(transcript, subj, {
-          context: sparCtx || getSparScenarioObj().scenario,
+          context: sparCtx || getSparScenarioObj().scenario, unsure: unsure,
           history: spar.history.slice(-4).map(function (h) { return { role: h.role, text: h.text }; })
         });
         if (fx) { transcript = fx.text; VM.dictate.fixToast(fx); }
@@ -11982,7 +12093,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       '- Họ chêm tiếng Việt ở chỗ chưa biết nói. Hiểu theo cả câu, và dùng từ ' + lang + ' tương đương một cách tự nhiên trong câu trả lời để họ nghe được cách nói. Không chê, không dừng lại giảng.',
       '- Nếu họ hỏi một từ nói thế nào thì nói ngay từ đó trong một câu ngắn rồi tiếp tục chuyện.',
       '- Vẫn trả lời bằng ' + lang + ', kể cả khi họ nói toàn tiếng Việt.',
-      'MÁY NGHE CÓ THỂ SAI: user_transcript do máy chép, tiếng Việt hay bị chép thành chữ vô nghĩa theo âm (vd "tin nang fu" là "tính năng phụ"). Đoán theo ngữ cảnh. Thật sự không hiểu thì hỏi lại ngắn gọn.',
+      'MÁY NGHE CÓ THỂ SAI: user_transcript do máy chép, tiếng Việt hay bị chép thành chữ vô nghĩa theo âm (vd "tin nang fu" là "tính năng phụ"). Đoán theo ngữ cảnh. unsure_words là chỗ máy nghe không chắc. Thật sự không hiểu thì hỏi lại ngắn gọn.',
       'PHASE: "open" = chào một câu và hỏi một câu mở đầu dễ trả lời về topic_vi. "talk" = nói chuyện như trên. "close" = đáp ngắn ý vừa rồi và chào kết, không hỏi.',
       'Trả JSON thuần: {"ai_reply":"...","ai_reply_vi":"...","ai_reading":"","heard_fix":""}',
       '- ai_reply_vi: nghĩa tiếng Việt. ai_reading: pinyin nếu zh, còn lại "".',
@@ -11991,7 +12102,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var user = JSON.stringify({
       phase: phase, lang: lang, topic_vi: clip(o.topic_vi, 300) || undefined,
       learner_level: clip(o.learner_level, 240) || undefined,
-      history: history, user_transcript: clip(o.user_transcript, 2000)
+      history: history, user_transcript: clip(o.user_transcript, 2000),
+      unsure_words: Array.isArray(o.unsure_words) && o.unsure_words.length ? o.unsure_words.slice(0, 8).map(function (w) { return clip(w, 60); }) : undefined
     });
     return { system: system, user: user };
   }
@@ -12035,12 +12147,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   // Từ mà câu hiếm khi dừng ở đó. Whisper luôn thêm dấu chấm cuối nên không tin dấu chấm, phải nhìn từ cuối.
   function dict(s) { var m = {}; s.split(' ').forEach(function (w) { m['$' + w] = 1; }); return m; }
   var OPEN_END = {
-    en: dict("and or but because so if when while which who whose where although though unless until than as like a an the my your his her their our to of in on at for with from by about into is are was were am be been will would can could should must have has had i i'm we they he she it's very really also just um uh er hmm well maybe"),
+    en: dict("and or but because so if when while which who whose where although though unless until than as like a an the my your his her their our to of in on at for with from by about into is are was were am be been will would can could should must have has had i i'm we they he she it's very really also just um uh er hmm well maybe need needs want wants make makes get gets give gives think believe such every each between through during other than"),
     fr: dict("et ou mais parce que qu car donc si quand lorsque comme qui dont où le la les un une des du de d l mon ma mes ton ta tes son sa ses notre votre leur leurs ce cette ces à au aux en dans sur pour avec par sans chez est sont était suis je j'ai tu il on ils très aussi euh heu ben alors"),
     vi: dict('và hoặc nhưng vì nên nếu khi mà là của cho với để ở trong từ thì các những một cái rất cũng đang sẽ đã bị được kiểu ờ ừm à tại do')
   };
   var OPEN_ZH = /(因为|所以|但是|可是|不过|然后|而且|如果|还有|或者|以及|就是|那个|这个|比如|虽然|的时候|我|和|跟|在|把|被|给|对|从|很|非常|也|都|想|要|会|嗯|呃)$/;
   var HOLD = { done: 1000, short: 1400, open: 2800 };
+  // AI bắt đầu nghĩ sau HOLD, nhưng chỉ lên tiếng khi người nói đã im đủ SPEAK. Người học hay ngừng 1 tới 2,4 giây giữa một ý
+  // (đo giọng thật 21/12/2026), nên lấy theo chính các quãng ngừng của họ trong cuộc gọi: dài hơn 80% số lần, trong khoảng MIN..MAX.
+  var SPEAK = { start: 2200, min: 1600, max: 2800 };
+  function speakAfter(pauses) {
+    if (pauses.length < 4) return SPEAK.start;
+    var s = pauses.slice(-20).sort(function (a, b) { return a - b; });
+    return Math.max(SPEAK.min, Math.min(SPEAK.max, s[Math.floor(s.length * 0.8)] * 1.15));
+  }
   function looksOpen(text, lang) {
     var t = String(text || '').trim();
     if (/(\.\.\.|…|[,，、:;-])$/.test(t)) return true;
@@ -12123,9 +12243,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var PAUSE_MS = 500, FREEZE_MS = 20000, MAX_SEG_MS = 60000, PRE_FRAMES = 25, GRACE_FRAMES = 20;
   function createCall(d) {
     var vad = createVad(), history = d.history;
-    var state = 'idle', active = false, pre = [], buf = [], carry = '', spec = null, seq = 0, forced = false, sinceSpeak = 0, closing = false;
+    var state = 'idle', active = false, pre = [], buf = [], carry = '', spec = null, seq = 0, forced = false, tapped = false, sinceSpeak = 0, closing = false;
     var interrupted = false; // AI đang bị tạm dừng vì có tiếng chen vào
-    var job = null;          // lượt hỏi AI đang chờ: { entry, held, turn }
+    var job = null;          // lượt hỏi AI đang chờ: { entry, held, turn, wait }
+    var quiet = 0, pauses = []; // im được bao lâu rồi, và các quãng ngừng giữa lượt của người này
 
     function set(s) { state = s; d.onChange(); }
     function join(a, b) { return (String(a || '') + ' ' + String(b || '')).trim(); }
@@ -12135,6 +12256,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     function begin() {
       var lead = pre; pre = [];
       if ((state === 'speaking' || state === 'thinking') && !d.hasVoice(concat(lead))) { vad.reset(); return; }
+      if (state === 'thinking' && job && job.phase === 'talk') pauses.push(quiet);
       active = true; buf = lead; spec = null;
       if (state === 'speaking') { interrupted = true; d.player.pause(); }
       else if (state === 'thinking' && job) job.held = true; // người nói còn nói tiếp: giữ câu trả lời lại, chưa đọc
@@ -12147,7 +12269,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (!d.hasVoice(pcm)) { my.done = true; return; }
       Promise.resolve().then(function () { return d.stt(pcm); }).then(function (r) {
         if (id !== seq) return;
-        my.done = true; my.engine = r.engine || '';
+        my.done = true; my.engine = r.engine || ''; my.unsure = r.unsure || [];
         my.text = d.isGhost(r.text) ? '' : String(r.text || '').trim();
         d.onChange();
         if (forced) settle();
@@ -12164,7 +12286,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (interrupted) { interrupted = false; sinceSpeak = 0; state = 'speaking'; d.player.resume(); return d.onChange(); }
       if (job && job.held) {
         job.held = false;
-        if (job.turn) return deliver(job);
+        if (job.turn && quiet >= job.wait) return deliver(job);
         return set('thinking');
       }
       listen();
@@ -12177,7 +12299,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (h && said.length < h.text.length) { h.full = h.text; h.text = said || '…'; h.cut = true; }
     }
     function settle() {
-      var text = join(carry, spec && spec.text), engine = (spec && spec.engine) || '';
+      var text = join(carry, spec && spec.text), engine = (spec && spec.engine) || '', unsure = (spec && spec.unsure) || [];
       var ai = lastAi();
       if (!tokens(text).length || (interrupted && (isBackchannel(text) || (ai && isEcho(text, ai.text))))) return dismiss();
       dropSegment();
@@ -12188,19 +12310,21 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         job = null;
       }
       var entry = { role: 'user', text: text, engine: engine, at: Date.now() };
+      if (unsure.length) entry.unsure = unsure;
       history.push(entry);
       ask(closing ? 'close' : 'talk', entry);
     }
     function ask(phase, entry) {
-      var my = job = { entry: entry, held: false, turn: null, phase: phase };
+      var my = job = { entry: entry, held: false, turn: null, phase: phase, wait: entry && !tapped ? speakAfter(pauses) * d.patience() : 0 };
+      tapped = false;
       var before = entry ? history.slice(0, history.indexOf(entry)) : history.slice();
       set('thinking');
-      Promise.resolve().then(function () { return d.ai({ phase: phase, history: before, user_transcript: entry ? entry.text : '' }); })
+      Promise.resolve().then(function () { return d.ai({ phase: phase, history: before, user_transcript: entry ? entry.text : '', unsure_words: entry && entry.unsure }); })
         .catch(function (e) { if (job === my) d.onError(String((e && e.message) || e)); return d.fallback(phase); })
         .then(function (turn) {
           if (job !== my || state === 'idle') return;
           my.turn = turn;
-          if (!my.held && state === 'thinking') deliver(my);
+          if (!my.held && state === 'thinking' && quiet >= my.wait) deliver(my); // chưa đủ im thì feed() sẽ gọi
         });
     }
     function deliver(my) {
@@ -12223,9 +12347,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (state === 'idle' || state === 'paused') return 0;
       if (state === 'speaking' && (!d.player.canBarge() || ++sinceSpeak < GRACE_FRAMES)) return 0;
       var ev = vad.push(frame, state === 'speaking');
+      if (active && ev.resumed && quiet >= 400) pauses.push(quiet);
+      quiet = active ? ev.silenceMs : quiet + FRAME_MS;
       if (!active) {
         pre.push(frame); if (pre.length > PRE_FRAMES) pre.shift();
         if (ev.started) begin();
+        else if (state === 'thinking' && job && job.turn && !job.held && quiet >= job.wait) deliver(job);
         return ev.rms;
       }
       buf.push(frame);
@@ -12252,7 +12379,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       tap: function () {
         if (state === 'speaking') { cutAi(); dropSegment(); return set('listening'); }
         if (state !== 'listening' || !active || forced) return;
-        forced = true;
+        forced = tapped = true;
         if (spec && spec.done) settle(); else { if (!spec) transcribe(); if (spec && spec.done) settle(); }
         d.onChange();
       },
@@ -12265,6 +12392,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       unpause: function () {
         if (state !== 'paused') return;
         var last = history[history.length - 1];
+        tapped = true; // người dùng vừa bấm nút: đáp ngay
         if (!last) ask('open', null); else if (last.role === 'user') ask(closing ? 'close' : 'talk', last); else set('listening');
       },
       // Hết giờ: AI tự chào kết, hoặc kết ở lượt kế nếu người học đang nói dở.
@@ -12275,7 +12403,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   var api = {
-    SR: SR, FRAME: FRAME, FRAME_MS: FRAME_MS, HOLD: HOLD, buildTurn: buildTurn, normalizeTurn: normalizeTurn, sentences: sentences, looksOpen: looksOpen, holdMs: holdMs,
+    SR: SR, FRAME: FRAME, FRAME_MS: FRAME_MS, HOLD: HOLD, buildTurn: buildTurn, normalizeTurn: normalizeTurn, sentences: sentences, looksOpen: looksOpen, holdMs: holdMs, speakAfter: speakAfter,
     isBackchannel: isBackchannel, isEcho: isEcho, heardLangOk: heardLangOk, createFramer: createFramer, createVad: createVad, createCall: createCall
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -12283,7 +12411,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 })();
 
   /* === ../adapters/live-voice.js === */
-// Tai và miệng của Live Talk trong trình duyệt: mic mở suốt buổi có khử vọng, đọc từng câu và dừng được giữa chừng, chép lời tự nhận ngôn ngữ.
+// Tai và miệng của Live Talk trong trình duyệt: mic mở suốt buổi có khử vọng, đọc từng câu và dừng được giữa chừng. Chép lời qua bộ nghe chung (adapters/hearing.js).
 (function () {
   'use strict';
   var core = VM.liveTalkCore;
@@ -12401,55 +12529,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     };
   }
 
-  // ---- Chép lời ----
-  // Câu mồi hai thứ tiếng để Whisper giữ chỗ chêm tiếng Việt. Không chứa từ nội dung.
-  var HINT = { en: 'Okay, mình nói xen tiếng Việt với English nhé.', fr: 'Bon, mình nói xen tiếng Việt với français nhé.', zh: '好的，mình nói xen tiếng Việt với 中文 nhé。' };
-  function groqKey() { try { return localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) { return ''; } }
-  function bare(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
-  async function viaGroq(wav, lang, locked) {
-    var key = groqKey();
-    if (!key) throw new Error('no_groq');
-    var fd = new FormData();
-    fd.append('file', wav, 'speech.wav');
-    fd.append('model', 'whisper-large-v3');
-    fd.append('temperature', '0');
-    fd.append('response_format', 'verbose_json');
-    fd.append('prompt', HINT[lang]);
-    if (locked) fd.append('language', lang);
-    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 8000);
-    try {
-      var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd, signal: ctl.signal });
-      if (!r.ok) throw new Error('groq_' + r.status);
-      var j = await r.json();
-      return { text: String(j.text || '').trim(), detected: j.language || '', engine: 'groq-whisper' };
-    } finally { clearTimeout(t); }
-  }
-  async function viaWorker(wav, lang, locked) {
-    var b64 = await VM.audioPipeline.blobToBase64(wav);
-    var j = await VM.worker.postJson('/transcribe-audio', { audioBase64: b64, lang: locked ? lang : 'auto', prompt: HINT[lang] }, { timeoutMs: 20000 });
-    if (!j || !j.ok) throw new Error((j && j.error) || 'worker_stt');
-    return { text: String(j.transcript || j.text || '').trim(), detected: j.detected || '', engine: j.engine || 'local-whisper' };
-  }
-  async function transcribe(samples, lang) {
-    var wav = VM.audioPipeline.encodeWav16k(samples), errs = [];
-    var order = VM.getSttPriority && VM.getSttPriority() === 'local' ? [viaWorker, viaGroq] : [viaGroq, viaWorker];
-    for (var i = 0; i < order.length; i++) {
-      var out = null;
-      try { out = await order[i](wav, lang, false); } catch (e) {
-        errs.push(e.message);
-        // Worker bản cũ không hiểu 'auto': khoá ngôn ngữ vẫn hơn là không nghe được.
-        if (order[i] === viaWorker && !/offline|timeout/.test(e.message)) { try { out = await viaWorker(wav, lang, true); } catch (_) {} }
-      }
-      if (!out) continue;
-      // Câu ngắn hay bị đoán nhầm sang tiếng khác: chép lại, khoá đúng tiếng đang học.
-      if (!core.heardLangOk(out.detected, lang)) { try { out = await order[i](wav, lang, true); } catch (_) {} }
-      if (bare(out.text) === bare(HINT[lang])) out.text = '';
-      return out;
-    }
-    throw new Error(errs.indexOf('no_groq') >= 0 ? 'Chưa chép được lời: dán key Groq trong Cài đặt hoặc bật worker.' : 'Chưa chép được lời (' + errs.join(', ') + ').');
-  }
+  // ---- Chép lời ---- names: chủ đề và câu AI vừa nói, để nghe đúng tên riêng.
+  function transcribe(samples, lang, names) { return VM.hearing.hear({ pcm: samples }, { lang: lang, names: VM.hearing.namesOf(names) }); }
 
-  VM.liveVoice = { openMic: openMic, createPlayer: createPlayer, transcribe: transcribe, HINT: HINT };
+  VM.liveVoice = { openMic: openMic, createPlayer: createPlayer, transcribe: transcribe };
 })();
 
   /* === ../ui/live-talk.js === */
@@ -12534,7 +12617,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         patience: function () { return st.patience; },
         hasVoice: function (pcm) { return VM.speechGate.hasVoice(pcm).ok; },
         isGhost: function (t) { return !VM.speechGate.words(t, lang).length; },
-        stt: function (pcm) { return VM.liveVoice.transcribe(pcm, lang); },
+        stt: function (pcm) {
+          var ai = st.history.filter(function (h) { return h.role === 'ai'; }).slice(-1)[0];
+          return VM.liveVoice.transcribe(pcm, lang, (st.topic || '') + '\n' + ((ai && ai.text) || ''));
+        },
         ai: function (o) {
           return askAi(Object.assign({ lang: lang, topic_vi: st.topic, learner_level: VM.learner ? VM.learner.speakNote(lang) : '' }, o)).then(function (t) { error = ''; return t; });
         },
@@ -19558,21 +19644,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
       var refText = String(card.sentence || card.word || '').trim();
       var cardLang = String(card.lang || 'fr').toLowerCase().slice(0, 2);
-      // Câu mồi hai thứ tiếng, không chứa từ nội dung (tránh Whisper bịa lại): giữ nguyên chỗ chêm tiếng Việt.
-      var MIX_HINT = { en: 'Okay, mình nói xen tiếng Việt với English nhé.', fr: 'Bon, mình nói xen tiếng Việt với français nhé.', zh: '好的，mình nói xen tiếng Việt với 中文 nhé。' };
-      var mixPrompt = cardLang !== 'vi' ? (MIX_HINT[cardLang] || '') : '';
-
       var tryLocalWhisper = function () {
         if (typeof fetch !== 'function') return Promise.reject(new Error('no_fetch'));
         return blobToB64(wav).then(function (b64) {
           var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
           var tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 25000) : null;
-          var ep = s.isFluency ? ('http' + ':' + '//127.0.0.1:17890/transcribe-audio') : ('http' + ':' + '//127.0.0.1:17890/assess-speech');
+          var ep = 'http' + ':' + '//127.0.0.1:17890/assess-speech';
           return fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl ? ctrl.signal : undefined,
-            body: JSON.stringify({ referenceText: refText, lang: s.isFluency && cardLang !== 'vi' ? 'auto' : cardLang, prompt: s.isFluency ? mixPrompt : undefined, audioBase64: b64 })
+            body: JSON.stringify({ referenceText: refText, lang: cardLang, audioBase64: b64 })
           }).then(function (resp) {
             if (tmr) clearTimeout(tmr);
             if (!resp.ok) throw new Error('local_' + resp.status);
@@ -19593,12 +19675,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         var fd = new FormData();
         fd.append('file', wav, 'audio.wav');
         fd.append('model', 'whisper-large-v3-turbo');
-        if (!(s.isFluency && cardLang !== 'vi')) fd.append('language', cardLang);
+        fd.append('language', cardLang);
         fd.append('temperature', '0');
         fd.append('response_format', 'json');
         // Tiếng Trung: Whisper hay trả lẫn giản thể/phồn thể, so từng chữ là bị chấm oan. Câu mồi cùng kiểu chữ với câu mẫu kéo nó về đúng kiểu.
-        if (s.isFluency && mixPrompt) fd.append('prompt', mixPrompt);
-        else if (cardLang === 'zh') fd.append('prompt', /[們這個說對時會來國過還麼裡]/.test(refText) ? '以下是普通話的句子。' : '以下是普通话的句子。');
+        if (cardLang === 'zh') fd.append('prompt', /[們這個說對時會來國過還麼裡]/.test(refText) ? '以下是普通話的句子。' : '以下是普通话的句子。');
         return fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + groqKey },
@@ -19608,7 +19689,6 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           return resp.json();
         }).then(function (raw) {
           var tr = String((raw && raw.text) || '').trim();
-          if (s.isFluency) return { ok: true, transcript: tr, engine: 'groq-whisper' };
           if (VM.chunkTools && typeof VM.chunkTools.scorePronunciationFromTranscript === 'function') {
             return VM.chunkTools.scorePronunciationFromTranscript(refText, tr, cardLang, null, 'groq-whisper');
           }
@@ -19616,9 +19696,10 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         });
       };
 
-      var sttChain = (!s.isFluency || (VM.getSttPriority && VM.getSttPriority() === 'local'))
-        ? tryLocalWhisper().catch(tryGroqWhisper)
-        : tryGroqWhisper().catch(tryLocalWhisper);
+      // Đọc theo câu mẫu: chấm phát âm. Nói tự do: bộ nghe chung, giữ được chỗ chêm tiếng Việt.
+      var sttChain = s.isFluency
+        ? VM.hearing.hear({ blob: wav }, { lang: cardLang }).then(function (h) { return { ok: true, transcript: h.text, engine: h.engine }; })
+        : tryLocalWhisper().catch(tryGroqWhisper);
       sttChain.then(function (r) {
         st.paLoading = false;
         if (!isStillOnStopCard()) return;
@@ -19804,133 +19885,23 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   /* === core/dictate.js === */
 // Mic đọc chính tả dùng chung (Phỏng vấn, ôn phỏng vấn, tự luận, viết).
-// Mic mở suốt lúc nói. Nghỉ 0,7 giây thì chốt một cụm (đã nói 3 giây thì nghỉ 0,35 giây là chốt, nói liền thì tối đa 9 giây) và chép đúng cụm đó một lần, theo thứ tự.
-// Trong lúc nói dở, cụm đang nói được chép nháp cho chữ chạy theo. Bấm Dừng chỉ còn chờ cụm cuối, dài mấy cũng vậy.
-// Luật rút từ lỗi thật và số đo với Whisper trên PC, 21/12/2026:
-// - Không mồi câu hỏi vào Whisper: tiếng ồn sẽ ra "I'm sorry". Chỉ mồi câu Anh–Việt chung (để giữ chỗ chêm tiếng Việt)
-//   rồi tới TÊN RIÊNG trong câu hỏi. Thiếu tên: Tripod ra "Trey pot", ERP ra "ARP". Khoá cứng tiếng Anh: từ tiếng Việt bị nuốt mất.
-// - Mồi thì phải lọc. Tiếng ồn vẫn ra chữ ("Cảm ơn các bạn đã theo dõi", "Mình nói") nhưng độ chắc dưới -1,1: xem real().
-// - Cụm càng dài càng dễ mất từ tiếng Việt chêm vào: cùng một câu, đứng riêng ra "hiện trường", nằm trong cụm 8 giây thì mất.
-// - Đổi tiếng giữa câu, Whisper có thể nuốt hẳn một vế mà vẫn báo chắc: xem hearAll().
-// - Mọi lần chờ đều có hạn. Một lượt treo không được làm đứng chữ, số giây hay nút.
+// Mic mở suốt lúc nói. Cả đoạn nói liền được gom tới 18 giây (tối đa 26) rồi chép chung một lượt; quãng im dài bị bỏ ra.
+// Trong lúc nói, đoạn đang gom được chép nháp đều đặn cho chữ chạy theo. Vừa nghỉ là chép nháp ngay,
+// nên bấm Dừng thường có chữ liền: nháp cuối đã phủ hết lời thì dùng luôn.
+// Luật rút từ lỗi thật và số đo ngày 21/12/2026 (Whisper trên PC, 15 câu giọng thật của người dùng):
+// - Gom dài thì đúng hơn: cắt cụm ngắn ở mỗi chỗ nghỉ sai 17,1% số từ, gom cả câu 10,6%. Đừng cắt nhỏ lại để cứu một từ:
+//   khúc dưới 1,5 giây làm Whisper bịa "Hãy subscribe cho kênh…" với độ chắc rất cao.
+// - Mọi lần chờ đều có hạn, một lượt treo không được làm đứng chữ, số giây hay nút.
+// Cách nghe (mồi gì, lọc gì, máy nào) nằm ở core/hearing.js và adapters/hearing.js, dùng chung với các màn khác.
 (function () {
   'use strict';
   var FRAME_MS = 20, FRAME = 320;
   var MAX_SEC = 180;
-  var PAUSE_MS = 700, BREATH_MS = 340, LONG = 150, LEAD = 32, MAX_PHRASE = 450, LOOKBACK = 75; // LONG, LEAD, MAX_PHRASE, LOOKBACK tính bằng khung 20 ms
+  var PAUSE_MS = 800, LEAD = 32, GROUP = 900, MAX_GROUP = 1300, LOOKBACK = 150, HUSH = 150; // từ LEAD trở đi tính bằng khung 20 ms
   var STOP_MS = 12000, TRIES = 3;
-  var DOUBT = -0.45, UNSURE = -1.1; // độ chắc trung bình (avg_logprob): lời rõ khoảng -0,02 tới -0,35; tiếng ồn dưới -1,1
   var cur = null, closing = null;
 
   function ls(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
-  function bare(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
-
-  // Tên riêng và chữ viết tắt. Từ viết hoa chỉ vì đứng đầu câu thì không tính.
-  function namesOf(text) {
-    var s = String(text || ''), out = [], seen = {}, re = /\p{Script=Latin}[\p{Script=Latin}\p{N}]*(?:[-&'’][\p{Script=Latin}\p{N}]+)*/gu, m;
-    while ((m = re.exec(s)) && out.length < 12) {
-      var w = m[0], acronym = /^[A-Z][A-Z0-9&-]+$/.test(w), k = w.toLowerCase();
-      if (!/^\p{Lu}/u.test(w) || /^I(['’]|$)/.test(w) || seen[k]) continue;
-      if (!acronym && /(^|[.!?。！？:;\n"“(])\s*$/.test(s.slice(0, m.index))) continue;
-      seen[k] = 1; out.push(w);
-    }
-    return out;
-  }
-
-  // ---- Chép một cụm ----
-  // Chạy có hạn giờ. c.kill bỏ lượt đang chờ ngay.
-  function timed(c, ms, run) {
-    var ctl = new AbortController(), t;
-    return new Promise(function (ok, no) {
-      c.kill = function () { no(new Error('abort')); ctl.abort(); };
-      t = setTimeout(function () { no(new Error('timeout')); ctl.abort(); }, ms);
-      Promise.resolve().then(function () { return run(ctl.signal); }).then(ok, no);
-    }).finally(function () { clearTimeout(t); c.kill = null; });
-  }
-  async function viaGroq(clip, lang, prompt, signal) {
-    var fd = new FormData();
-    fd.append('file', clip.blob, 'speech.wav');
-    fd.append('model', 'whisper-large-v3-turbo');
-    if (lang !== 'auto') fd.append('language', lang);
-    if (prompt) fd.append('prompt', prompt);
-    fd.append('temperature', '0');
-    fd.append('response_format', 'verbose_json');
-    var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + ls('VM_GROQ_KEY') }, body: fd, signal: signal });
-    if (!r.ok) throw new Error('groq_' + r.status);
-    var j = await r.json();
-    var segs = (Array.isArray(j.segments) ? j.segments : []).filter(function (s) { return !(Number(s.no_speech_prob) > 0.6 && Number(s.avg_logprob) < -0.5); });
-    if (!Array.isArray(j.segments) || !j.segments.length) return { text: String(j.text || ''), sure: 0, detected: j.language, engine: 'Groq Whisper' };
-    return { text: segs.map(function (s) { return String(s.text || '').trim(); }).join(' '), sure: Math.min.apply(null, [0].concat(segs.map(function (s) { return Number(s.avg_logprob) || 0; }))), detected: j.language, engine: 'Groq Whisper' };
-  }
-  async function viaWorker(clip, lang, prompt, ms) {
-    clip.b64 = clip.b64 || await VM.audioPipeline.blobToBase64(clip.blob);
-    var j = await VM.worker.postJson('/transcribe-audio', { audioBase64: clip.b64, lang: lang, prompt: prompt, strict: true }, { timeoutMs: ms });
-    if (j && j.noSpeech) return { text: '', sure: 0, engine: j.engine };
-    if (!j || !j.ok) throw new Error((j && j.error) || 'worker_stt');
-    return { text: String(j.transcript || j.text || ''), sure: Number(j.sure) || 0, detected: j.detected, engine: j.engine || 'Whisper trên PC' };
-  }
-  // Máy nào vừa lỗi thì nghỉ 20 giây, khỏi bắt mọi cụm sau chờ hết hạn ở đó.
-  function engines(c) {
-    var list = VM.getSttPriority && VM.getSttPriority() === 'local' ? ['worker', 'groq'] : ['groq', 'worker'];
-    list = list.filter(function (e) { return e === 'groq' ? ls('VM_GROQ_KEY') : VM.worker; });
-    return list.sort(function (a, b) { return ((c.down[a] || 0) > Date.now()) - ((c.down[b] || 0) > Date.now()); });
-  }
-  async function hear(c, pcm, draft) {
-    var p = VM.audioPipeline, clip = { blob: p.encodeWav16k(p.normalizeAudioPeak(pcm)) }, prompt = (c.hint + ' ' + (c.names.length ? c.names.join(', ') + '.' : '')).trim();
-    var list = engines(c), ms = draft ? 4000 : 0, err = new Error('no_engine');
-    if (draft) list = list.slice(0, 1);
-    for (var i = 0; i < list.length; i++) {
-      var e = list[i];
-      var ask = function (lang) { return timed(c, ms || (e === 'groq' ? 6000 : 10000), function (signal) { return e === 'groq' ? viaGroq(clip, lang, prompt, signal) : viaWorker(clip, lang, prompt, ms || 10000); }); };
-      try {
-        var out = await ask(c.hint ? 'auto' : c.lang);
-        // Không chắc, hoặc đoán lạc sang tiếng thứ ba: chép lại, khoá đúng tiếng đang luyện, lấy bản chắc hơn.
-        // Bản khoá mà ngắn hẳn đi là nó đã nuốt chữ Việt: giữ bản đầu.
-        var stray = c.hint && !VM.liveTalkCore.heardLangOk(out.detected, c.lang);
-        if (!draft && c.hint && out.text && (stray || out.sure < DOUBT)) {
-          try { var again = await ask(c.lang); if (again.text && (stray || (again.sure > out.sure && again.text.length >= out.text.length * 0.9))) out = again; } catch (x) { if (x.message === 'abort') throw x; }
-        }
-        return { text: real(out, c), engine: out.engine, detected: out.detected };
-      } catch (x) {
-        if (x.message === 'abort') throw x;
-        err = x; c.down[e] = Date.now() + 20000;
-      }
-    }
-    throw err;
-  }
-  // Câu hụt chữ ("called the right away", "ajouter une dans") là dấu có từ bị nuốt.
-  var HOLE = { fr: /(^|\s)(un|une|le|la|les|des|du|mon|ma|mes|notre)(\s*[.,]|\s+(dans|et|mais|ou|pour|avec|sur|parce|car|à|de|en|chaque)(?=\s))/i, en: /\b(the|a|an|my|our|your|their)(\s*[.,]|\s+(and|or|but|so|because|every|on|in|at|with|to|for|right)\b)|\b(for|with|of|because)\s+(and|or|but|because|every|on)\b/i };
-  // Nghi có vế bị nuốt thì cắt đôi ở chỗ lặng nhất, chép từng nửa, lấy bản nhiều chữ hơn. Chỉ cắt một lần: cắt nữa thì câu vụn ra.
-  // Nghi khi: hụt chữ như trên; chữ quá ít so với nhịp nói của chính người này; hoặc cả cụm nhảy sang tiếng Việt mà chữ hơi ít.
-  // Đo 26 đoạn trộn tiếng ngày 21/12/2026: đúng 89% số từ nếu không soát, 94,5% khi soát kiểu này.
-  async function hearAll(c, pcm) {
-    var r = await hear(c, pcm), sec = spokenSec(pcm);
-    if (!r.text || sec < 2) return r;
-    var rate = r.text.length / sec / (c.lang === 'zh' ? 0.27 : 1), usual = c.pace.slice().sort(function (a, b) { return a - b; })[c.pace.length >> 1] || 0;
-    var low = c.hint && /^vi/i.test(r.detected || '') ? 14 : Math.max(9.5, c.pace.length > 1 ? usual * 0.75 : 0);
-    if (rate >= low && !(HOLE[c.lang] && HOLE[c.lang].test(r.text))) { c.pace.push(rate); return r; }
-    try {
-      var cut = quietAt(pcm, pcm.length * 0.2, pcm.length * 0.8), a = await hear(c, pcm.slice(0, cut)), b = await hear(c, pcm.slice(cut));
-      var both = glue(a.text, b.text, c);
-      return both.length > r.text.length * 1.1 ? { text: both, engine: r.engine } : r;
-    } catch (x) { if (x.message === 'abort') throw x; return r; }
-  }
-  // Bỏ chữ máy bịa: không chắc, câu chào kênh, lặp một từ, vọng lại đúng danh sách tên đã mồi.
-  function real(out, c) {
-    var names = c.names.map(bare);
-    // Cả câu chỉ là danh sách tên đã mồi ("Tripod, PCB, ERP, MES."): máy đọc lại lời mồi. Một, hai tên thì có thể là người nói thật.
-    var t = (VM.speechGate.dropGhosts(out.text).match(/[^.!?。！？]+[.!?。！？]*\s*/g) || []).filter(function (s) {
-      var w = bare(s).split(' ');
-      return w.length < 3 || w.filter(function (x) { return names.indexOf(x) >= 0; }).length < w.length * 0.7;
-    }).join('').trim(), b = bare(t), w = b.split(' ');
-    if (!b || out.sure < UNSURE) return '';
-    if (w.length > 2 && w.every(function (x) { return x === w[0]; })) return '';
-    if ((w.length > 1 || b === 'mình') && (' ' + bare(c.hint) + ' ').indexOf(' ' + b + ' ') >= 0) return '';
-    if (/^(thank you|thanks|you|bye|okay|so|i m sorry|mm+|hm+|uh+|um+)$/.test(b) && out.sure < -0.4) return '';
-    // Chữ Hán lạc vào câu tiếng Anh, Pháp, Việt là chỗ nghe hụt: hiện dấu ba chấm cho người nói thấy mà điền.
-    if (c.lang !== 'zh') t = t.replace(/[,，\s]*[\u3400-\u9fff]+[,，]?/g, ' …').trim();
-    return t.replace(/\s+([.,!?])/g, '$1');
-  }
 
   // ---- Ghép cụm ----
   var LINK = /^(and|but|so|or|because|then|which|that|who|with|to|for|at|in|on|of|et|mais|donc|ou|parce|car|puis|và|nhưng|nên|vì|thì|hoặc|để|với)(?=[\s,])/i;
@@ -19967,52 +19938,66 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
     return best;
   }
-  // Số giây thật sự có tiếng, bỏ chỗ nghỉ.
-  function spokenSec(pcm) {
-    var e = [], top = 0;
-    for (var i = 0; i + FRAME <= pcm.length; i += FRAME) { var s = loud(pcm, i, FRAME); e.push(s); if (s > top) top = s; }
-    return e.filter(function (s) { return s > top * 0.0144; }).length * FRAME_MS / 1000;
-  }
+  // Chốt n khung đầu thành một đoạn để chép bản chính.
   function commit(c, n, soft) {
-    var pcm = concat(c.buf.splice(0, n)), guess = c.tail;
+    var pcm = concat(c.buf.splice(0, n)), guess = c.tail, whole = !c.buf.length && c.last && c.last.gen === c.gen && c.last.said === c.said ? c.last : null;
     c.tail = ''; c.peeked = 0; c.gen++;
-    if (c.drafting && c.kill) c.kill();
+    if (c.drafting) c.ear.kill();
+    // Nháp vừa rồi đã phủ hết lời và máy chắc: dùng luôn, khỏi chép lại.
+    if (whole) c.phrases.push({ pcm: null, text: whole.text, unsure: whole.unsure, guess: '', soft: !!soft });
+    else if (n && voiced(c, pcm)) c.phrases.push({ pcm: pcm, text: null, guess: guess, soft: !!soft, tries: 0, at: 0 });
+    pump(c);
+  }
+  function voiced(c, pcm) {
     var v = VM.speechGate.hasVoice(pcm, c.room);
     if (v.floor > 0) c.room = Math.min(c.room || v.floor, v.floor);
-    if (v.ok) c.phrases.push({ pcm: pcm, text: null, guess: guess, soft: !!soft, tries: 0, at: 0 });
-    pump(c);
+    return v.ok;
+  }
+  // Khung lúc im (theo độ to) để riêng. Có giọng nhỏ lẫn trong đó thì trả lại đoạn đang gom, không thì bỏ.
+  function sift(c, n) {
+    var part = c.hush.splice(0, n);
+    if (part.length && voiced(c, concat(part))) { c.buf = c.buf.concat(part); c.said++; }
   }
   function feed(c, f) {
     if (cur !== c) return;
     c.still = 0;
     var ev = c.vad.push(f);
-    c.buf.push(f);
-    if (ev.started) { c.talk = true; if (c.buf.length > LEAD) commit(c, c.buf.length - LEAD); }
-    if (c.talk && ev.silenceMs >= (c.buf.length > LONG ? BREATH_MS : PAUSE_MS)) { c.talk = false; c.vad.reset(); commit(c, c.buf.length); }
-    else if (c.buf.length >= MAX_PHRASE) commit(c, quietAt(concat(c.buf), (MAX_PHRASE - LOOKBACK) * FRAME, MAX_PHRASE * FRAME) / FRAME, c.talk);
+    if (ev.started) { c.hush.push(f); sift(c, Math.max(0, c.hush.length - LEAD)); c.buf = c.buf.concat(c.hush); c.hush = []; c.talk = true; }
+    else if (c.talk) c.buf.push(f);
+    else { c.hush.push(f); if (c.hush.length >= HUSH + LEAD) sift(c, HUSH); }
+    if (c.talk && !ev.silenceMs) c.said++;
+    if (c.talk && ev.silenceMs >= PAUSE_MS) {
+      c.talk = false; c.vad.reset();
+      if (c.buf.length >= GROUP) commit(c, c.buf.length); else { c.due = true; pump(c); }
+    } else if (c.buf.length >= MAX_GROUP) commit(c, quietAt(concat(c.buf), (MAX_GROUP - LOOKBACK) * FRAME, MAX_GROUP * FRAME) / FRAME, true);
     else if (c.talk && c.buf.length % 25 === 0) pump(c);
   }
 
-  // ---- Hàng đợi: mỗi lúc một lượt chép. Cụm đã chốt đi trước, rảnh mới chép nháp cụm đang nói ----
+  // ---- Hàng đợi: mỗi lúc một lượt chép. Đoạn đã chốt đi trước, rảnh mới chép nháp đoạn đang gom ----
   function draftDue(c) {
-    var every = engines(c)[0] === 'groq' ? 200 : 100; // Groq miễn phí chỉ cho 20 lượt mỗi phút
-    return c.opts.onPreview && c.talk && !c.ending && c.buf.length - c.peeked >= every && Date.now() >= c.noDraft;
+    if (!c.opts.onPreview || c.ending || c.buf.length < 50 || Date.now() < c.noDraft || (c.last && c.last.gen === c.gen && c.last.said === c.said)) return false;
+    return c.due || c.buf.length - c.peeked >= (c.ear.first() === 'groq' ? 200 : 100); // Groq miễn phí chỉ cho 20 lượt mỗi phút
   }
   function pump(c) {
     if (c.running || c.dead) return;
     var left = c.phrases.filter(function (p) { return p.text === null && p.tries < TRIES; });
     var ph = left.filter(function (p) { return c.ending || p.at <= Date.now(); })[0], job;
     if (ph) {
-      job = hearAll(c, ph.pcm).then(function (r) { ph.text = r.text; ph.pcm = null; c.engine = r.engine || c.engine; }, function (e) {
+      job = c.ear.hear({ pcm: ph.pcm }).then(function (r) { ph.text = r.text; ph.unsure = r.unsure; ph.pcm = null; c.engine = r.engine || c.engine; }, function (e) {
         c.err = e; ph.tries++; ph.at = Date.now() + 2000 * ph.tries;
       });
     } else if (draftDue(c)) {
-      var gen = c.gen;
-      c.peeked = c.buf.length; c.drafting = true;
-      job = hear(c, concat(c.buf), true).then(function (r) { if (gen === c.gen && r.text) c.tail = r.text; }, function (e) { if (e.message !== 'abort') c.noDraft = Date.now() + 10000; });
-    } else { if (c.ending) c.done(); return; }
+      var gen = c.gen, said = c.said;
+      c.peeked = c.buf.length; c.due = false; c.drafting = true; c.draftSaid = said;
+      job = c.ear.hear({ pcm: concat(c.buf) }, true).then(function (r) {
+        if (gen !== c.gen) return;
+        if (r.text) c.tail = r.text;
+        c.engine = r.engine || c.engine;
+        if (r.firm) c.last = { gen: gen, said: said, text: r.text, unsure: r.unsure };
+      }, function (e) { if (e.message !== 'abort') c.noDraft = Date.now() + 2000; });
+    } else { if (c.ending && c.done) c.done(); return; }
     c.running = true;
-    job.then(function () { c.running = c.drafting = false; show(c); pump(c); });
+    c.job = job.then(function () { c.running = c.drafting = false; show(c); pump(c); });
   }
 
   // Từ đang học của tiếng này, chỉ đưa cho bước sửa nghe nhầm. Không mồi vào Whisper: mồi từ thì Whisper hay
@@ -20022,16 +20007,16 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   }
 
   // Bản chốt → worker /stt/fix: Claude sửa chữ nghe nhầm theo ngữ cảnh (đồng âm, sai chữ, từ đang học).
-  // Tắt bằng localStorage VM_STT_FIX=0. Worker tắt, lỗi, quá 8 giây thì giữ nguyên bản máy nghe.
+  // Tắt bằng localStorage VM_STT_FIX=0. Worker tắt, lỗi, quá hạn thì giữ nguyên bản máy nghe.
   async function fixHeard(text, lang, o) {
     var off = '';
     try { off = localStorage.getItem('VM_STT_FIX') || ''; } catch (_) {}
     if (off === '0' || !VM.worker || !VM.sttFix || String(text).length < 4) return null;
-    var body = { text: text, lang: lang, context: o.context || o.prompt || '', history: o.history || [], vocab: vocabFor(lang) };
+    var body = { text: text, lang: lang, context: o.context || o.prompt || '', history: o.history || [], unsure: o.unsure || [], vocab: vocabFor(lang) };
     try {
       var j = await Promise.race([
         VM.worker.postJson('/stt/fix', body),
-        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('stt_fix_timeout')); }, 8000); })
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('stt_fix_timeout')); }, o.waitMs || 8000); })
       ]);
       return j && j.ok && j.changed && j.text ? j : null;
     } catch (_) { return null; }
@@ -20045,14 +20030,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   async function start(opts) {
     if (cur && cur.opening) return;
     if (cur) await stop();
-    if (!VM.liveVoice || !VM.audioPipeline || !VM.speechGate) throw new Error('Máy này chưa thu âm được.');
-    var c = { opts: opts, lang: String(opts.lang || 'en').slice(0, 2).toLowerCase(), names: namesOf([opts.prompt, opts.names].filter(Boolean).join('\n')), hint: '', pace: [], vad: VM.liveTalkCore.createVad(),
-      buf: [], phrases: [], tail: '', shown: '', talk: false, gen: 0, peeked: 0, noDraft: 0, down: {}, still: 0, opening: true };
-    c.hint = (VM.liveVoice.HINT || {})[c.lang] || '';
-    if (!engines(c).length) throw new Error('Chưa chép được: cần key Groq trong Cài đặt hoặc bật worker trên PC.');
+    if (!VM.liveVoice || !VM.hearing || !VM.speechGate) throw new Error('Máy này chưa thu âm được.');
+    var c = { opts: opts, lang: String(opts.lang || 'en').slice(0, 2).toLowerCase(), names: VM.hearing.namesOf([opts.prompt, opts.names].filter(Boolean).join('\n')), vad: VM.liveTalkCore.createVad(),
+      buf: [], hush: [], phrases: [], tail: '', shown: '', talk: false, said: 0, gen: 0, peeked: 0, noDraft: 0, still: 0, opening: true };
+    c.ear = VM.hearing.create({ lang: c.lang, names: c.names });
+    if (!c.ear.first()) throw VM.hearing.explain(new Error('no_engine'));
     cur = c;
     // Whisper trên PC tắt sau 10 phút rảnh: gọi dậy ngay lúc bấm mic, không đợi nói xong cụm đầu.
-    if (engines(c)[0] === 'worker') Promise.resolve(VM.worker.postJson('/transcribe-audio', { warm: true }, { timeoutMs: 25000 })).catch(function () {});
+    if (c.ear.first() === 'worker') Promise.resolve(VM.worker.postJson('/transcribe-audio', { warm: true }, { timeoutMs: 25000 })).catch(function () {});
     try { c.mic = await VM.liveVoice.openMic(function (f) { feed(c, f); }, function () { if (cur === c) stop('Mic bị ngắt, đã giữ phần vừa nói.'); }, { echo: false }); } catch (e) {
       if (cur === c) cur = null;
       throw new Error(e && e.name === 'NotAllowedError' ? 'Cần cho phép dùng micro.' : 'Không mở được mic (' + ((e && e.message) || e) + ').');
@@ -20077,33 +20062,40 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (!c) return;
     if (c.opening) return cancel();
     var on = function (s, i) { if (c.opts.onState) c.opts.onState(s, i || {}); };
-    if (c.buf.length) commit(c, c.buf.length);
     cur = null; closing = c; c.ending = true;
     clearInterval(c.tick); c.mic.close();
     on('busy');
     var limit;
-    await new Promise(function (r) { c.done = r; limit = setTimeout(r, STOP_MS); if (c.drafting && c.kill) c.kill(); pump(c); });
-    clearTimeout(limit); c.dead = true; if (c.kill) c.kill();
+    await new Promise(function (r) {
+      limit = setTimeout(r, STOP_MS);
+      sift(c, c.hush.length);
+      // Nháp đang chạy đã phủ hết lời thì chờ nó, không bắt máy chép lại từ đầu.
+      var wait = c.drafting && c.draftSaid === c.said ? c.job : Promise.resolve();
+      wait.then(function () { c.done = r; commit(c, c.buf.length); });
+      c.quit = r; // chỉ để huỷ. c.done đặt sau khi đã chốt đoạn cuối, đặt sớm hơn thì nháp chạy xong là đóng sổ, mất đoạn cuối.
+    });
+    clearTimeout(limit); c.dead = true; c.ear.kill();
     if (closing === c) closing = null;
     if (c.dropped) { if (c.shown && c.opts.onPreview) c.opts.onPreview(''); return on('idle'); }
     c.tail = '';
     var text = textOf(c), lost = c.phrases.some(function (p) { return p.text === null; });
     if (c.shown && c.opts.onPreview) c.opts.onPreview('');
-    if (!text) return on('error', { message: lost ? 'Chưa chép được lời (' + ((c.err && c.err.message) || 'quá lâu') + '). Thử lại nhé.' : 'Chưa nghe thấy lời nói. Nói gần mic hơn rồi thử lại.' });
+    if (!text) return on('error', { message: lost ? VM.hearing.explain(c.err || 'timeout').message : 'Chưa nghe thấy lời nói. Nói gần mic hơn rồi thử lại.' });
     if (c.opts.onText) c.opts.onText(text, c.engine);
     on('idle', { engine: c.engine });
     if (VM.toast && (lost || typeof why === 'string')) VM.toast(lost ? 'Có đoạn chưa chép được, xem lại trước khi chấm.' : why);
     // Chữ hiện ngay. Bước sửa nghe nhầm chạy sau, có gì mới thay vào.
-    if (c.opts.onFix) fixHeard(text, c.lang, c.opts).then(function (f) { if (f && c.opts.onFix(text, f.text)) fixToast(f); }).catch(function () {});
+    var unsure = c.phrases.reduce(function (a, p) { return a.concat(p.unsure || []); }, []);
+    if (c.opts.onFix) fixHeard(text, c.lang, Object.assign({}, c.opts, { unsure: unsure, waitMs: 15000 })).then(function (f) { if (f && c.opts.onFix(text, f.text)) fixToast(f); }).catch(function () {});
   }
 
   function cancel() {
     var c = cur;
     // Đang chép cụm cuối mà người dùng đã sang thẻ khác: bỏ chữ, kẻo nó rơi vào ô của thẻ mới.
-    if (!c && closing) { closing.dropped = true; closing.done(); }
+    if (!c && closing) { closing.dropped = true; closing.quit(); }
     if (!c) return;
     cur = null; c.dead = true;
-    clearInterval(c.tick); if (c.kill) c.kill(); if (c.mic) c.mic.close();
+    clearInterval(c.tick); c.ear.kill(); if (c.mic) c.mic.close();
     if (c.shown && c.opts.onPreview) c.opts.onPreview('');
     if (c.opts.onState) c.opts.onState('idle', {});
   }
@@ -20885,7 +20877,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (!task) throw new Error('Tác vụ AI không có trong cấu hình: ' + taskName);
       const r = req || {};
       // r.id (vd utterance_id): cùng một lượt nói thì dù gọi lại vẫn ra đúng một kết quả, không chấm trùng.
-      const key = hash([taskName, r.lang || '', normalize(r.input != null ? r.input : r.user), r.id || ''].join('|'));
+      // Tính cả lời dặn hệ thống: đổi luật chấm hay hồ sơ giọng thì không được trả lại kết quả theo luật cũ.
+      const key = hash([taskName, r.lang || '', normalize(r.input != null ? r.input : r.user), r.id || '', r.system || ''].join('|'));
       const useCache = Boolean(cache) && task.cache && !r.fresh;
       if (useCache) {
         const hit = await cache.get(key);
@@ -23794,9 +23787,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           const audio = await VM.audioPipeline.stop();
           if (audio.objectUrl) URL.revokeObjectURL(audio.objectUrl);
           if (!audio.ok) throw Error(audio.message || 'Chưa có giọng nói.');
-          const data = await VM.worker.postJson('/transcribe-audio',{audioBase64:audio.wavBase64,lang:u.lang});
+          const data = await VM.hearing.hear({blob:audio.wavBlob,b64:audio.wavBase64},{lang:u.lang,mixed:role});
           if (!button.isConnected) return;
-          const heard = String(data.transcript || data.text || '').trim();
+          const heard = data.text;
           if (!heard || data.noSpeech) throw Error('Chưa nghe rõ. Hãy thu lại.');
           if (role && ['fr','en','zh'].includes(u.lang)) {
             const gate = VM.speechGate.checkWords(heard,u.lang);
