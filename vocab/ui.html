@@ -6761,7 +6761,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   var BASE_URL = 'http' + ':' + '//127.0.0.1:17890';
   var HEALTH_TTL_MS = 8000;
   // AI trên máy tính thử lần lượt nhiều engine, một bài thường mất 30–60 giây.
-  var AI_ROUTE = /^\/(?:drill|sparring|skills|mastery|listen\/lesson)\//;
+  var AI_ROUTE = /^\/(?:drill|sparring|skills|mastery|listen\/lesson|reader)\//;
   var AI_TIMEOUT_MS = 150000;
 
   function createWorkerClient(deps) {
@@ -20866,6 +20866,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   for (const n of ['reverse_farm', 'practice', 'rewrite', 'reader', 'enrich', 'grade', 'audit', 'heal', 'refill', 'inbox', 'auto_farm', 'short_sentence', 'listen_lesson']) {
     TASKS['bg_' + n] = { group: 'bg', maxTokens: 3000, temperature: 0.4, thinkingBudget: 0, cache: false, json: false };
   }
+  // Bài đọc dài 140–220 từ kèm 25 cụm: Flash cần 15–30 giây, trần 20 giây của nhóm bg cắt ngang giữa chừng.
+  TASKS.bg_reader.timeoutMs = 45000;
 
   // Timeout cứng cho tầng đám mây theo nhóm, để một tầng treo không kéo cả lượt chờ (đo được gateway treo tới 31s).
   const TIMEOUT_MS = { live_talk: 7000, sparring: 15000, deep_coach: 18000, fast_single: 12000, heavy_batch: 18000, bg: 20000 };
@@ -28704,6 +28706,14 @@ VM.mountClinic=(root,sync)=>{
     });
   }
 
+  // Chỉ báo "offline" khi thật sự không tới được worker; AI chậm hay lỗi thì nói đúng như vậy.
+  function bridgeFail(e, fallback) {
+    var m = String((e && e.message) || e || '');
+    if (/worker_offline|fetch_unavailable|Failed to fetch/i.test(m)) return 'Không tới được worker trên máy — ' + fallback;
+    if (/worker_timeout/.test(m)) return 'AI viết quá lâu, thử lại sau — ' + fallback;
+    return 'AI chưa viết được (' + m.slice(0, 80) + ') — ' + fallback;
+  }
+
   function applyResult(res, seeds, label) {
     R.seeds = seeds || new Map();
     R.origin = label || 'Bài tự dán';
@@ -28749,7 +28759,7 @@ VM.mountClinic=(root,sync)=>{
     var f = fit(R.lang), mix = f.level === R.level ? f : {};
     callBridge('/reader/generate', { lang: R.lang, level: R.level, stretch: mix.stretch, stretchPct: mix.stretchPct, review: mix.review, short: short, weakSignals: words })
       .then(function (res) { applyResult(res, seeds, 'AI tạo bài' + (res.title ? ' · ' + res.title : '')); R.graded = false; R.fromAi = true; })
-      .catch(function () { if (VM.toast) VM.toast('Local bridge offline — hãy dán bài để đọc'); })
+      .catch(function (e) { if (VM.toast) VM.toast(bridgeFail(e, 'hãy dán bài để đọc')); })
       .then(function () { R.busy = false; render(); });
   }
 
@@ -28764,7 +28774,7 @@ VM.mountClinic=(root,sync)=>{
     render();
     callBridge('/reader/annotate', { text: text, lang: R.lang, level: R.level })
       .then(function (res) { R.chunks = Array.isArray(res.chunks) ? res.chunks : []; R.ai = res.ai || ''; })
-      .catch(function () { if (VM.toast) VM.toast('Bridge offline — chạm từ để tra cục bộ'); })
+      .catch(function (e) { if (VM.toast) VM.toast(bridgeFail(e, 'chạm từ để tra cục bộ')); })
       .then(function () { R.busy = false; render(); });
   }
 
