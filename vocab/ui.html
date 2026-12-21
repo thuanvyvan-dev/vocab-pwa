@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@119">
+<meta name="vocab-ver" content="@120">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1647,7 +1647,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@119</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@120</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1705,7 +1705,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@119)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@120)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1746,7 +1746,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@119" };
+  var VM = { APP_VERSION: "@120" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7026,6 +7026,27 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return { ok: voiced >= MIN_VOICED, voicedMs: voiced * 10, floor: floor };
   }
 
+  // Bỏ các quãng im dài giữa bài nói: Whisper hay bịa chữ đúng ở những quãng đó.
+  // Chỉ cắt khi hai chỗ có giọng cách nhau trên 2,5 giây, và chừa 0,7 giây mỗi bên để không mất phụ âm.
+  function keepVoice(samples) {
+    if (!samples || samples.length < WIN + LAG_MAX + HOP) return new Float32Array(0);
+    var STEP = HOP * 2, GAP = 2.5 * SR, PAD = 0.7 * SR;
+    var x = highpass(highpass(samples)), rms = [], i;
+    for (i = 0; i + WIN < x.length; i += STEP) rms.push(frameRms(x, i));
+    var gate = Math.max(MIN_RMS, rms.slice().sort(function (a, b) { return a - b; })[Math.floor(rms.length * 0.25)] * OVER_FLOOR);
+    var spans = [], run = 0;
+    for (i = 0; i < rms.length; i++) {
+      run = rms[i] >= gate && pitchStrength(x, i * STEP) >= NCC_MIN ? run + 1 : 0;
+      if (run < 2) continue;
+      var from = (i - run + 1) * STEP, to = i * STEP + WIN, last = spans[spans.length - 1];
+      if (last && from - last[1] <= GAP) last[1] = to; else spans.push([from, to]);
+    }
+    var parts = spans.map(function (s) { return samples.subarray(Math.max(0, s[0] - PAD), Math.min(samples.length, s[1] + PAD)); });
+    var out = new Float32Array(parts.reduce(function (n, p) { return n + p.length; }, 0)), at = 0;
+    parts.forEach(function (p) { out.set(p, at); at += p.length; });
+    return out;
+  }
+
   // WAV PCM 16-bit dạng base64 -> Float32 mono 16 kHz. Định dạng khác trả null (không đủ căn cứ để chặn).
   function decodeWav(b64) {
     var s = String(b64 || '').replace(/^data:[^,]*,/, ''), bytes;
@@ -7079,7 +7100,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return { ok: true, noSpeech: true, engine: 'speech-gate', overall: 0, accuracy: 0, fluency: 0, completeness: 0, transcript: '', extraTokens: 0, words: [], message: NO_VOICE_MSG };
   }
 
-  var api = { MIN_WORDS: MIN_WORDS, NO_VOICE_MSG: NO_VOICE_MSG, hasVoice: hasVoice, decodeWav: decodeWav, silentAudio: silentAudio, words: words, checkWords: checkWords, zeroScore: zeroScore };
+  var api = { MIN_WORDS: MIN_WORDS, NO_VOICE_MSG: NO_VOICE_MSG, hasVoice: hasVoice, keepVoice: keepVoice, decodeWav: decodeWav, silentAudio: silentAudio, words: words, checkWords: checkWords, zeroScore: zeroScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.speechGate = api;
 })();
@@ -7927,7 +7948,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       const audioCtx = new AudioCtx();
       const sourceNode = audioCtx.createMediaStreamSource(stream);
       const rawChunks = [];
-      const tokenPromise = getToken(false);
+      // assess: false = chỉ cần chép lời, khỏi gọi Azure chấm phát âm (trước đây bấm Dừng phải chờ nó xong).
+      const tokenPromise = o.assess === false ? Promise.resolve(null) : getToken(false);
 
       const sess = {
         opts: o,
@@ -7987,8 +8009,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         try { sess.pushStream.close(); } catch (_) {}
       }
       const sdkPromise = sess.sdkPromise;
-      const tokenInfo = sess.tokenInfo || await getToken(false);
       const opts = sess.opts || {};
+      const tokenInfo = opts.assess === false ? null : sess.tokenInfo || await getToken(false);
 
       // Merge raw chunks and downsample once at 16kHz to avoid worklet frame-edge jitter
       let total = 0;
@@ -8096,7 +8118,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (sum < best) { best = sum; cut = e - Math.round(win / 2); }
       }
       const seg = downsampleTo16k(buf.subarray(0, cut), sr);
-      return { wavBlob: encodeWav16k(seg), upto: start + cut, sec: seg.length / TARGET_SR };
+      return { pcm: seg, wavBlob: encodeWav16k(seg), upto: start + cut, sec: seg.length / TARGET_SR };
     }
 
     return {
@@ -8111,6 +8133,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       stop: stop,
       isRecording: function () { return !!active; },
       encodeWav16k: encodeWav16k,
+      normalizeAudioPeak: normalizeAudioPeak,
       blobToBase64: blobToBase64
     };
   }
@@ -12464,7 +12487,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     throw new Error(errs.indexOf('no_groq') >= 0 ? 'Chưa chép được lời: dán key Groq trong Cài đặt hoặc bật worker.' : 'Chưa chép được lời (' + errs.join(', ') + ').');
   }
 
-  VM.liveVoice = { openMic: openMic, createPlayer: createPlayer, transcribe: transcribe };
+  VM.liveVoice = { openMic: openMic, createPlayer: createPlayer, transcribe: transcribe, HINT: HINT };
 })();
 
   /* === ../ui/live-talk.js === */
@@ -14490,6 +14513,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       'Fairness rules:',
       '- Judge MEANING, not wording. Any paraphrase, order or simpler words count. The candidate may tell their real story with different names, years, numbers or employers than the sample: that is correct, never a mistake.',
       '- Transcription errors happen: read odd words as the closest plausible word and do not penalise them.',
+      l === 'vi' ? '' : '- Vietnamese words mixed in are placeholders for words the candidate does not know yet: count the idea as said. In "fixed" replace them with natural ' + LANG[l] + ', and make the first "issues_vi" note list them as "tiếng Việt → ' + LANG[l] + '".',
       '- Personal context that explains their career path (moving home, changing jobs) is on-topic. Only flag off-topic for content that does not help answer the question at all.',
       'Reply with ONE JSON object, keys:',
       '"cover": one integer per key point: 2 = idea clearly said, 1 = idea touched but vague or missing a detail, 0 = not said;',
@@ -14501,7 +14525,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       own ? '"model": "" (the app shows the sample answer);'
           : '"model": a model answer in ' + LANG[l] + ' of 50-90 words from the key points and sample facts, easy to say aloud;',
       '"next_vi": one Vietnamese sentence: the single most useful thing for the next try.'
-    ].join('\n');
+    ].filter(Boolean).join('\n');
     const user = [
       'Question: ' + b.question + (b.question_vi ? ' (VI: ' + b.question_vi + ')' : ''),
       b.tip ? 'Why they ask (VI): ' + b.tip : '',
@@ -19822,6 +19846,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 // không khoá ngôn ngữ, hay chen chữ Nhật/Trung vào câu tiếng Anh).
 // Trong lúc nói: cứ ~4 giây gửi đoạn mới lên Whisper turbo để hiện chữ tạm (mờ), giống dictate của Claude.
 // Bấm Dừng thì bản large-v3 của cả đoạn thay hẳn chữ tạm.
+// Im lặng thì không được ra chữ: đoạn không có giọng người không gửi đi, và KHÔNG mồi câu hỏi hay chữ tạm trước đó
+// vào Whisper. Đo 21/12/2026: cùng một đoạn ồn phòng, không mồi ra ".", mồi câu phỏng vấn ra "I'm sorry.".
+// Ngữ cảnh chỉ đưa cho bước sửa nghe nhầm (/stt/fix).
+// Chêm tiếng Việt: để Whisper tự nhận tiếng, kèm một câu mồi trộn hai thứ tiếng không có từ nội dung (dùng chung với Live Talk).
+// Đo 21/12/2026: khoá tiếng Anh ra "tính năng phu", cách này ra "tính năng phụ", chậm hơn 0,3 giây.
 (function () {
   'use strict';
   var MAX_SEC = 88;
@@ -19830,35 +19859,69 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
   function groqKey() { try { return localStorage.getItem('VM_GROQ_KEY') || ''; } catch (_) { return ''; } }
 
-  async function viaGroq(blob, lang, prompt, model) {
+  // Bỏ câu mà chính Whisper cũng nghi là không có tiếng người.
+  function sureText(j) {
+    if (!j || !Array.isArray(j.segments) || !j.segments.length) return String((j && j.text) || '').trim();
+    return j.segments.filter(function (s) { return !(Number(s.no_speech_prob) > 0.6 && Number(s.avg_logprob) < -0.5); })
+      .map(function (s) { return String(s.text || '').trim(); }).join(' ').trim();
+  }
+  function mixHint(lang) { return (VM.liveVoice && VM.liveVoice.HINT && VM.liveVoice.HINT[lang]) || ''; }
+  function bare(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
+  // Nghe hai thứ tiếng trước. Máy đoán lạc sang tiếng thứ ba thì chép lại, khoá đúng tiếng đang học.
+  async function hear(run, lang) {
+    var hint = mixHint(lang);
+    if (!hint) return run(lang, '');
+    var out = await run('', hint);
+    if (VM.liveTalkCore && !VM.liveTalkCore.heardLangOk(out.detected, lang)) out = await run(lang, '');
+    if (bare(out.text) === bare(hint)) out.text = '';
+    return out;
+  }
+
+  async function viaGroq(blob, lang, model, ctl, ms) {
+    ctl = ctl || new AbortController();
+    var t = setTimeout(function () { ctl.abort(); }, ms || 12000);
+    try { return await hear(function (l, hint) { return groqOnce(blob, l, hint, model, ctl); }, lang); } finally { clearTimeout(t); }
+  }
+  async function groqOnce(blob, lang, hint, model, ctl) {
     var key = groqKey();
     if (!key) throw new Error('no_groq');
     var fd = new FormData();
     fd.append('file', blob, 'speech.wav');
     fd.append('model', model || 'whisper-large-v3');
-    fd.append('language', lang);
+    if (lang) fd.append('language', lang);
+    if (hint) fd.append('prompt', hint);
     fd.append('temperature', '0');
-    fd.append('response_format', 'json');
-    if (prompt) fd.append('prompt', prompt.slice(0, 600));
-    var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+    fd.append('response_format', 'verbose_json');
+    var r = await fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd, signal: ctl.signal });
     if (!r.ok) throw new Error('groq_' + r.status);
     var j = await r.json();
-    return { text: String((j && j.text) || '').trim(), engine: 'Groq Whisper large-v3' };
+    return { text: sureText(j), detected: j.language || '', engine: 'Groq Whisper large-v3' };
   }
-  async function viaWorker(b64, lang, prompt) {
-    var j = await VM.worker.postJson('/transcribe-audio', { audioBase64: b64, lang: lang, prompt: prompt || '' });
+  function viaWorker(b64, lang, ms) { return hear(function (l, hint) { return workerOnce(b64, l, hint, ms); }, lang); }
+  async function workerOnce(b64, lang, hint, ms) {
+    var j = await VM.worker.postJson('/transcribe-audio', { audioBase64: b64, lang: lang || 'auto', prompt: hint }, { timeoutMs: ms || 30000 });
     if (j && j.noSpeech) return { text: '', engine: j.engine || 'worker' };
     if (!j || !j.ok) throw new Error((j && j.error) || 'worker_stt');
-    return { text: String(j.transcript || j.text || '').trim(), engine: j.engine || 'Whisper trên PC' };
+    return { text: String(j.transcript || j.text || '').trim(), detected: j.detected || '', engine: j.engine || 'Whisper trên PC' };
   }
 
   // Whisper đôi khi bịa câu cảm ơn khi gần như im lặng.
   var HALLUCINATION = /^(thank you( for watching)?|thanks for watching|cảm ơn (các bạn )?đã xem|subtitles? by .*)[.!]?$/i;
 
-  async function transcribe(audio, lang, prompt) {
-    var errs = [];
-    try { var g = await viaGroq(audio.wavBlob, lang, prompt); if (g.text || g.text === '') return g; } catch (e) { errs.push(e.message); }
-    try { return await viaWorker(audio.wavBase64, lang, prompt); } catch (e) { errs.push(e.message); }
+  function realText(t) { return HALLUCINATION.test(t) || !/[\p{L}\p{N}]/u.test(t) ? '' : t; }
+
+  async function transcribe(audio, lang) {
+    var errs = [], p = VM.audioPipeline;
+    if (VM.speechGate && VM.speechGate.keepVoice && audio.rawPcm16k && p.normalizeAudioPeak) {
+      var voiced = VM.speechGate.keepVoice(audio.rawPcm16k);
+      if (!voiced.length) return { text: '', engine: 'speech-gate' };
+      if (voiced.length < audio.rawPcm16k.length) {
+        var blob = p.encodeWav16k(p.normalizeAudioPeak(voiced));
+        audio = { wavBlob: blob, wavBase64: await p.blobToBase64(blob) };
+      }
+    }
+    try { var g = await viaGroq(audio.wavBlob, lang); if (g.text || g.text === '') return g; } catch (e) { errs.push(e.message); }
+    try { return await viaWorker(audio.wavBase64, lang); } catch (e) { errs.push(e.message); }
     throw new Error(errs.indexOf('no_groq') >= 0 && errs.length === 2
       ? 'Chưa chép được: cần key Groq trong Cài đặt hoặc bật worker trên PC.'
       : 'Chưa chép được lời (' + errs.join(', ') + ').');
@@ -19869,7 +19932,6 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   function vocabFor(lang) {
     return VM.sttFix && VM.state ? VM.sttFix.pickVocab(VM.state.cards, lang, 30) : [];
   }
-  function promptFor(o) { return o.prompt || ''; }
 
   // Bản chốt → worker /stt/fix: Claude sửa chữ nghe nhầm theo ngữ cảnh (đồng âm, sai chữ, từ đang học).
   // Tắt bằng localStorage VM_STT_FIX=0. Worker tắt, lỗi, quá 8 giây thì giữ nguyên bản máy nghe.
@@ -19898,18 +19960,21 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (c.pending || cur !== c || !VM.audioPipeline.peek) return;
     var seg = VM.audioPipeline.peek(c.cut, PREVIEW_MIN_SEC);
     if (!seg) return;
+    if (VM.speechGate && !VM.speechGate.hasVoice(seg.pcm).ok) { c.cut = seg.upto; return; }
     c.pending = true;
     try {
-      var ctx = promptFor(c.opts) + ' ' + c.preview.slice(-200);
       var out;
-      if (groqKey()) out = await viaGroq(seg.wavBlob, c.opts.lang, ctx.trim(), 'whisper-large-v3-turbo');
-      else out = await viaWorker(await VM.audioPipeline.blobToBase64(seg.wavBlob), c.opts.lang, ctx.trim());
+      if (groqKey()) out = await viaGroq(seg.wavBlob, c.opts.lang, 'whisper-large-v3-turbo', c.ctl = new AbortController(), 6000);
+      else out = await viaWorker(await VM.audioPipeline.blobToBase64(seg.wavBlob), c.opts.lang, 8000);
       if (cur !== c) return;
       c.cut = seg.upto;
-      var t = HALLUCINATION.test(out.text) ? '' : out.text;
+      var t = realText(out.text);
       if (t) { c.preview = (c.preview ? c.preview + ' ' : '') + t; if (c.opts.onPreview) c.opts.onPreview(c.preview); }
+      c.previewFails = 0;
     } catch (_) {
+      // Lỗi thì nghỉ một nhịp rồi thử tiếp, không bỏ hẳn: trước đây chữ tạm đứng im giữa chừng.
       c.previewFails = (c.previewFails || 0) + 1;
+      c.retryAt = Date.now() + Math.min(15000, 3000 * c.previewFails);
     } finally { c.pending = false; }
   }
 
@@ -19917,14 +19982,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (cur) await stop();
     if (!VM.audioPipeline) throw new Error('Máy này chưa thu âm được.');
     var lang = String(opts.lang || 'en').slice(0, 2).toLowerCase();
-    var res = await VM.audioPipeline.start({ mode: 'free', lang: lang, enableStream: false });
+    var res = await VM.audioPipeline.start({ mode: 'free', lang: lang, enableStream: false, assess: false });
     if (!res || !res.ok) throw new Error('Cần cho phép dùng micro.');
     var c = cur = { opts: Object.assign({}, opts, { lang: lang }), since: Date.now(), cut: 0, preview: '' };
     cur.timer = setTimeout(function () { stop(); }, MAX_SEC * 1000);
     cur.tick = setInterval(function () {
       if (cur !== c) return;
       emit('rec', { sec: Math.floor((Date.now() - c.since) / 1000) });
-      if (opts.onPreview && (c.previewFails || 0) < 3) previewStep(c);
+      if (opts.onPreview && Date.now() >= (c.retryAt || 0)) previewStep(c);
     }, 1000);
     emit('rec', { sec: 0 });
   }
@@ -19934,21 +19999,23 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (!c) return;
     cur = null;
     clearTimeout(c.timer); clearInterval(c.tick);
+    if (c.ctl) c.ctl.abort();
     var on = function (s, i) { if (c.opts.onState) c.opts.onState(s, i || {}); };
     var clearPreview = function () { if (c.preview && c.opts.onPreview) c.opts.onPreview(''); };
     on('busy');
     try {
       var audio = await VM.audioPipeline.stop();
       if (audio && audio.objectUrl) { try { URL.revokeObjectURL(audio.objectUrl); } catch (_) {} }
+      if (audio && audio.noSpeech) c.preview && clearPreview(), c.preview = '';
       if (!audio || !audio.ok) throw new Error((audio && audio.message) || 'Chưa nghe rõ giọng, thử lại nhé.');
-      var out = await transcribe(audio, c.opts.lang, promptFor(c.opts));
-      var text = HALLUCINATION.test(out.text) ? '' : out.text;
+      var out = await transcribe(audio, c.opts.lang);
+      var text = realText(out.text);
       if (!text) throw new Error('Chưa nghe thấy lời nói. Nói gần mic hơn rồi thử lại.');
-      var fixed = await fixHeard(text, c.opts.lang, c.opts);
       clearPreview();
-      if (fixed) fixToast(fixed);
-      if (c.opts.onText) c.opts.onText(fixed ? fixed.text : text, out.engine, { heard: text, fixes: fixed ? fixed.fixes : [] });
+      if (c.opts.onText) c.opts.onText(text, out.engine);
       on('idle', { engine: out.engine });
+      // Chữ hiện ngay. Bước sửa nghe nhầm chạy sau, có gì mới thay vào.
+      if (c.opts.onFix) fixHeard(text, c.opts.lang, c.opts).then(function (f) { if (f && c.opts.onFix(text, f.text)) fixToast(f); }).catch(function () {});
     } catch (e) {
       // Bản cuối lỗi mà đã có chữ tạm thì giữ chữ tạm, khỏi mất công nói.
       if (c.preview && c.opts.onText) { var keep = c.preview; clearPreview(); c.opts.onText(keep, 'chữ tạm'); on('idle', {}); VM.toast && VM.toast('Chép bản chuẩn lỗi, đã giữ chữ tạm. Xem lại trước khi chấm.'); return; }
@@ -19971,6 +20038,17 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var base = String(input.value || '').replace(/\s+$/, '');
     input.value = base ? base + ' ' + text : text;
     input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Thay đoạn vừa chép bằng bản đã sửa. Người dùng đã sửa tay đoạn đó, hoặc ô đang thu tiếp, thì thôi.
+  function swap(input, from, to) {
+    var v = String(input.value || ''), i = v.lastIndexOf(from);
+    if (i < 0 || !input.isConnected || input.readOnly || input.disabled) return false;
+    var focused = document.activeElement === input, at = input.selectionStart;
+    input.value = v.slice(0, i) + to + v.slice(i + from.length);
+    if (focused) try { at = at > i ? Math.max(i, at + to.length - from.length) : at; input.setSelectionRange(at, at); } catch (_) {}
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
   }
 
   // Hiện chữ tạm ngay trong ô nhập: phần mờ nối sau chữ đã có, không đụng chữ thật cho tới khi có bản chuẩn.
@@ -19997,6 +20075,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         await start(Object.assign({}, o, {
           onPreview: previewInto(input),
           onText: function (t) { if (input.isConnected) append(input, t); if (o.onText) o.onText(t); },
+          onFix: function (a, b) { return swap(input, a, b); },
           onState: function (s, i) {
             if (!button.isConnected) return;
             button.disabled = s === 'busy';
@@ -20011,7 +20090,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     };
   }
 
-  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, append: append, previewInto: previewInto, fixHeard: fixHeard, fixToast: fixToast, promptFor: promptFor };
+  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, append: append, swap: swap, previewInto: previewInto, fixHeard: fixHeard, fixToast: fixToast };
 })();
 
   /* === core/phonetic-respell.js === */
@@ -24273,7 +24352,7 @@ function toggleMic(input,b,lang,prompt){
  if(!VM.dictate)return VM.toast('Máy này chưa thu âm được.')
  if(VM.dictate.active())return VM.dictate.stop()
  VM.dictate.start({lang:lang.slice(0,2),prompt:prompt||'',onPreview:VM.dictate.previewInto(input),
-  onText:t=>{if(input.isConnected)VM.dictate.append(input,t)},
+  onText:t=>{if(input.isConnected)VM.dictate.append(input,t)},onFix:(a,b)=>VM.dictate.swap(input,a,b),
   onState:(s,i)=>{if(!b.isConnected)return;b.disabled=s==='busy';b.textContent=s==='rec'?'⏹ Dừng · '+i.sec+'s':s==='busy'?'⏳ Đang chép…':'🎤 Nói';if(s==='error')VM.toast(i.message)}
  }).catch(e=>VM.toast(e.message))
 }
@@ -24448,9 +24527,9 @@ VM.mountClinic=(root,sync)=>{
 
   /* ---------- micro ---------- */
   // Nhận giọng kiểu dictate (frontend/core/dictate.js): thu cả đoạn rồi Whisper chép một lần, khoá ngôn ngữ.
-  var micState = '', micSec = 0, live = '';
+  var micState = '', micSec = 0, live = '', opened = {}, gradeAfter = false;
   function stopMic() { if (recOn && VM.dictate) VM.dictate.stop(); }
-  function cancelMic() { if (recOn && VM.dictate) VM.dictate.cancel(); recOn = false; micState = ''; live = ''; }
+  function cancelMic() { if (recOn && VM.dictate) VM.dictate.cancel(); recOn = false; micState = ''; live = ''; gradeAfter = false; }
   function startMic(root) {
     if (!VM.dictate) { VM.toast('Máy này chưa thu âm được. Gõ câu trả lời nhé.'); return; }
     var c = cur, l = lang();
@@ -24466,9 +24545,23 @@ VM.mountClinic=(root,sync)=>{
         if (ta) { ta.value = (text ? text.replace(/\s+$/, '') + (t ? ' ' : '') : '') + t; ta.classList.toggle('vm-dictating', !!t); ta.scrollTop = ta.scrollHeight; }
       },
       onText: function (t) { if (cur === c && !res) text = (text ? text.replace(/\s+$/, '') + ' ' : '') + t; },
+      // Bản sửa nghe nhầm về sau: chỉ thay khi chưa bấm chấm và đoạn đó còn nguyên.
+      onFix: function (a, b) {
+        var i = text.lastIndexOf(a);
+        if (cur !== c || res || busy || recOn || micState === 'busy' || i < 0) return false;
+        var ta = root.querySelector('#ivText');
+        text = text.slice(0, i) + b + text.slice(i + a.length);
+        if (ta && !VM.dictate.swap(ta, a, b)) ta.value = text;
+        return true;
+      },
       onState: function (st, info) {
+        // Đang thu thì mỗi giây chỉ đổi số trên nút. Vẽ lại cả màn sẽ đóng mục đang mở và mất vị trí cuộn.
+        var btn = st === 'rec' && recOn && root.querySelector('[data-iv="mic"]');
+        if (btn) { micSec = info.sec || 0; btn.textContent = '⏹ Dừng · ' + micSec + 's'; return; }
         recOn = st === 'rec'; micState = st; micSec = info.sec || 0;
-        if (st === 'error') VM.toast(info.message);
+        if (st === 'error') { gradeAfter = false; VM.toast(info.message); }
+        // Đã bấm Chấm lúc còn đang thu: chép xong là chấm luôn.
+        if (st === 'idle' && gradeAfter) { gradeAfter = false; draw(root); act(root, 'grade'); return; }
         draw(root);
       }
     }).catch(function (e) { recOn = false; micState = ''; VM.toast(e.message); draw(root); });
@@ -24544,7 +24637,7 @@ VM.mountClinic=(root,sync)=>{
       var shown = live ? (text ? text.replace(/\s+$/, '') + ' ' : '') + live : text;
       s += '<textarea id="ivText" class="iv-in iv-ta' + (live ? ' vm-dictating' : '') + '"' + (recOn ? ' readonly' : '') + ' placeholder="Bấm 🎤 rồi nói như đang ngồi trước người phỏng vấn…">' + esc(shown) + '</textarea>';
       s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic"' + (micState === 'busy' ? ' disabled' : '') + '>' + (recOn ? '⏹ Dừng · ' + micSec + 's' : micState === 'busy' ? '⏳ Đang chép lời…' : '🎤 Nói') + '</button>' +
-        '<button class="btn-primary" data-iv="grade"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm…' : '✅ Chấm') + '</button></div>';
+        '<button class="btn-primary" data-iv="grade"' + (busy || gradeAfter ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm…' : gradeAfter ? '⏳ Chép xong chấm luôn' : '✅ Chấm') + '</button></div>';
       if (prev) s += '<p class="iv-mu">Lần trước: nội dung ' + prev.s + ' · trôi chảy ' + prev.f + '. Nói lại cho hơn.</p>';
       return s;
     }
@@ -24569,6 +24662,11 @@ VM.mountClinic=(root,sync)=>{
     if (!root || !root.isConnected) return;
     var host = root.querySelector('#ivHost'); if (!host) return;
     host.innerHTML = !data ? vUnlock() : cur ? vCard() : vHome();
+    host.querySelectorAll('details').forEach(function (d) {
+      var k = (cur ? cur.id : '') + '|' + d.querySelector('summary').textContent;
+      if (opened[k]) d.open = true;
+      d.ontoggle = function () { opened[k] = d.open; };
+    });
     var ta = host.querySelector('#ivText'); if (ta) ta.oninput = function () { text = ta.value; };
     var ci = host.querySelector('#ivCode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') act(root, 'unlock'); };
   }
@@ -24593,7 +24691,7 @@ VM.mountClinic=(root,sync)=>{
     else if (a === 'again') { prev = { s: res.score, f: res.fluency }; res = null; text = ''; }
     else if (a === 'next') open(nextCard(cur.id));
     else if (a === 'grade') {
-      if (recOn || micState === 'busy') { VM.toast('Đợi chép lời xong rồi chấm'); return; }
+      if (recOn || micState === 'busy') { gradeAfter = true; if (recOn) stopMic(); else draw(root); return; }
       var ta = root.querySelector('#ivText'); if (ta) text = ta.value;
       if (text.trim().split(/\s+/).length < 3 && text.trim().length < 6) { VM.toast('Nói hoặc gõ câu trả lời trước'); return; }
       busy = true; draw(root);
