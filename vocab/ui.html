@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@131">
+<meta name="vocab-ver" content="@132">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -152,7 +152,7 @@
   }
   .tile-bank { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
   .tile-btn {
-    border: 1px solid var(--border); background: #18181f; color: var(--text);
+    border: 1px solid var(--border); background: var(--card2); color: var(--text);
     padding: 9px 13px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer;
   }
   .tile-btn.picked { border-color: rgba(56,189,248,.5); background: rgba(56,189,248,.14); color: var(--blue); }
@@ -1659,6 +1659,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
   .flashcard.fc-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-items: start; }
   .flashcard.fc-two > :not(.fc-know):not(.fc-say) { grid-column: 1 / -1; }
 }
+.lvl-picker.mode-kinds { background: none; border-style: dashed; }
 
 </style>
 </head>
@@ -1683,7 +1684,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@131</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@132</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1741,7 +1742,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@131)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@132)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1782,7 +1783,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@131" };
+  var VM = { APP_VERSION: "@132" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -22718,6 +22719,50 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     return choices;
   }
 
+  var ZH_BREAK = /[\s。！？!?，,、；;：:“”‘’'"（）()\[\]…—]+/;
+  function zhWords(text) {
+    var segs = [];
+    try {
+      if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+        var seg = new Intl.Segmenter('zh-CN', { granularity: 'word' });
+        for (var p of seg.segment(text)) { if (p.segment.trim()) segs.push(p.segment.trim()); }
+      }
+    } catch (_) {}
+    return segs.length ? segs : (text.match(/[\u4e00-\u9fff]{1,2}|[^\u4e00-\u9fff]+/g) || []);
+  }
+  // Mỗi mảnh là trọn từ và không vắt qua dấu câu hay khoảng trắng. Câu dài quá 10 mảnh thì dính cặp ngắn nhất trong cùng vế.
+  function zhTiles(sent) {
+    var clauses = sent.split(ZH_BREAK).filter(Boolean).map(zhWords);
+    var total = function () { return clauses.reduce(function (n, c) { return n + c.length; }, 0); };
+    while (total() > 10) {
+      var best = null;
+      clauses.forEach(function (c, ci) {
+        for (var i = 0; i + 1 < c.length; i++) {
+          var len = c[i].length + c[i + 1].length;
+          if (!best || len < best.len) best = { ci: ci, i: i, len: len };
+        }
+      });
+      if (!best) break;
+      clauses[best.ci].splice(best.i, 2, clauses[best.ci][best.i] + clauses[best.ci][best.i + 1]);
+    }
+    return clauses.reduce(function (all, c) { return all.concat(c); }, []);
+  }
+  function insideClauses(sent, chunks) {
+    var clauses = sent.split(ZH_BREAK).filter(Boolean);
+    return chunks.every(function (c) {
+      var bare = c.split(ZH_BREAK).join('');
+      return clauses.some(function (cl) { return cl.indexOf(bare) >= 0; });
+    });
+  }
+  // Mảnh do worker chia đều máy móc (buildAutoChunks) thì bỏ, chia lại theo từ.
+  function isStepChunks(sent, chunks) {
+    var parts = zhWords(sent).filter(function (t) { return !/^[。！？!?.,;:'"()\[\]]+$/.test(t); });
+    if (parts.length <= 6) return false;
+    var step = Math.ceil(parts.length / 5), auto = [];
+    for (var i = 0; i < parts.length; i += step) auto.push(parts.slice(i, i + step).join(''));
+    return auto.join('|') === chunks.join('|');
+  }
+
   function buildSentenceTiles(card) {
     var st = VM.state;
     if (st.tileCardId === card.id && Array.isArray(st.tileShuffled) && st.tileShuffled.length) {
@@ -22730,7 +22775,8 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var raw = [];
     if (card.grammar && Array.isArray(card.grammar.chunks)) {
       var cand = card.grammar.chunks.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
-      if (cand.length >= 3 && cand.length <= 8 && VM.normText(cand.join(joiner)) === targetNorm) {
+      if (cand.length >= 3 && cand.length <= 8 && VM.normText(cand.join(joiner)) === targetNorm &&
+          (meta.isSpaceLang || (!isStepChunks(sent, cand) && insideClauses(sent, cand)))) {
         raw = cand;
       }
     }
@@ -22744,23 +22790,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           for (var i = 0; i < words.length; i += step) raw.push(words.slice(i, i + step).join(' '));
         }
       } else {
-        var segs = [];
-        try {
-          if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-            var seg = new Intl.Segmenter('zh-CN', { granularity: 'word' });
-            for (var p of seg.segment(sent)) {
-              var pt = p.segment.trim();
-              if (pt && !/^[。！？!?，,、;:'"()\[\]]+$/.test(pt)) segs.push(pt);
-            }
-          }
-        } catch (_) {}
-        if (!segs.length) segs = sent.match(/[\u4e00-\u9fff]{1,3}|[^\u4e00-\u9fff\s。！？!?，,、;:'"()\[\]]+/g) || [sent];
-        if (segs.length <= 7) {
-          raw = segs;
-        } else {
-          var zStep = Math.ceil(segs.length / 6);
-          for (var j = 0; j < segs.length; j += zStep) raw.push(segs.slice(j, j + zStep).join(''));
-        }
+        raw = zhTiles(sent);
       }
     }
     var indexed = raw.map(function (txt, idx) { return { id: idx, text: txt }; });
@@ -23129,26 +23159,40 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
   };
 
+  // Menu trên thẻ chỉ có Tự động, Nhận biết, Nói, Nhẩm. Trong Nhận biết và Nói vẫn chọn được từng kiểu.
+  VM.EXERCISE_GROUPS = [
+    { id: 'recognize', label: 'Nhận biết', kinds: ['cloze_mcq', 'word_tiles', 'listen_pinyin'] },
+    { id: 'speak', label: 'Nói', kinds: ['type_speak', 'fluency_en'] }
+  ];
+  function pinyinReady(card) {
+    if (card.lang !== 'zh' || !VM.zh || !VM.zh.dict) return false;
+    var nums = VM.readingNums(card.word, card.reading);
+    return Boolean(nums.length && nums.length <= 4 && nums.every(Boolean));
+  }
+  function speakKind(card) {
+    if (Array.isArray(card.tags) && card.tags.indexOf('interview') >= 0) return 'fluency_en';
+    var dom = VM.cardDomain ? VM.cardDomain(card) : 'languages';
+    return dom === 'languages' && card.lang === 'en' ? 'fluency_en' : 'type_speak';
+  }
+
   VM.resolveExerciseMode = function (card) {
     var st = VM.state;
-    if (st.exerciseMode === 'listen_pinyin' && card.lang !== 'zh') return 'type_speak';
-    if (st.exerciseMode && st.exerciseMode !== 'auto' && VM.EXERCISES[st.exerciseMode]) {
-      return st.exerciseMode;
+    var mode = st.exerciseMode;
+    var reps = Number(card.reps) || 0;
+    if (mode === 'speak') return speakKind(card);
+    if (mode === 'recognize') {
+      if (reps % 3 === 0 && pinyinReady(card)) return 'listen_pinyin';
+      return reps % 3 === 1 && String(card.sentence || '').trim().length > 4 ? 'word_tiles' : 'cloze_mcq';
     }
+    if (mode === 'listen_pinyin' && card.lang !== 'zh') return 'cloze_mcq';
+    if (mode && mode !== 'auto' && VM.EXERCISES[mode]) return mode;
     if (st.energy === 'low') return 'cloze_mcq';
-    var dom = VM.cardDomain ? VM.cardDomain(card) : 'languages';
-    if (Array.isArray(card.tags) && card.tags.indexOf('interview') >= 0) return 'fluency_en';
-    if (dom === 'languages' && card.lang === 'en') return 'fluency_en';
     // New Chinese words (and every 3rd review) start with the sound: listen → pick pinyin → shadow on the back.
-    if (card.lang === 'zh' && VM.zh && VM.zh.dict) {
-      var reps = Number(card.reps) || 0;
-      if (reps === 0 || reps % 3 === 2) {
-        var nums = VM.readingNums(card.word, card.reading);
-        if (nums.length && nums.length <= 4 && nums.every(Boolean)) return 'listen_pinyin';
-      }
-    }
-    return 'type_speak';
+    var speak = speakKind(card);
+    if (speak === 'type_speak' && (reps === 0 || reps % 3 === 2) && pinyinReady(card)) return 'listen_pinyin';
+    return speak;
   };
+
 
   /* === cards/registry.js === */
   // Polymorphic Card Engine (Project Alaya Phase 1)
@@ -26784,20 +26828,20 @@ VM.mountClinic=(root,sync)=>{
       if (st._shownCardId !== card.id) { st._shownCardId = card.id; st._shownTs = Date.now(); st._latencyMs = null; }
       var activeExId = VM.resolveExerciseMode(card);
       var exImpl = VM.EXERCISES[activeExId] || VM.EXERCISES.type_speak;
-      var modeItems = [
-        { id: 'auto', label: 'Tự động' },
-        { id: 'cloze_mcq', label: 'Trắc nghiệm' },
-        { id: 'word_tiles', label: 'Ghép từ' },
-        { id: 'listen_pinyin', label: 'Nghe→Pinyin' },
-        { id: 'type_speak', label: 'Nói/Gõ' },
-        { id: 'fluency_en', label: 'Phản xạ 30s' },
-        { id: 'mental', label: 'Nhẩm' }
-      ];
+      var groups = VM.EXERCISE_GROUPS || [];
+      var chosen = st.exerciseMode || 'auto';
+      var openGroup = groups.filter(function (g) { return g.id === chosen || g.kinds.indexOf(chosen) >= 0; })[0];
+      var pill = function (id, label, on) { return '<button class="lvl-pill' + (on ? ' active' : '') + '" data-exmode="' + id + '">' + VM.esc(label) + '</button>'; };
+      var modeRow = pill('auto', 'Tự động', chosen === 'auto') +
+        groups.map(function (g) { return pill(g.id, g.label, openGroup === g); }).join('') +
+        pill('mental', 'Nhẩm', chosen === 'mental');
+      // Hàng phụ chỉ hiện cho nhóm đang chọn: muốn đúng một kiểu thì bấm ở đây.
+      var kindRow = openGroup
+        ? openGroup.kinds.filter(function (k) { return VM.EXERCISES[k] && (k !== 'listen_pinyin' || card.lang === 'zh'); })
+            .map(function (k) { return pill(k, VM.EXERCISES[k].label, activeExId === k); }).join('')
+        : '';
       var modePickerHtml = st.modePickerOpen
-        ? '<div class="lvl-picker">' + modeItems.map(function (m) {
-            var isAct = st.exerciseMode === m.id || (st.exerciseMode === 'auto' && m.id === 'auto');
-            return '<button class="lvl-pill' + (isAct ? ' active' : '') + '" data-exmode="' + m.id + '">' + m.label + '</button>';
-          }).join('') + '</div>'
+        ? '<div class="lvl-picker">' + modeRow + '</div>' + (kindRow ? '<div class="lvl-picker mode-kinds">' + kindRow + '</div>' : '')
         : '';
 
       var showTargetChip = card.meaning_vi && card.sentence_vi && card.meaning_vi.trim() !== card.sentence_vi.trim();
@@ -26825,7 +26869,7 @@ VM.mountClinic=(root,sync)=>{
       main.querySelectorAll('[data-exmode]').forEach(function (b) {
         b.onclick = function () {
           st.exerciseMode = b.getAttribute('data-exmode');
-          st.modePickerOpen = false;
+          st.modePickerOpen = st.exerciseMode === 'recognize' || st.exerciseMode === 'speak';
           VM.saveSession();
           VM.render();
         };
