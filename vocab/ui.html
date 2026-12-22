@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@130">
+<meta name="vocab-ver" content="@131">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -267,7 +267,7 @@
   }
   .explain-panel { display: flex; flex-direction: column; gap: 8px; }
   .grammar-box {
-    padding: 8px 10px; border-radius: 10px; background: rgba(24,24,27,.9); border: 1px solid var(--border);
+    padding: 8px 10px; border-radius: 10px; background: var(--card2); border: 1px solid var(--border);
     font-size: 12.5px; color: var(--text); line-height: 1.45; text-align: left;
   }
   .audio-row { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
@@ -1647,6 +1647,18 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
   .home-row.k-review > span:first-child { flex: 1 1 100%; }
   .home-row.k-review .home-sizes { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
 }
+/* Mặt sau thẻ: gọn để thấy hết các phần trong một hai lần nhìn. */
+.flashcard.fc-back { gap: 10px; }
+.fc-know, .fc-say { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fc-back .hero-word-box { padding: 0; }
+.fc-back .sentence-clean { padding: 2px 0; }
+.fc-back .grammar-box { font-size: 13.5px; }
+.sec-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+@media (min-width: 900px) {
+  body[data-view="study"][data-wide="1"] .app { max-width: 1040px; }
+  .flashcard.fc-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-items: start; }
+  .flashcard.fc-two > :not(.fc-know):not(.fc-say) { grid-column: 1 / -1; }
+}
 
 </style>
 </head>
@@ -1671,7 +1683,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@130</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@131</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1729,7 +1741,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@130)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@131)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1770,7 +1782,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@130" };
+  var VM = { APP_VERSION: "@131" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5394,7 +5406,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     exerciseMode: 'auto',
     levelPickerOpen: false,
     modePickerOpen: false,
-    explainOpen: false,
     lookup: null,
     recallMeta: null,
     cards: [],
@@ -5804,7 +5815,6 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     st.forceStage1 = false;
     st.levelPickerOpen = false;
     st.modePickerOpen = false;
-    st.explainOpen = false;
     st.lookup = null;
     st.recallMeta = null;
     st.recallHtml = '';
@@ -26899,18 +26909,19 @@ VM.mountClinic=(root,sync)=>{
 
       var coachHtml = VM.renderSpeakCoachHtml(st);
 
-      var hasExplain = Boolean(card.slang_note || (card.grammar && (card.grammar.explain || card.grammar.pattern)));
-      var explainPanelHtml = (hasExplain && st.explainOpen)
+      // Giải thích và ngữ pháp luôn hiện, đặt ngay dưới câu để nhìn một lượt là thấy đủ các phần.
+      var gr = card.grammar || {};
+      var grText = String(gr.explain || '');
+      // Thẻ cũ bị cắt ở 180 ký tự: đánh dấu … để biết là thiếu chứ không phải câu kết thúc kiểu đó.
+      if (grText.length >= 178 && !/[.!?…。！？)"”]$/.test(grText)) grText += '…';
+      var explainPanelHtml = (card.slang_note || gr.explain || gr.pattern)
         ? '<div class="explain-panel">' +
             (card.slang_note ? '<div class="slang-note">' + VM.esc(card.slang_note) + '</div>' : '') +
-            (card.grammar && (card.grammar.explain || card.grammar.pattern)
-              ? '<div class="grammar-box">' + (card.grammar.pattern ? '<b style="color:var(--rose)">' + VM.esc(card.grammar.pattern) + '</b><br>' : '') + VM.esc(card.grammar.explain || '') + '</div>'
+            (gr.explain || gr.pattern
+              ? '<div class="grammar-box"><span class="sec-lbl">Ngữ pháp</span>' + (gr.pattern ? '<b style="color:var(--rose)">' + VM.esc(gr.pattern) + '</b><br>' : '') + VM.esc(grText) + '</div>'
               : '') +
           '</div>'
         : '';
-      var explainBtnLabel = st.explainOpen
-        ? '▲ Ẩn giải thích & ngữ pháp'
-        : (card.grammar && card.grammar.pattern ? '' + VM.esc(card.grammar.pattern) + ' ▾' : 'Xem phát âm & giải thích ▾');
 
       var isFluencyRetry = (VM.resolveExerciseMode && VM.resolveExerciseMode(card) === 'fluency_en') ||
         (!st.coachTyped && Boolean(st.coachResult || st.coachTranscript || st.coachErr));
@@ -26931,7 +26942,13 @@ VM.mountClinic=(root,sync)=>{
             ? '<div class="mic-loud">Mic đang thu quá to nên vỡ tiếng, điểm phát âm có thể thấp oan. Ngồi xa mic hơn hoặc giảm âm lượng mic trong cài đặt máy.</div>' : '')
         : '';
 
-      main.innerHTML = '<div class="stage"><div class="flashcard">' +
+      var voiceHtml = st.listening ? VM.renderVoiceLiveHtml() : VM.renderVoiceResultHtml(card);
+      var sayHtml = voiceHtml + paHtml + coachHtml + retrySpeakHtml;
+      // Màn rộng: kiến thức của thẻ bên trái, kết quả nói bên phải. Điện thoại: xếp một cột theo đúng thứ tự đó.
+      var twoCol = Boolean(voiceHtml || paHtml || coachHtml);
+      document.body.dataset.wide = twoCol ? '1' : '';
+
+      main.innerHTML = '<div class="stage"><div class="flashcard fc-back' + (twoCol ? ' fc-two' : '') + '">' +
         '<div class="card-head"><span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + langBadge + ' ' + domBadge + catBadge + ' <button class="lvl-badge" id="btnCardLevel">' + VM.esc(curLevel) + ' ▾</button></span>' +
           '<span class="audio-row">' +
             '<button class="mini-btn" id="btnPlaySample">Nghe</button>' +
@@ -26939,6 +26956,7 @@ VM.mountClinic=(root,sync)=>{
             (card.lang === 'zh' && VM.zh && VM.zh.dict ? '<button class="mini-btn' + (VM.rubyOn() ? ' on' : '') + '" id="btnRuby" title="Bật/tắt pinyin trên chữ Hán">拼</button>' : '') +
           '</span></div>' +
         levelPickerHtml +
+        '<div class="fc-know">' +
         '<div class="hero-word-box">' +
           '<div class="word-main' + zhCls + '">' + VM.tokenizeTappable(card.word, card.lang, activeTok) + '</div>' +
           VM.renderReadingLine(card) +
@@ -26947,12 +26965,9 @@ VM.mountClinic=(root,sync)=>{
         '<div class="sentence-clean' + zhCls + '">' + VM.renderCleanSentence(card) + '</div>' +
         transLineHtml +
         (!st.lookup ? '<div class="tap-hint">Chạm vào từng từ bất kỳ để tra nghĩa ngay</div>' : VM.renderLookupPopHtml()) +
-        (st.listening ? VM.renderVoiceLiveHtml() : VM.renderVoiceResultHtml(card)) +
-        paHtml +
-        coachHtml +
-        retrySpeakHtml +
-        (hasExplain ? '<button class="explain-toggle" id="btnToggleExplain">' + explainBtnLabel + '</button>' : '') +
         explainPanelHtml +
+        '</div>' +
+        (sayHtml ? '<div class="fc-say">' + sayHtml + '</div>' : '') +
         cardFootHtml +
         qfHtml +
       '</div></div>';
@@ -26984,8 +26999,6 @@ VM.mountClinic=(root,sync)=>{
       if (bcs && st.coachResult) bcs.onclick = function () { VM.speak(st.coachResult.native_upgrade, card.lang); };
       var bcr = document.getElementById('btnCoachRepeat');
       if (bcr && st.coachResult) bcr.onclick = function () { VM.toggleRecord(card, true, false, st.coachResult.native_upgrade); };
-      var btExp = document.getElementById('btnToggleExplain');
-      if (btExp) btExp.onclick = function () { st.explainOpen = !st.explainOpen; VM.render(); };
 
       main.querySelectorAll('.tap-w').forEach(function (el) {
         el.onclick = function (ev) {
@@ -29698,6 +29711,7 @@ VM.mountClinic=(root,sync)=>{
     var topProg = document.getElementById('topProg');
     var ctrls = document.getElementById('controlsView');
     if (document.body) document.body.dataset.view = st.view;
+    if (document.body) document.body.dataset.wide = ''; // mặt sau thẻ tự bật lại khi cần hai cột
     // Mở lại app thì về đúng tab người học dùng lần trước, không ép về Hôm nay.
     if (st.view === 'entry' && /^(mastery|catalog|languages|ops_mgmt|interview)$/.test(st.domain || '')) {
       try { localStorage.setItem('VM_LAST_TAB', st.domain); } catch (_) {}
