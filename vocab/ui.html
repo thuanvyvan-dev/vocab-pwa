@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@137">
+<meta name="vocab-ver" content="@138">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1716,7 +1716,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@137</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@138</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1774,7 +1774,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@137)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@138)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1815,7 +1815,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@137" };
+  var VM = { APP_VERSION: "@138" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7407,7 +7407,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return true;
   }
 
-  VM.loop = { brief: brief, peek: peek, forget: forget, quests: quests, phraseHits: phraseHits, pairs: pairs, phrases: phrases, focusHtml: focusHtml, feed: feed, flush: flush, waiting: function () { return read().length; } };
+  // Lỗi kèm theo kết quả chấm, thêm vào cuối lời nhận xét.
+  function fixText(fixes) {
+    return (fixes || []).map(function (f) { return '“' + f.said + '” → “' + f.fix + '”' + (f.reason_vi ? ' (' + f.reason_vi + ')' : ''); }).join(' · ');
+  }
+
+  VM.loop = { fixText: fixText, brief: brief, peek: peek, forget: forget, quests: quests, phraseHits: phraseHits, pairs: pairs, phrases: phrases, focusHtml: focusHtml, feed: feed, flush: flush, waiting: function () { return read().length; } };
   if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', function () { flush(); });
   schedule(4000);
 })();
@@ -12007,7 +12012,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           auditFull = active.map(label);
           if (!auditText) auditText = 'Chưa có dữ liệu luyện nói.';
           // Cho thấy lỗi gom từ những màn nào, để biết màn nào đang góp vào vòng.
-          var from = r.utterances_by_mode || {}, names = { free: 'Nói tự do', chunk: 'Nói tự do', sparring: 'Đối thoại', long_form: 'Nói dài', live_talk: 'Live Talk', interview: 'Phỏng vấn', card: 'Thẻ', writing: 'Bài viết' }, sum = {};
+          var from = r.utterances_by_mode || {}, names = { free: 'Nói tự do', chunk: 'Nói tự do', sparring: 'Đối thoại', long_form: 'Nói dài', live_talk: 'Live Talk', interview: 'Phỏng vấn', card: 'Thẻ', writing: 'Bài viết', inspire: 'Inspire', mastery_role: 'Hôm nay' }, sum = {};
           Object.keys(from).forEach(function (k) { var n = names[k] || 'Khác'; sum[n] = (sum[n] || 0) + from[k]; });
           var src = Object.keys(sum).sort(function (a, b) { return sum[b] - sum[a]; }).map(function (n) { return n + ' ' + sum[n]; }).join(', ');
           if (src) auditText += ' • Gom từ 14 ngày: ' + src;
@@ -21983,7 +21988,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     mastery_tree: { group: 'deep_coach', maxTokens: 6400, timeoutMs: 60000, slowMs: 60000, temperature: 0.35, cache: false, excludeGemini: true },
     answer_equivalence: { group:'fast_single', maxTokens:220, temperature:0, timeoutMs:12000, cache:true, excludeGemini:true },
     sql_coach: { group: 'fast_single', maxTokens: 200, temperature: 0, timeoutMs: 10000, cache: true, excludeGemini: true },
-    mastery_judge: { group: 'deep_coach', maxTokens: 650, temperature: 0.1, cache: true, excludeGemini: true },
+    mastery_judge: { group: 'deep_coach', maxTokens: 850, temperature: 0.1, cache: true, excludeGemini: true },
     hsk_single: { group: 'fast_single', maxTokens: 180, temperature: 0.2, thinkingBudget: 0, cache: true },
     hsk_batch: { group: 'heavy_batch', maxTokens: 1200, temperature: 0.2, thinkingBudget: 0, cache: true },
     slot_variants: { group: 'deep_coach', maxTokens: 600, temperature: 0.3, thinkingBudget: 0, cache: false },
@@ -25391,7 +25396,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           msg.textContent='Đang chấm lập luận…';
           grade = await VM.worker.postJson('/mastery/evaluate',{kind:u.kind, prompt:u.prompt, answer:value,
             rubric:u.rubric || (u.kind==='role'?'Trả lời đúng vai bằng '+u.lang:n.practice.answer),
-            exchange:s.exchange,target:item.target});
+            exchange:s.exchange,target:item.target,lang:u.kind==='role'?u.lang:undefined});
+          // Đóng vai 45 giây là lời nói thật: lỗi câu vào sổ lỗi chung.
+          if (VM.loop && grade.fixes) {
+            const lang=String(u.lang||'').slice(0,2).toLowerCase();
+            VM.loop.feed({id:'ms:'+s.id,lang,mode:'mastery_role',session_id:'ms_'+s.id,prompt:u.prompt,transcript:value,coach:{score:grade.pass?80:50,fixes:grade.fixes}});
+            if (grade.fixes.length) grade={...grade,feedback:(grade.feedback||'')+' Lỗi câu: '+VM.loop.fixText(grade.fixes)};
+          }
         }
         if (grade.question) {
           s.start += Date.now()-sent;
@@ -25730,7 +25741,7 @@ VM.inspireDays = [
       '<div data-body '+(open?'':'hidden')+'><p>4′ ôn lỗi · 6′ <a href="https&#58;//inspire.hachettefle.fr/inspire-1_livre-de-l-eleve_fr.html" target="_blank" rel="noopener noreferrer">nghe theo unité</a> · 9′ thực hành · 4′ sửa và nói lại.</p>'+
       '<details><summary>Gợi ý nhiệm vụ</summary><p>'+esc(day.hint)+'</p></details>'+
       '<h3 lang="fr">'+esc(day.question)+'</h3><p>Gõ hoặc đọc qua mic bàn phím. AI chấm phần tiếng Pháp mày gửi cho nhiệm vụ và câu hỏi thêm. Không chấm phát âm.</p>'+
-      '<form><textarea aria-label="Bài làm tiếng Pháp" lang="fr" rows="5" maxlength="3000" required style="box-sizing:border-box;width:100%;font-size:16px" '+(busy?'readonly':'')+'></textarea>'+
+      (VM.loop?VM.loop.focusHtml(VM.loop.peek('fr')):'')+'<form><textarea aria-label="Bài làm tiếng Pháp" lang="fr" rows="5" maxlength="3000" required style="box-sizing:border-box;width:100%;font-size:16px" '+(busy?'readonly':'')+'></textarea>'+
       '<button class="um-primary" '+(busy?'disabled':'')+'>'+(busy?'Đang chấm…':'Chấm bằng AI')+'</button></form>'+
       '<p role="status">'+esc(notice)+'</p>'+
       history.map(({event:e},i)=>'<details '+(!i?'open':'')+'><summary>'+(e.pass?'✓ Đạt':'Thử lại')+' · '+new Date(e.at).toLocaleString('vi-VN')+'</summary><p>'+esc(e.answer)+'</p><p>'+esc(e.feedback)+'</p></details>').join('')+
@@ -25740,7 +25751,7 @@ VM.inspireDays = [
     const redraw=()=>VM.mountInspire(root,sync);
     const choose=id=>{selected=id;notice='';open=true;redraw();};
     $('select').onchange=e=>choose(+e.target.value);
-    $('[data-open]').onclick=()=>{open=!open;selected=open?day.id:0;redraw();};
+    $('[data-open]').onclick=()=>{open=!open;selected=open?day.id:0;redraw();if(open&&VM.loop)VM.loop.brief('fr').then(()=>{if(root.isConnected&&open&&!busy&&document.activeElement!==root.querySelector('textarea'))redraw();});};
     if($('[data-next]'))$('[data-next]').onclick=()=>choose(next);
     area.value=draft||'';
     area.oninput=()=>{drafts.set(key,area.value);try{localStorage.setItem(key,area.value);}catch{}};
@@ -25750,11 +25761,14 @@ VM.inspireDays = [
       if(busy||!value)return;
       selected=day.id;busy=true;notice='';redraw();
       try{
-        const grade=await VM.worker.postJson('/mastery/evaluate',{kind:'role',
+        const grade=await VM.worker.postJson('/mastery/evaluate',{kind:'role',lang:'fr',answer:value,
           prompt:'Tiếng Pháp A1. '+day.task+' Câu hỏi thêm: '+day.question,
           rubric:'Chấm tiếng Pháp A1 theo ý, chấp nhận chi tiết cá nhân và cách diễn đạt khác. Cần đáp ứng phần ngôn ngữ của nhiệm vụ và trả lời câu hỏi. Không yêu cầu chứng minh thu âm hay nghe. Đúng ý và mạch lạc là đủ lập luận, áp dụng. Góp ý tiếng Việt, cho câu sửa tiếng Pháp.'});
         const item=event(day,value,grade,'insp_'+crypto.randomUUID(),Date.now());
+        if(VM.loop&&grade.fixes?.length)item.feedback+=' Lỗi câu: '+VM.loop.fixText(grade.fixes);
         await VM.masteryLog.append(item);
+        // Lỗi câu vào sổ lỗi chung, để Đối thoại, Bài viết, Phòng Đọc tiếng Pháp nhắc lại.
+        if(VM.loop&&grade.fixes)VM.loop.feed({id:'in:'+item.id,lang:'fr',mode:'inspire',session_id:item.id,prompt:day.task+' '+day.question,transcript:value,coach:{score:grade.pass?80:50,fixes:grade.fixes}});
         rows=rows.concat({event:item,pending:true});
         drafts.delete(key);try{localStorage.removeItem(key);}catch{}
         notice=grade.pass?'Đã ghi nhận ngày '+day.id+'.':'Sửa theo góp ý rồi thử lại.';
