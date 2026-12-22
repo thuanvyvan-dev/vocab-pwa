@@ -65,7 +65,7 @@
     if (!f) {
       f = document.createElement('iframe');
       f.id = 'app';
-      f.setAttribute('allow', 'microphone; autoplay; clipboard-write; clipboard-read');
+      f.setAttribute('allow', 'camera; microphone; autoplay; clipboard-write; clipboard-read');
       document.body.appendChild(f);
     }
     // A real same-origin URL (served by sw.js from cache) instead of srcdoc: browser extensions such as

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@132">
+<meta name="vocab-ver" content="@133">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1661,6 +1661,18 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 }
 .lvl-picker.mode-kinds { background: none; border-style: dashed; }
 
+/* Trước ống kính (ui/camera-stage.js) */
+.cam-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.cam-switch button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.cam-switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.cam-stage { position: relative; width: min(100%, 360px, 39vh); aspect-ratio: 9 / 16; margin: 10px auto; border-radius: 16px; overflow: hidden; background: #000; }
+.cam-live { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-tele { position: absolute; left: 0; right: 0; top: 0; height: 36%; overflow-y: auto; padding: 0 14px; background: rgba(0,0,0,.55); color: #fff; }
+.cam-tele p { margin: 10px 0 60px; font-size: 21px; line-height: 1.45; font-weight: 600; text-align: center; white-space: pre-wrap; }
+.cam-take { display: block; width: min(100%, 320px); max-height: 56vh; margin: 8px auto; border-radius: 12px; background: #000; }
+.cam-last a { color: var(--blue); padding: 8px 0; }
+.cam-stage[hidden] { display: none; }
+
 </style>
 </head>
 <body>
@@ -1684,7 +1696,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@132</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@133</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1742,7 +1754,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@132)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@133)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1783,7 +1795,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@132" };
+  var VM = { APP_VERSION: "@133" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -8245,6 +8257,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       cancel: cancel,
       stop: stop,
       isRecording: function () { return !!active; },
+      liveStream: function () { return active ? active.stream : null; },
       encodeWav16k: encodeWav16k,
       normalizeAudioPeak: normalizeAudioPeak,
       blobToBase64: blobToBase64
@@ -10043,6 +10056,237 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   else VM.sparring = api;
 })();
 
+  /* === ../core/pitch.js === */
+// Trước ống kính (một kiểu của Nói dài): khung bài giới thiệu, review, bán hàng; sản phẩm để tập; lời dặn riêng cho AI chấm.
+// Thuần: không mạng, không DOM. Trình duyệt dùng VM.pitch, worker require để chấm theo đúng khung.
+(function () {
+  'use strict';
+
+  // steps: [tên bước AI chấm, việc phải làm, câu mở tiếng Anh để mượn]
+  var FORMATS = [
+    { id: 'reel', label: 'Giới thiệu sản phẩm', sec: '30–45', steps: [
+      ['Hook', 'Câu đầu làm người ta dừng lướt', "Stop scrolling if you're tired of…"],
+      ['Problem', 'Chỉ ra cái khó chịu người xem đang gặp', "You know that moment when…?"],
+      ['Product', 'Đây là thứ gì, giải quyết ra sao', "That's exactly why I started using…"],
+      ['Proof', 'Một trải nghiệm hay chi tiết thật', "I've had it for two weeks, and…"],
+      ['CTA', 'Bảo người xem làm gì tiếp', "Grab yours through the link below."]] },
+    { id: 'feature', label: 'Nói về tính năng', sec: '45–60', steps: [
+      ['Hook', 'Hứa một điều cụ thể người xem được lợi', "Here's the one feature nobody talks about."],
+      ['Feature', 'Tên tính năng, nói gọn', "It comes with…"],
+      ['Benefit', 'Nó đổi được gì trong ngày của họ', "Which means you never have to…"],
+      ['Demo', 'Vừa làm vừa nói, hoặc kể một tình huống dùng', "Watch this. All I do is…"],
+      ['CTA', 'Bảo người xem làm gì tiếp', "Save this so you don't forget."]] },
+    { id: 'persuade', label: 'Thuyết phục mua', sec: '45–60', steps: [
+      ['Hook', 'Một câu hỏi hay câu khẳng định gây chú ý', "Honestly, I didn't think I needed this."],
+      ['Pain', 'Cái giá của việc cứ để như cũ', "Every time you…, you're losing…"],
+      ['Solution', 'Sản phẩm gỡ đúng chỗ đau đó', "Here's what changes."],
+      ['Objection', 'Nói trước lý do họ còn chần chừ rồi trả lời', "You might be thinking it's too expensive, but…"],
+      ['CTA', 'Chốt, kèm lý do làm ngay', "If that sounds like you, don't wait."]] }
+  ];
+
+  var PRODUCTS = [
+    'Bình giữ nhiệt 750ml: giữ lạnh 24 giờ, nắp một chạm, không rỉ khi để trong balo, giá khoảng 25 đô.',
+    'Tai nghe chống ồn: pin 30 giờ, sạc 10 phút nghe 5 tiếng, nghe được hai thiết bị cùng lúc.',
+    'Đèn bàn học: chỉnh được độ ấm, có đế sạc điện thoại không dây, tự mờ sau 30 phút.',
+    'App học ngoại ngữ Vocab Miner: lưu cụm từ từ trang web, hẹn ngày ôn, AI chấm câu mình nói.',
+    'Balo đi làm: ngăn laptop chống sốc, vải chống nước, cổng sạc USB, mở phẳng khi qua sân bay.',
+    'Máy xay cầm tay: xay sinh tố ngay trong cốc mang đi, sạc USB-C, rửa trong 30 giây.',
+    'Ghế công thái học: đỡ lưng dưới chỉnh được, tay ghế gập lên, bảo hành 3 năm.',
+    'Robot hút bụi: tự về sạc, vẽ bản đồ nhà, hẹn giờ qua điện thoại, né dây điện.'
+  ];
+
+  function byId(id) {
+    for (var i = 0; i < FORMATS.length; i++) if (FORMATS[i].id === id) return FORMATS[i];
+    return FORMATS[0];
+  }
+  // structure_framework gửi lên worker: "pitch_reel".
+  function framework(id) { return 'pitch_' + byId(id).id; }
+  function formatOf(fw) {
+    var m = /^pitch_(\w+)$/.exec(String(fw || ''));
+    return m ? byId(m[1]) : null;
+  }
+  function pickProduct(prev, rnd) {
+    var pool = PRODUCTS.filter(function (p) { return p !== prev; });
+    var r = typeof rnd === 'function' ? rnd() : Math.random();
+    return pool[Math.floor(r * pool.length)] || pool[0];
+  }
+  // Đề gửi cho AI chấm (worker cắt ở 400 ký tự).
+  function prompt(id, brief) {
+    var f = byId(id);
+    return (f.label + ', video ' + f.sec + ' giây. Sản phẩm: ' + String(brief || '').replace(/\s+/g, ' ').trim()).slice(0, 400);
+  }
+  // Thời gian chạy chữ của máy nhắc: khoảng 130 từ (hoặc 200 chữ Hán) một phút.
+  function readSeconds(text) {
+    var s = String(text || '');
+    var han = (s.match(/[\u3400-\u9fff]/g) || []).length;
+    var words = (s.replace(/[\u3400-\u9fff]/g, ' ').match(/[\p{L}\p{N}']+/gu) || []).length;
+    return Math.max(8, Math.round(words / 130 * 60 + han / 200 * 60));
+  }
+
+  // Lời dặn thêm cho AI chấm khi bài là video bán hàng.
+  function coachNote(fw, part) {
+    var f = formatOf(fw);
+    if (!f) return '';
+    var steps = f.steps.map(function (s) { return s[0] + ' (' + s[1] + ')'; }).join(' → ');
+    var base = 'Đây là lời nói TRƯỚC ỐNG KÍNH cho video ngắn (' + f.label + ', ' + f.sec + ' giây), mục tiêu người học là nói bán hàng, thuyết phục như người làm nội dung bản xứ giỏi. Khung bài: ' + steps + '. prompt_vi là đề và thông tin sản phẩm: không bịa thêm thông số, giá, số liệu.';
+    if (part === 'sample') return base + ' structure_check.steps phải đúng các bước trên, đúng tên, đúng thứ tự. native_upgrade là lời thoại để đọc trên máy nhắc: câu ngắn, khẩu ngữ, nói với "bạn", nói lợi ích chứ không đọc thông số, câu đầu dừng được người lướt, mức C1–C2 nhưng đọc trôi miệng (quy tắc này thay cho quy tắc learner_level).';
+    return base + ' Ngoài lỗi ngôn ngữ, chấm độ thuyết phục: câu mở đầu, lợi ích thay vì liệt kê thông số, từ ngữ mạnh và cụ thể, lời kêu gọi. naturalness_vi nói rõ người xem có lướt đi không và vì sao. fixes ưu tiên cả cụm nói nghe như sách vở hoặc yếu sức bán, đổi sang cụm người bản xứ hay dùng khi quay video. kaizen_tip_vi là một việc cụ thể cho lần quay sau.';
+  }
+
+  var api = { formats: FORMATS, products: PRODUCTS, byId: byId, framework: framework, formatOf: formatOf, pickProduct: pickProduct, prompt: prompt, readSeconds: readSeconds, coachNote: coachNote };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.pitch = api;
+})();
+
+  /* === ../ui/camera-stage.js === */
+// Khung camera cho Trước ống kính: xem trước, máy nhắc chữ, quay lại để tự xem. Video chỉ nằm trên máy, không gửi đi đâu.
+// Một bản duy nhất, sống qua các lần vẽ lại màn hình; rời màn (không còn chỗ gắn) thì tự tắt camera.
+(function () {
+  'use strict';
+
+  var stream = null, opening = null, root = null, live = null, tele = null, text = null, back = null;
+  var recorder = null, chunks = [], takeUrl = '', takeType = '', script = '', scroller = 0, watcher = 0, gone = 0;
+
+  function build() {
+    if (root) return;
+    root = document.createElement('div');
+    root.className = 'cam-stage';
+    live = document.createElement('video');
+    live.muted = true; live.autoplay = true; live.playsInline = true;
+    live.setAttribute('playsinline', '');
+    live.className = 'cam-live';
+    tele = document.createElement('div');
+    tele.className = 'cam-tele';
+    tele.hidden = true;
+    text = document.createElement('p');
+    tele.appendChild(text);
+    root.appendChild(live);
+    root.appendChild(tele);
+    back = document.createElement('video');
+    back.controls = true; back.playsInline = true;
+    back.setAttribute('playsinline', '');
+    back.className = 'cam-take';
+  }
+
+  function play(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+
+  async function open() {
+    build();
+    if (stream) return { ok: true };
+    if (!opening) {
+      opening = (async function () {
+        var media = navigator.mediaDevices;
+        if (!media || !media.getUserMedia) return { ok: false, error: 'Trình duyệt này không mở được camera' };
+        try {
+          stream = await media.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false });
+        } catch (e) {
+          return { ok: false, error: e && e.name === 'NotAllowedError' ? 'Chưa cho phép dùng camera' : 'Không mở được camera' };
+        }
+        live.srcObject = stream;
+        root.hidden = false;
+        play(live);
+        clearInterval(watcher);
+        gone = 0;
+        watcher = setInterval(function () {
+          gone = root.isConnected ? 0 : gone + 1;
+          if (gone >= 3) close();
+        }, 700);
+        return { ok: true };
+      })().finally(function () { opening = null; });
+    }
+    return opening;
+  }
+
+  // Gắn khung đang có vào chỗ màn hình vừa vẽ lại.
+  function mount(slot, takeSlot) {
+    build();
+    root.hidden = !stream;
+    if (slot) { slot.appendChild(root); if (stream) play(live); }
+    if (takeSlot && takeUrl) takeSlot.appendChild(back);
+  }
+
+  function setScript(s) {
+    build();
+    script = String(s || '').trim();
+    text.textContent = script;
+    tele.hidden = !script;
+    tele.scrollTop = 0;
+  }
+
+  function stopScroll() { if (scroller) { clearInterval(scroller); scroller = 0; } }
+
+  // audio: stream mic đang thu của AudioPipeline (chép track ra, dừng quay không làm tắt mic chấm bài).
+  function start(audio, seconds) {
+    build();
+    if (!stream || typeof MediaRecorder === 'undefined') return false;
+    discard();
+    var tracks = stream.getVideoTracks().slice();
+    if (audio) audio.getAudioTracks().forEach(function (t) { tracks.push(t.clone()); });
+    var type = ['video/mp4;codecs=avc1,mp4a', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(function (t) {
+      return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t);
+    })[0];
+    try {
+      recorder = new MediaRecorder(new MediaStream(tracks), type ? { mimeType: type, videoBitsPerSecond: 2500000 } : undefined);
+    } catch (_) { recorder = null; return false; }
+    chunks = [];
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.start(1000);
+    if (script) {
+      var began = Date.now();
+      tele.scrollTop = 0;
+      scroller = setInterval(function () {
+        // Chờ 2 giây cho người nói bắt nhịp rồi mới cuộn.
+        var at = Math.max(0, (Date.now() - began) / 1000 - 2) / Math.max(1, seconds || 30);
+        tele.scrollTop = Math.min(1, at) * (tele.scrollHeight - tele.clientHeight);
+      }, 100);
+    }
+    return true;
+  }
+
+  function stop(keep) {
+    stopScroll();
+    var r = recorder;
+    recorder = null;
+    if (!r) return Promise.resolve('');
+    return new Promise(function (resolve) {
+      var done = function () {
+        r.stream.getAudioTracks().forEach(function (t) { t.stop(); });
+        if (keep !== false && chunks.length) {
+          takeType = r.mimeType || chunks[0].type || 'video/webm';
+          takeUrl = URL.createObjectURL(new Blob(chunks, { type: takeType }));
+          back.src = takeUrl;
+        }
+        chunks = [];
+        resolve(takeUrl);
+      };
+      r.onstop = done;
+      if (r.state === 'inactive') done(); else r.stop();
+    });
+  }
+
+  function discard() {
+    if (takeUrl) { URL.revokeObjectURL(takeUrl); takeUrl = ''; }
+    if (back) { back.removeAttribute('src'); if (back.parentNode) back.parentNode.removeChild(back); }
+  }
+
+  function close() {
+    stop(false);
+    clearInterval(watcher);
+    watcher = 0;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null;
+    if (live) live.srcObject = null;
+    if (root) root.hidden = true;
+  }
+
+  VM.cameraStage = {
+    open: open, mount: mount, setScript: setScript, start: start, stop: stop, close: close, discard: discard,
+    isOpen: function () { return Boolean(stream); },
+    script: function () { return script; },
+    take: function () { return takeUrl ? { url: takeUrl, name: 'vocab-video-' + Date.now() + (/mp4/.test(takeType) ? '.mp4' : '.webm') } : null; }
+  };
+})();
+
   /* === ../ui/chunk-speak.js === */
 (function () {
   'use strict';
@@ -10404,6 +10648,49 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var kaizenFocus = lsGet(LS_KAIZEN, 'pause_filler');
     var framework = lsGet(LS_FRAMEWORK, 'story_hsba');
     var customTopic = LONG_TOPICS[0].text;
+    // Trước ống kính: một kiểu của Nói dài, cùng đường chấm và danh sách bài.
+    var camOn = lsGet('VM_PITCH', '0') === '1';
+    var pitchFormat = lsGet('VM_PITCH_FORMAT', 'reel');
+    var pitchBrief = lsGet('VM_PITCH_BRIEF', '') || (VM.pitch ? VM.pitch.products[0] : '');
+    var camError = '';
+    function isCam() { return activeTab === 'long_form' && camOn && Boolean(VM.pitch && VM.cameraStage); }
+    function closeCam() { if (VM.cameraStage) { VM.cameraStage.close(); VM.cameraStage.discard(); VM.cameraStage.setScript(''); } }
+    async function openCam() {
+      var r = await VM.cameraStage.open();
+      camError = r.ok ? '' : r.error;
+      if (activeStopPoll === stopPolling && !recActive) render(lastStatus);
+      return r.ok;
+    }
+    function camSwitch() {
+      if (!VM.pitch || !VM.cameraStage) return '';
+      return '<div class="cam-switch">' + [['0', 'Nói dài'], ['1', 'Trước ống kính']].map(function (m) {
+        return '<button type="button" data-cam-on="' + m[0] + '" aria-pressed="' + (camOn === (m[0] === '1')) + '">' + m[1] + '</button>';
+      }).join('') + '</div>';
+    }
+    function pitchPane() {
+      var f = VM.pitch.byId(pitchFormat);
+      var open = VM.cameraStage.isOpen(), take = VM.cameraStage.take();
+      return '<div class="cam-switch cam-formats">' + VM.pitch.formats.map(function (x) {
+          return '<button type="button" data-pitch-format="' + x.id + '" aria-pressed="' + (x.id === f.id) + '">' + esc(x.label) + '</button>';
+        }).join('') + '</div>' +
+        '<textarea class="cs-topic-input" id="csPitchBrief" rows="3" aria-label="Sản phẩm" placeholder="Sản phẩm của mày: là gì, có gì hay, giá">' + esc(pitchBrief) + '</textarea>' +
+        '<div class="cs-links"><button type="button" id="csPitchShuffle">Đổi sản phẩm</button><span>hoặc gõ sản phẩm của mày</span></div>' +
+        '<details class="cs-fold" id="csPitchSteps"><summary>Khung bài ' + f.sec + ' giây và câu mở để mượn</summary>' + f.steps.map(function (s) {
+          return '<div class="cs-read-item"><b>' + s[0] + '</b> <span>' + esc(s[1]) + '</span>' + (subj === 'en' ? '<p>' + esc(s[2]) + '</p>' : '') + '</div>';
+        }).join('') + '</details>' +
+        '<div id="csCamSlot"></div>' +
+        (camError ? '<p class="cs-note">' + esc(camError) + '. Vẫn nói và được chấm như thường, chỉ không có hình.</p>' : '') +
+        '<div class="cs-links cs-links-mid">' +
+          (!open ? '<button type="button" id="csCamOpen">Bật camera</button>' : recActive ? '' : '<button type="button" id="csCamClose">Tắt camera</button>') +
+          (VM.cameraStage.script() && !recActive ? '<button type="button" id="csTeleOff">Tắt máy nhắc chữ</button>' : '') + '</div>';
+    }
+    function takeHtml() {
+      var take = VM.cameraStage && VM.cameraStage.take();
+      if (!take || recActive) return '';
+      return '<section class="cam-last"><h3>Video vừa quay</h3><div id="csCamTake"></div>' +
+        '<div class="cs-links cs-links-mid"><a href="' + take.url + '" download="' + take.name + '">Lưu video về máy</a></div>' +
+        '<p class="cs-note">Xem lại một lần tắt tiếng để soi ánh mắt, tay và nét mặt. Video chỉ nằm trên máy, rời màn là mất.</p></section>';
+    }
     var workerOnline = false;
     var pinged = false;
     var inboxExpanded = activeTab !== 'sparring';
@@ -10833,6 +11120,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (msg) {
           if (mute) msg.textContent = 'Chưa nghe thấy giọng bạn, nói gần mic hơn';
           else if (sec >= 60) msg.textContent = 'Đủ 60 giây rồi, chốt ý được (tự dừng ở 90 giây)';
+          else if (isCam()) msg.textContent = 'Nhắm ' + VM.pitch.byId(pitchFormat).sec + ' giây, nhìn vào ống kính';
           else msg.textContent = activeTab === 'long_form' ? 'Nói khoảng 60–90 giây' : 'Cứ nói chậm, xong thì bấm Nói xong';
         }
         if (sec >= 90 && !autoStopFired) {
@@ -11037,6 +11325,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         (it.mode !== 'long_form' && c.target_used === false ? '<p class="cs-note">Chưa dùng được cụm yêu cầu.</p>' : '') +
         '<div class="cs-links">' +
           (c.native_upgrade ? '<button type="button" data-sq-play="' + esc(it.id) + '">Nghe mẫu</button>' : '') +
+          (c.native_upgrade && isCam() ? '<button type="button" data-tele="' + esc(it.id) + '">Quay lại với máy nhắc chữ</button>' : '') +
           (!it.offlineOnly && c.native_upgrade ? '<button type="button" data-sq-save="' + esc(it.id) + '">Lưu thành thẻ</button>' : '') +
           '<button type="button" data-sb-pick="' + esc(it.id) + '">Cất bài này</button>' +
           (!it.acked && !it.offlineOnly ? '<button type="button" data-sq-ack="' + esc(it.id) + '">Đã xem</button>' : '') +
@@ -11122,11 +11411,34 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       '</div>';
     }
 
+    function bindCam() {
+      VM.cameraStage.mount(document.getElementById('csCamSlot'), document.getElementById('csCamTake'));
+      app.querySelectorAll('[data-pitch-format]').forEach(function (b) {
+        b.onclick = function () {
+          if (recActive || micOpening) return;
+          pitchFormat = b.getAttribute('data-pitch-format'); lsSet('VM_PITCH_FORMAT', pitchFormat); VM.cameraStage.setScript(''); render(lastStatus);
+        };
+      });
+      var brief = document.getElementById('csPitchBrief');
+      if (brief) brief.oninput = function () { pitchBrief = brief.value; lsSet('VM_PITCH_BRIEF', pitchBrief); };
+      var shuffle = document.getElementById('csPitchShuffle');
+      if (shuffle) shuffle.onclick = function () {
+        if (recActive || micOpening) return;
+        pitchBrief = VM.pitch.pickProduct(pitchBrief); lsSet('VM_PITCH_BRIEF', pitchBrief); VM.cameraStage.setScript(''); render(lastStatus);
+      };
+      var on = document.getElementById('csCamOpen');
+      if (on) on.onclick = openCam;
+      var off = document.getElementById('csCamClose');
+      if (off) off.onclick = function () { VM.cameraStage.close(); render(lastStatus); };
+      var teleOff = document.getElementById('csTeleOff');
+      if (teleOff) teleOff.onclick = function () { VM.cameraStage.setScript(''); render(lastStatus); };
+    }
+
     function render(statusMsg) {
       lastStatus = statusMsg || '';
       var timerHtml = recActive
         ? ('<div class="cs-rec-timer-wrap" id="csRecTimerWrap">' +
-             '<div class="cs-rec-timer-head"><span id="csRecHint">' + (activeTab === 'long_form' ? 'Nói khoảng 60–90 giây' : 'Đang ghi âm') + '</span><span id="csRecTimer">00:00 / 01:30</span></div>' +
+             '<div class="cs-rec-timer-head"><span id="csRecHint">' + (isCam() ? 'Nhắm ' + VM.pitch.byId(pitchFormat).sec + ' giây' : activeTab === 'long_form' ? 'Nói khoảng 60–90 giây' : 'Đang ghi âm') + '</span><span id="csRecTimer">00:00 / 01:30</span></div>' +
              '<div class="cs-rec-bar-bg"><div class="cs-rec-bar-fill" id="csRecBarFill"></div><div class="cs-rec-mark60" title="Mốc 60 giây"></div></div>' +
            '</div>')
         : '';
@@ -11134,6 +11446,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         (lastAudioUrl && !recActive && (activeTab !== 'sparring' || practice) ? '<div class="cs-links cs-links-mid"><button type="button" id="csPlaySelf">Nghe lại giọng mình</button></div>' : '');
 
       var scenarioHtml = '', sumHtml = '';
+      var cam = isCam();
       if (activeTab === 'chunk') {
         scenarioHtml = '<h2 class="cs-topic">' + (chunks.length ? 'Ghép 2–3 cụm này thành câu của bạn' : 'Nói tự do 1–2 câu') + '</h2>' +
           (chunks.length ? '<div class="cs-read">' + chunks.map(function (c) {
@@ -11141,8 +11454,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           }).join('') + '</div>' : '');
       } else if (activeTab === 'drill') {
         scenarioHtml = '<div id="csDrillBox"></div>';
+      } else if (cam) {
+        scenarioHtml = camSwitch() + pitchPane();
       } else if (activeTab === 'long_form') {
-        scenarioHtml = '<textarea class="cs-topic-input" id="csLongTopicInput" rows="3" aria-label="Đề bài">' + esc(customTopic) + '</textarea>' +
+        scenarioHtml = camSwitch() + '<textarea class="cs-topic-input" id="csLongTopicInput" rows="3" aria-label="Đề bài">' + esc(customTopic) + '</textarea>' +
           '<div class="cs-links"><span>Đề khác:</span>' + LONG_TOPICS.map(function (tp, idx) {
             return '<button type="button" data-long-topic="' + idx + '">' + esc(tagLabel(tp.tag)) + '</button>';
           }).join('') + '</div>';
@@ -11254,13 +11569,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         scenarioHtml,
         activeTab === 'long_form' ? directorHud() : '',
         (activeTab !== 'sparring' && activeTab !== 'drill' ? (
-        '<button type="button" class="btn-primary cs-mic' + (recActive ? ' is-rec' : '') + '" id="csMicToggle">' + (recActive ? 'Nói xong, chấm bài' : 'Bắt đầu nói') + '</button>' +
+        '<button type="button" class="btn-primary cs-mic' + (recActive ? ' is-rec' : '') + '" id="csMicToggle">' + (recActive ? (cam ? 'Dừng, chấm bài' : 'Nói xong, chấm bài') : (cam ? (VM.cameraStage.isOpen() ? 'Bắt đầu quay' : 'Bật camera và quay') : 'Bắt đầu nói')) + '</button>' +
         (recActive ? '<div class="cs-links cs-links-mid"><button type="button" id="csMicCancel">Hủy, không tính</button></div>' : '') + statusHtml) : ''),
+        cam ? takeHtml() : '',
         (activeTab === 'long_form' ? readingPane('Đọc trước, thử dùng khi nói') : ''),
         (activeTab === 'long_form' || activeTab === 'chunk' ? '<details class="cs-fold" id="csOpts"' + (optsOpen ? ' open' : '') + '><summary>Tùy chọn</summary>' +
           '<label>Kiểu giọng' + pick('csArch', ARCHETYPES, archetype) + '</label>' +
           '<label>Tuần này tập' + pick('csKz', KAIZEN_GOALS, kaizenFocus) + '</label>' +
-          (activeTab === 'long_form' ? '<label>Khung bài' + pick('csFw', [{ id: 'story_hsba', label: 'Mở đầu, khó khăn, bước ngoặt, áp dụng' }, { id: 'halo_buffalo', label: 'Ý chính rồi chi tiết' }], framework) + '</label>' : '') +
+          (activeTab === 'long_form' && !cam ? '<label>Khung bài' + pick('csFw', [{ id: 'story_hsba', label: 'Mở đầu, khó khăn, bước ngoặt, áp dụng' }, { id: 'halo_buffalo', label: 'Ý chính rồi chi tiết' }], framework) + '</label>' : '') +
           '</details>' : ''),
         practice && recActive && (activeTab !== 'sparring' || sparPane === 'talk') ? '<button id="csPracticeStop" class="btn-primary is-rec">Nói xong, chấm câu này</button>' : '',
         (sparLockNote ? '<p class="cs-note">Đối thoại tự do mở khi bạn học đủ ' + (Number(VM.state.settings.sparring_unlock_cards) || 50) + ' thẻ (hiện ' + VM.progressive.learnedCount(subj, VM.state.cards) + '). <button type="button" class="link-btn" id="csSparUnlock">Mở luôn</button></p>' : ''),
@@ -11272,6 +11588,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '</div>'
       ].join('\n');
 
+      if (cam) bindCam();
       var unlockBtn = document.getElementById('csSparUnlock');
       if (unlockBtn) unlockBtn.onclick = function () {
         var patch = {}; patch['sparring_unlock_' + subj] = '1';
@@ -11351,7 +11668,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (backBtn) backBtn.onclick = function () {
         ++directorRequest;
         if (VM.endBehaviorSession) VM.endBehaviorSession(activeTab, true);
-        clearTimeout(practiceTimer); stopPolling();
+        clearTimeout(practiceTimer); stopPolling(); closeCam();
         if (VM.audioPipeline && VM.audioPipeline.isRecording()) VM.audioPipeline.cancel();
         if (VM.state) VM.state.view = 'entry';
         if (VM.render) VM.render();
@@ -11498,8 +11815,18 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           if (b.getAttribute('data-tab') === 'sparring' && sparLocked()) { sparLockNote = true; render(''); return; }
           sparLockNote = false;
           activeTab = b.getAttribute('data-tab');
+          if (activeTab !== 'long_form') closeCam();
           loadDirector();
           lsSet(LS_TAB, activeTab);
+          render('');
+        };
+      });
+      app.querySelectorAll('[data-cam-on]').forEach(function (b) {
+        b.onclick = function () {
+          if (recActive || micOpening) return;
+          camOn = b.getAttribute('data-cam-on') === '1';
+          lsSet('VM_PITCH', camOn ? '1' : '0');
+          if (!camOn) closeCam();
           render('');
         };
       });
@@ -11524,6 +11851,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (!practice && VM.endBehaviorSession && activeTab === 'long_form') VM.endBehaviorSession(activeTab,true);
         practice = null; clearTimeout(practiceTimer);
         stopRecTimer();
+        if (VM.cameraStage) VM.cameraStage.stop(false);
         if (VM.audioPipeline) VM.audioPipeline.cancel();
         recActive = false;
         render('Đã hủy, không tính lượt này.');
@@ -11636,6 +11964,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         };
       });
 
+      app.querySelectorAll('[data-tele]').forEach(function (btn) {
+        btn.onclick = function () {
+          if (recActive || micOpening) return;
+          var it = inboxItems.find(function (x) { return x.id === btn.getAttribute('data-tele'); });
+          if (!it || !it.coach) return;
+          VM.cameraStage.setScript(it.coach.native_upgrade);
+          openCam().then(function () {
+            render('Máy nhắc đã sẵn. Bấm Bắt đầu quay, chữ tự chạy.');
+            var slot = document.getElementById('csCamSlot');
+            if (slot && slot.scrollIntoView) slot.scrollIntoView({ block: 'center' });
+          });
+        };
+      });
       app.querySelectorAll('[data-sq-play]').forEach(function (btn) {
         btn.onclick = function () {
           var it = localItems().concat(inboxItems).find(function (x) { return x.id === btn.getAttribute('data-sq-play'); });
@@ -11939,6 +12280,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         stopSparAudio(); // loa còn đọc thì mic thu luôn giọng máy
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
         try {
+          if (isCam() && !practice && !VM.cameraStage.isOpen()) await openCam();
           var started = await VM.audioPipeline.start({
             mode: 'free',
             lang: practice ? practice.lang : subj,
@@ -11955,7 +12297,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           else if (activeTab === 'long_form') { longSession = sessionId(); if (VM.startBehaviorSession) VM.startBehaviorSession(activeTab, subj); }
           recActive = true;
           recStartAt = Date.now();
-          render('');
+          var filming = isCam() && !practice && VM.cameraStage.start(VM.audioPipeline.liveStream(), VM.pitch.readSeconds(VM.cameraStage.script()));
+          render(isCam() && !practice && !filming && VM.cameraStage.isOpen() ? 'Máy này không quay được video, chỉ thu tiếng.' : '');
           startRecTimer();
         } catch (err) {
           practice = null;
@@ -11968,6 +12311,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       var attempt = practice; practice = null;
       stopRecTimer();
       recActive = false;
+      // Chốt video trước khi tắt mic, không thì đoạn cuối mất tiếng.
+      if (!attempt && VM.cameraStage) await VM.cameraStage.stop(true);
       render('Đang nghe lại và chép lời…');
       var res = await VM.audioPipeline.stop();
       if (!res || !res.ok) {
@@ -11976,7 +12321,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       }
       lastAudioUrl = res.objectUrl || '';
       var durationMs = Math.max(0, Date.now() - recStartAt);
-      var promptText = activeTab === 'long_form'
+      var promptText = isCam() ? VM.pitch.prompt(pitchFormat, pitchBrief)
+        : activeTab === 'long_form'
         ? (customTopic || LONG_TOPICS[0].text)
         : (chunks.length ? 'Lồng ghép 2–3 chunk vào câu nói thật.' : 'Nói tự do 1–2 câu.');
 
@@ -12139,7 +12485,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         learner_level: speakLevel() || undefined,
         target_archetype: archetype,
         kaizen_focus: kaizenFocus,
-        structure_framework: framework,
+        structure_framework: isCam() ? VM.pitch.framework(pitchFormat) : framework,
         delivery: delivery,
         chunks: activeTab === 'chunk' ? chunks.map(function (c) { return c.chunk; }) : [],
         prompt: promptText,
@@ -12157,6 +12503,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 
     loadDirector();
     render('');
+    if (isCam() && VM.cameraStage.isOpen()) VM.cameraStage.mount(document.getElementById('csCamSlot'), document.getElementById('csCamTake'));
     refreshInbox();
     pollTimer = setInterval(refreshInbox, 4000);
     outbox.onChange(function () { if (activeStopPoll === stopPolling) refreshInbox(); });
@@ -25670,9 +26017,9 @@ VM.mountClinic=(root,sync)=>{
     VM.startSession(energy);
     if (VM.state.view !== 'study' && !VM.hasSessionCards()) { VM.render(); VM.toast('Chưa có thẻ ' + NAMES[lang] + ' để ôn. Thêm thẻ mới hoặc đọc bài để lưu cụm.'); }
   }
-  function speak(lang, tab) {
+  function speak(lang, tab, camera) {
     goLang(lang);
-    try { localStorage.setItem('VM_VG_TAB', tab); } catch (_) {}
+    try { localStorage.setItem('VM_VG_TAB', tab); if (tab === 'long_form') localStorage.setItem('VM_PITCH', camera ? '1' : '0'); } catch (_) {}
     VM.render();
     if (VM.openChunkSpeak) VM.openChunkSpeak();
   }
@@ -25701,6 +26048,7 @@ VM.mountClinic=(root,sync)=>{
         { id: 'sp-sparring', t: 'Đối thoại với AI', s: 'Nói qua lại 4 lượt theo chủ đề, có tổng kết lỗi', run: function () { speak(lang, 'sparring'); } },
         { id: 'sp-live', t: 'Live Talk', s: 'Gọi thoại với AI: nói tự do, chêm tiếng Việt được, ngắt lời được', run: function () { goLang(lang); VM.render(); if (VM.openLiveTalk) VM.openLiveTalk(lang); } },
         { id: 'sp-long', t: 'Nói dài 60–90 giây', s: 'Nói một mạch theo đề, AI chấm', run: function () { speak(lang, 'long_form'); } },
+        { id: 'sp-camera', t: 'Nói trước ống kính', s: 'Quay video giới thiệu, bán sản phẩm; AI chấm sức thuyết phục', run: function () { speak(lang, 'long_form', true); } },
         { id: 'sp-chunk', t: 'Ghép cụm thành câu', s: 'Ghép 2–3 cụm đã học thành câu của mày', run: function () { speak(lang, 'chunk'); } },
         { id: 'sp-drill', t: 'Luyện câu', s: 'Xem nghĩa, nói cả câu, so với câu mẫu', run: function () { speak(lang, 'drill'); } }
       ] },
@@ -26006,6 +26354,7 @@ VM.mountClinic=(root,sync)=>{
           ? groupLabel('Luyện nói') +
             speakRow('sparring', 'Đối thoại', 'Nói qua lại vài lượt với AI') +
             speakRow('long_form', 'Nói dài', 'Nói một mạch 60–90 giây theo chủ đề, AI chấm') +
+            speakRow('camera', 'Trước ống kính', 'Quay video giới thiệu, bán sản phẩm; AI chấm sức thuyết phục') +
             speakRow('chunk', 'Ghép cụm', 'Ghép vài cụm đã học thành một câu nói, AI chấm') +
             speakRow('drill', 'Luyện câu', 'Câu ngắn hằng ngày: xem nghĩa, nói cả câu, so với mẫu') +
             groupLabel('Nạp input') +
@@ -26060,7 +26409,11 @@ VM.mountClinic=(root,sync)=>{
     });
     main.querySelectorAll('[data-speak]').forEach(function (b) {
       b.onclick = function () {
-        try { localStorage.setItem('VM_VG_TAB', b.getAttribute('data-speak')); } catch (_) {}
+        var tab = b.getAttribute('data-speak');
+        try {
+          if (tab === 'camera' || tab === 'long_form') localStorage.setItem('VM_PITCH', tab === 'camera' ? '1' : '0');
+          localStorage.setItem('VM_VG_TAB', tab === 'camera' ? 'long_form' : tab);
+        } catch (_) {}
         if (VM.openChunkSpeak) VM.openChunkSpeak();
       };
     });
