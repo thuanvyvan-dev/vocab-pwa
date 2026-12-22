@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@133">
+<meta name="vocab-ver" content="@134">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1696,7 +1696,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@133</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@134</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1754,7 +1754,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@133)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@134)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1795,7 +1795,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@133" };
+  var VM = { APP_VERSION: "@134" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -20902,7 +20902,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     });
     clearTimeout(limit); c.dead = true; c.ear.kill();
     if (closing === c) closing = null;
-    if (c.dropped) { if (c.shown && c.opts.onPreview) c.opts.onPreview(''); return on('idle'); }
+    if (c.dropped) { if (c.shown && c.opts.onPreview) c.opts.onPreview(''); if (c.after) c.after(); return on('idle'); }
     c.tail = '';
     var text = textOf(c), lost = c.phrases.some(function (p) { return p.text === null; });
     if (c.shown && c.opts.onPreview) c.opts.onPreview('');
@@ -20924,6 +20924,14 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     clearInterval(c.tick); c.ear.kill(); if (c.mic) c.mic.close();
     if (c.shown && c.opts.onPreview) c.opts.onPreview('');
     if (c.opts.onState) c.opts.onState('idle', {});
+  }
+
+  // Hủy: bỏ luôn những gì mic vừa nghe (đang thu hay đang chép) rồi để màn tự xoá ô bằng `clear`.
+  function discard(clear) {
+    // Đang chép cụm cuối: lượt đó còn trả chữ tạm về ô khi đóng, nên xoá thêm một lần sau đó.
+    if (!cur && closing) closing.after = clear;
+    cancel();
+    clear();
   }
 
   // Màn có thể bị vẽ lại lúc đang thu: tìm lại đúng ô hoặc nút đó trên màn mới.
@@ -20964,9 +20972,26 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     };
   }
 
+  // Xoá trắng ô cùng phần đang nghe dở.
+  function wipe(input) {
+    discard(function () {
+      var el = live(input);
+      el.value = ''; el.readOnly = false; el.classList.remove('vm-dictating');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
   // Nút 🎤 dùng chung: bấm để nói, bấm lại để dừng và chép.
   function bindButton(button, input, getOpts) {
     var label = button.textContent;
+    var x = button.parentNode ? button.nextElementSibling : null;
+    if (button.parentNode && (!x || !x.hasAttribute('data-wipe'))) {
+      x = document.createElement('button');
+      x.type = 'button'; x.className = button.className; x.setAttribute('data-wipe', ''); x.textContent = '✕ Hủy';
+      x.title = 'Bỏ hết những gì mic đã nghe'; x.style.cssText = 'flex:none;padding:10px 14px';
+      button.parentNode.insertBefore(x, button.nextSibling);
+    }
+    if (x) x.onclick = function () { wipe(input); };
     button.onclick = async function () {
       if (cur) return cur.key === (button.id || button) ? stop() : undefined;
       var o = getOpts ? getOpts() : {};
@@ -20989,7 +21014,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     };
   }
 
-  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, busy: function () { return !!(cur || closing); }, append: append, swap: swap, previewInto: previewInto, fixHeard: fixHeard, fixToast: fixToast };
+  VM.dictate = { start: start, stop: stop, cancel: cancel, bindButton: bindButton, active: function () { return !!cur; }, busy: function () { return !!(cur || closing); }, append: append, discard: discard, wipe: wipe, swap: swap, previewInto: previewInto, fixHeard: fixHeard, fixToast: fixToast };
 })();
 
   /* === core/phonetic-respell.js === */
@@ -24677,7 +24702,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       (session.exchange?'<blockquote>'+esc(session.exchange.first)+'</blockquote><h3>'+esc(session.exchange.question)+'</h3>':'')+
       (audio?'<div class="um-actions"><button type="button" id="um-audio">▷ Nghe</button><button type="button" id="um-slow">Chậm 0,75×</button></div>':'')+
       (voice==='shadow'?'<p lang="'+esc(u.lang)+'">'+esc(u.answer)+'</p><b>Nhại lại câu vừa nghe.</b>':'')+
-      (speak?'<button id="um-record" type="button">Thu âm · '+(voice==='role'?45:30)+' giây</button>':'')+
+      (speak?'<div class="um-actions"><button id="um-record" type="button">Thu âm · '+(voice==='role'?45:30)+' giây</button><button id="um-wipe" type="button">✕ Hủy</button></div>':'')+
       '<label for="um-answer">'+label+'</label><textarea '+(code?'class="um-code" ':'')+(speak?'readonly ':'')+
       'required id="um-answer" enterkeyhint="'+(short(u,session)?'done':'enter')+'" rows="'+(code?6:u.kind==='intuition'||audio?2:5)+'" maxlength="5000" spellcheck="false">'+esc(session.draft)+'</textarea>'+
       (u.kind==='sql'?'<button id="um-run" type="button">Chạy thử</button><pre id="um-output" aria-live="polite"></pre>':'')+
@@ -24688,8 +24713,21 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     const button = /** @type {HTMLButtonElement} */ ($('um-record'));
     const answer = /** @type {HTMLTextAreaElement} */ ($('um-answer')), msg = $('um-msg');
     if (!button) return;
-    let since;
+    let since, take = 0; // Hủy tăng take để bỏ kết quả chép đang chờ
+    const wipe = $('um-wipe');
+    if (wipe) wipe.onclick = () => {
+      take++;
+      clearTimeout(stopMic);
+      recording = false;
+      VM.audioPipeline.cancel();
+      s.draft = answer.value = '';
+      button.disabled = false;
+      button.textContent = 'Thu âm · '+(u.kind==='role'?45:30)+' giây';
+      msg.textContent = 'Đã bỏ phần vừa nghe.';
+      store(s);
+    };
     button.onclick = async () => {
+      const mine = take;
       button.disabled = true;
       const role = u.kind==='role';
       const limit = role ? 45 : 30;
@@ -24715,7 +24753,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           if (audio.objectUrl) URL.revokeObjectURL(audio.objectUrl);
           if (!audio.ok) throw Error(audio.message || 'Chưa có giọng nói.');
           const data = await VM.hearing.hear({blob:audio.wavBlob,b64:audio.wavBase64},{lang:u.lang,mixed:role});
-          if (!button.isConnected) return;
+          if (!button.isConnected || mine !== take) return;
           const heard = data.text;
           if (!heard || data.noSpeech) throw Error('Chưa nghe rõ. Hãy thu lại.');
           if (role && ['fr','en','zh'].includes(u.lang)) {
@@ -24728,7 +24766,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           store(s);
         }
       } catch (e) {
-        if (button.isConnected) { VM.audioPipeline.cancel(); recording=false; msg.textContent=e.message; }
+        if (button.isConnected && mine === take) { VM.audioPipeline.cancel(); recording=false; msg.textContent=e.message; }
       } finally { button.disabled=false; }
     };
     return ()=>{ if (recording) button.textContent='Dừng thu · '+Math.ceil((Date.now()-since)/1000)+'s'; };
@@ -25401,7 +25439,7 @@ VM.mountClinic=(root,sync)=>{
  else{task=x[1];tip=x[2]}
  }
  key=keyOf(mode,i)+'/'+step
- if(!output)html+='<form id="clinic-form"><label for="clinic-answer">'+esc(task)+'</label><textarea id="clinic-answer" rows="'+(mode==='interview'?6:2)+'" maxlength="2300" placeholder="'+(mode==='interview'?'Bấm 🎤 Nói hoặc gõ để trả lời…':'Nhập phần còn thiếu…')+'">'+esc(drafts.get(key)||'')+'</textarea><div class="clinic-actions">'+(mode==='interview'?'<button type="button" data-mic aria-label="Nói để trả lời">🎤 Nói</button>':'')+'<button class="um-primary">'+(mode==='interview'?'Chấm AI':'Kiểm tra · 0 token')+'</button>'+btn('unknown',mode==='interview'?'Xem tiêu chí':'Chưa biết')+'</div></form>'
+ if(!output)html+='<form id="clinic-form"><label for="clinic-answer">'+esc(task)+'</label><textarea id="clinic-answer" rows="'+(mode==='interview'?6:2)+'" maxlength="2300" placeholder="'+(mode==='interview'?'Bấm 🎤 Nói hoặc gõ để trả lời…':'Nhập phần còn thiếu…')+'">'+esc(drafts.get(key)||'')+'</textarea><div class="clinic-actions">'+(mode==='interview'?'<button type="button" data-mic aria-label="Nói để trả lời">🎤 Nói</button><button type="button" data-wipe aria-label="Bỏ hết những gì mic đã nghe">✕ Hủy</button>':'')+'<button class="um-primary">'+(mode==='interview'?'Chấm AI':'Kiểm tra · 0 token')+'</button>'+btn('unknown',mode==='interview'?'Xem tiêu chí':'Chưa biết')+'</div></form>'
  else html+='<div role="status">'+output+'</div>'+btn('next','Tiếp tục →')+btn('again','Thử lại')
  if(st.rows.length)html+='<details><summary>Lịch sử · '+st.rows.length+' lượt</summary>'+st.rows.slice(-5).reverse().map(e=>'<p>'+esc(e.prompt)+'<br>'+esc(e.answer)+'<br>'+esc(e.feedback)+'</p>').join('')+'</details>'
  }
@@ -25431,6 +25469,8 @@ VM.mountClinic=(root,sync)=>{
  const input=form.querySelector('textarea')
  const mic=form.querySelector('[data-mic]')
  if(mic)mic.onclick=()=>toggleMic(input,mic,VI.test(task.toLowerCase())?'vi-VN':'en-US',task)
+ const wipe=form.querySelector('[data-wipe]')
+ if(wipe)wipe.onclick=()=>VM.dictate&&VM.dictate.wipe(input)
  input.oninput=()=>drafts.set(key,input.value)
  form.onsubmit=e=>{e.preventDefault();submit(false)}
  async function submit(unknown){
@@ -25643,6 +25683,7 @@ VM.mountClinic=(root,sync)=>{
       var shown = live ? (text ? text.replace(/\s+$/, '') + ' ' : '') + live : text;
       s += '<textarea id="ivText" class="iv-in iv-ta' + (live ? ' vm-dictating' : '') + '"' + (recOn ? ' readonly' : '') + ' placeholder="Bấm 🎤 rồi nói như đang ngồi trước người phỏng vấn…">' + esc(shown) + '</textarea>';
       s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic"' + (micState === 'busy' ? ' disabled' : '') + '>' + (recOn ? '⏹ Dừng · ' + micSec + 's' : micState === 'busy' ? '⏳ Đang chép lời…' : '🎤 Nói') + '</button>' +
+        '<button class="btn-sec" data-iv="wipe" title="Bỏ hết những gì mic đã nghe"' + (busy ? ' disabled' : '') + '>✕ Hủy</button>' +
         '<button class="btn-primary" data-iv="grade"' + (busy || gradeAfter ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm…' : gradeAfter ? '⏳ Chép xong chấm luôn' : '✅ Chấm') + '</button></div>';
       if (prev) s += '<p class="iv-mu">Lần trước: nội dung ' + prev.s + ' · trôi chảy ' + prev.f + '. Nói lại cho hơn.</p>';
       return s;
@@ -25694,6 +25735,10 @@ VM.mountClinic=(root,sync)=>{
     else if (a === 'sayq') VM.speak(tx(cur.q, l), l);
     else if (a === 'say') VM.speak(res && res[v], l);
     else if (a === 'mic') { if (recOn) stopMic(); else return startMic(); }
+    else if (a === 'wipe') {
+      var clear = function () { text = ''; live = ''; gradeAfter = false; recOn = false; micState = ''; var t = root.querySelector('#ivText'); if (t) t.value = ''; };
+      if (VM.dictate) VM.dictate.discard(clear); else clear();
+    }
     else if (a === 'again') { prev = { s: res.score, f: res.fluency }; res = null; text = ''; }
     else if (a === 'next') open(nextCard(cur.id));
     else if (a === 'grade') {
@@ -27389,7 +27434,7 @@ VM.mountClinic=(root,sync)=>{
       var sayHtml = voiceHtml + paHtml + coachHtml + retrySpeakHtml;
       // Màn rộng: kiến thức của thẻ bên trái, kết quả nói bên phải. Điện thoại: xếp một cột theo đúng thứ tự đó.
       var twoCol = Boolean(voiceHtml || paHtml || coachHtml);
-      document.body.dataset.wide = twoCol ? '1' : '';
+      if (document.body && document.body.dataset) document.body.dataset.wide = twoCol ? '1' : '';
 
       main.innerHTML = '<div class="stage"><div class="flashcard fc-back' + (twoCol ? ' fc-two' : '') + '">' +
         '<div class="card-head"><span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + langBadge + ' ' + domBadge + catBadge + ' <button class="lvl-badge" id="btnCardLevel">' + VM.esc(curLevel) + ' ▾</button></span>' +
