@@ -17524,8 +17524,9 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         }).join(' ');
       }
 
-      var chunks = (card.grammar && Array.isArray(card.grammar.chunks) && card.grammar.chunks.length)
-        ? card.grammar.chunks : (sent.match(/[\u4e00-\u9fff]{1,3}|[^\u4e00-\u9fff]+/g) || [sent]);
+      // Chia theo trọn từ (VM.zhChunks); đường lùi cắt 3 chữ một chỉ còn cho môi trường thiếu bộ bài tập.
+      var chunks = VM.zhChunks ? VM.zhChunks(card)
+        : ((card.grammar && card.grammar.chunks) || sent.match(/[\u4e00-\u9fff]{1,3}|[^\u4e00-\u9fff]+/g) || [sent]);
       var zItems = chunks.map(function (ch, idx) {
         var hasHan = /[\u4e00-\u9fff]/.test(ch);
         var isTgt = Boolean(word && (ch.indexOf(word) >= 0 || word.indexOf(ch) >= 0) && hasHan);
@@ -22730,9 +22731,44 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     } catch (_) {}
     return segs.length ? segs : (text.match(/[\u4e00-\u9fff]{1,2}|[^\u4e00-\u9fff]+/g) || []);
   }
+  // Bộ tách của trình duyệt hay để rời những cụm người Trung nói liền; dính lại: trợ từ, bổ ngữ xu hướng,
+  // 太/很 + tính từ, 不要太X, và hai chữ đơn đứng cạnh nhau (声 + 甜).
+  var ZH_PARTICLE = /^[了的地得着过吗呢吧啊呀啦嘛]$/;
+  var ZH_DIRECTION = /^(起来|出来|下来|上去|下去|过来|过去|回来|回去|出去|进来|进去|起)$/;
+  var ZH_DEGREE = /^[太很真好]$/;
+  var ZH_ALONE = /^[我你他她它您是在有和与也都就不没要把被让给跟对从向这那个一]$/;
+  function zhMerge(list) {
+    function pass(test) {
+      var out = [];
+      list.forEach(function (t) {
+        var prev = out[out.length - 1];
+        if (prev !== undefined && test(prev, t)) out[out.length - 1] = prev + t; else out.push(t);
+      });
+      list = out;
+    }
+    var one = function (t) { return t.length === 1 && /[\u4e00-\u9fff]/.test(t); };
+    pass(function (a, b) { return one(a) && !ZH_ALONE.test(a) && ZH_DIRECTION.test(b); });
+    pass(function (a, b) { return ZH_DEGREE.test(a) && one(b) && !ZH_ALONE.test(b) && !ZH_PARTICLE.test(b); });
+    pass(function (a, b) { return a === '不要' && b.charAt(0) === '太'; });
+    pass(function (a, b) { return one(a) && one(b) && !ZH_ALONE.test(a) && !ZH_ALONE.test(b) && !ZH_PARTICLE.test(a) && !ZH_PARTICLE.test(b) && !ZH_DEGREE.test(a); });
+    pass(function (a, b) { return ZH_PARTICLE.test(b); });
+    return list;
+  }
+  // Các vế của câu; từ đang học là một ranh giới nên không mảnh nào vắt ngang nó.
+  function zhClauses(sent, word) {
+    var clauses = [];
+    String(sent || '').split(ZH_BREAK).filter(Boolean).forEach(function (cl) {
+      var at = word ? cl.indexOf(word) : -1;
+      var parts = at < 0 ? [cl] : [cl.slice(0, at), word, cl.slice(at + word.length)];
+      var units = [];
+      parts.filter(Boolean).forEach(function (p) { units = units.concat(zhMerge(zhWords(p))); });
+      clauses.push(units);
+    });
+    return clauses;
+  }
   // Mỗi mảnh là trọn từ và không vắt qua dấu câu hay khoảng trắng. Câu dài quá 10 mảnh thì dính cặp ngắn nhất trong cùng vế.
-  function zhTiles(sent) {
-    var clauses = sent.split(ZH_BREAK).filter(Boolean).map(zhWords);
+  function zhTiles(sent, word) {
+    var clauses = zhClauses(sent, word);
     var total = function () { return clauses.reduce(function (n, c) { return n + c.length; }, 0); };
     while (total() > 10) {
       var best = null;
@@ -22747,12 +22783,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     }
     return clauses.reduce(function (all, c) { return all.concat(c); }, []);
   }
-  function insideClauses(sent, chunks) {
-    var clauses = sent.split(ZH_BREAK).filter(Boolean);
-    return chunks.every(function (c) {
-      var bare = c.split(ZH_BREAK).join('');
-      return clauses.some(function (cl) { return cl.indexOf(bare) >= 0; });
-    });
+  // Mảnh lưu sẵn chỉ dùng được khi mọi chỗ cắt của nó trùng ranh giới từ ở trên.
+  function onWordBounds(sent, chunks, word) {
+    var bare = function (x) { return String(x).split(ZH_BREAK).join(''); };
+    var ends = {}, n = 0;
+    zhClauses(sent, word).forEach(function (c) { c.forEach(function (u) { n += u.length; ends[n] = true; }); });
+    var at = 0;
+    return chunks.every(function (c) { at += bare(c).length; return ends[at]; });
   }
   // Mảnh do worker chia đều máy móc (buildAutoChunks) thì bỏ, chia lại theo từ.
   function isStepChunks(sent, chunks) {
@@ -22762,6 +22799,15 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     for (var i = 0; i < parts.length; i += step) auto.push(parts.slice(i, i + step).join(''));
     return auto.join('|') === chunks.join('|');
   }
+
+  // Cùng một cách chia cho cả cloze nấc 2–3.
+  VM.zhChunks = function (card) {
+    var sent = String(card.sentence || ''), word = String(card.word || '');
+    var cand = card.grammar && Array.isArray(card.grammar.chunks) ? card.grammar.chunks.map(String).filter(Boolean) : [];
+    var bare = function (x) { return String(x).split(ZH_BREAK).join(''); };
+    if (cand.length >= 2 && bare(cand.join('')) === bare(sent) && !isStepChunks(sent, cand) && onWordBounds(sent, cand, word)) return cand;
+    return zhTiles(sent, word);
+  };
 
   function buildSentenceTiles(card) {
     var st = VM.state;
@@ -22776,7 +22822,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (card.grammar && Array.isArray(card.grammar.chunks)) {
       var cand = card.grammar.chunks.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
       if (cand.length >= 3 && cand.length <= 8 && VM.normText(cand.join(joiner)) === targetNorm &&
-          (meta.isSpaceLang || (!isStepChunks(sent, cand) && insideClauses(sent, cand)))) {
+          (meta.isSpaceLang || (!isStepChunks(sent, cand) && onWordBounds(sent, cand, card.word)))) {
         raw = cand;
       }
     }
@@ -22790,7 +22836,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
           for (var i = 0; i < words.length; i += step) raw.push(words.slice(i, i + step).join(' '));
         }
       } else {
-        raw = zhTiles(sent);
+        raw = zhTiles(sent, card.word);
       }
     }
     var indexed = raw.map(function (txt, idx) { return { id: idx, text: txt }; });
