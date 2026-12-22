@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@127">
+<meta name="vocab-ver" content="@130">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -951,6 +951,8 @@ body[data-pro-hud="false"] .vm-pro-only { display: none !important; }
 .icon-btn:hover, .ver-btn:hover { color: var(--text); }
 .drawer .icon-btn { font-size: 16px; }
 body[data-view="study"] #langPills, body[data-view="study"] #btnAppVer, body[data-view="study"] #btnOpenRoad { display: none; }
+body[data-view="summary"] #langPills, body[data-view="summary"] #btnAppVer { display: none; }
+body[data-view="summary"] #btnNextCard { display: none; }
 body:not([data-view="study"]):not([data-view="summary"]) #topProg { display: none; }
 .back-btn, .nav-step-btn { background: none; border: 0; color: var(--muted); font-weight: 500; font-size: 13px; padding: 8px 6px; }
 .prog-bar { height: 3px; }
@@ -1634,6 +1636,17 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .lt-roles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .lt-roles [aria-pressed="true"] { border-color: var(--accent); color: var(--accent2); }
 .lt-prev { margin: 12px 0; }
+/* Điện thoại: 5 tab chính vừa một hàng, không bị cắt chữ "Phỏng vấn". */
+@media (max-width: 480px) {
+  .domain-tabs:not(.listen-steps) { gap: 0; justify-content: space-between; }
+  .domain-tabs:not(.listen-steps) .domain-tab { font-size: 13px; padding: 8px 2px; }
+}
+/* Điện thoại: hàng Ôn thẻ xuống dòng cho các nút chọn số thẻ, để mô tả không bị ép thành cột hẹp. */
+@media (max-width: 480px) {
+  .home-row.k-review { flex-wrap: wrap; }
+  .home-row.k-review > span:first-child { flex: 1 1 100%; }
+  .home-row.k-review .home-sizes { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+}
 
 </style>
 </head>
@@ -1658,7 +1671,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@127</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@130</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1716,7 +1729,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@127)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@130)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1748,7 +1761,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <!-- Drawer: Add Manual Card v2 (Multi-domain) -->
 <div class="drawer" id="drawerAddCard">
   <div class="drawer-head">
-    <b>Thêm thẻ chuẩn Schema v2</b>
+    <b>Thêm thẻ</b>
     <button class="icon-btn" id="closeAddCard">✕</button>
   </div>
   <div class="drawer-body" id="addCardHost"></div>
@@ -1757,7 +1770,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@127" };
+  var VM = { APP_VERSION: "@130" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7190,6 +7203,33 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return t.replace(/\s+([.,!?])/g, '$1');
   }
 
+  // Câu mồi Anh–Việt làm máy đôi khi viết một từ tiếng Anh thành chữ Việt na ná: "Most of" ra "Một of" (22/12/2026).
+  // Chữ có dấu riêng của tiếng Việt, đứng lẻ, mà bản khoá tiếng (không mồi) nghe ra một từ gần giống với cùng hai từ
+  // hai bên thì lấy từ đó. Từ Việt chêm thật ("bàn" ↔ "table") không giống nên giữ nguyên.
+  var VIET = /[ăơưđảạấầẩẫậắằẳẵặẻẽẹếềểễệỉịỏọốồổỗộớờởỡợủụứừửữựỳỵỷỹ]/i;
+  function flat(w) { return bare(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+  // Khác nhau tối đa một chữ cái (thêm, bớt hoặc đổi).
+  function oneEdit(a, b) {
+    var i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+  }
+  function loneViet(words) {
+    return words.map(function (w, i) { return VIET.test(w) && !VIET.test(words[i - 1] || '') && !VIET.test(words[i + 1] || '') ? i : -1; })
+      .filter(function (i) { return i >= 0; });
+  }
+  function unViet(text, locked) {
+    var a = String(text).split(/\s+/), b = String(locked || '').split(/\s+/);
+    loneViet(a).forEach(function (i) {
+      var prev = bare(a[i - 1]), next = bare(a[i + 1]);
+      var hit = b.filter(function (w, j) {
+        return !VIET.test(w) && bare(b[j - 1]) === prev && bare(b[j + 1]) === next && oneEdit(flat(a[i]), flat(w));
+      })[0];
+      if (hit) a[i] = hit.replace(/[^\p{L}\p{N}'’-]+$/u, '') + (a[i].match(/[.,!?]+$/) || [''])[0];
+    });
+    return a.join(' ');
+  }
+
   // ask(lang, prompt) → { text, sure, detected, unsure, ... }. o: { lang, names, mixed, quick }.
   // mixed: false là đọc theo mẫu hoặc chép chính tả: khoá tiếng, không mồi gì, trả nguyên chữ máy nghe để chấm công bằng.
   async function listen(ask, o) {
@@ -7205,7 +7245,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         if (again.text && (stray || (again.sure > out.sure && again.text.length >= out.text.length * 0.9))) { out = again; stray = false; }
       } catch (e) { if (e && e.message === 'abort') throw e; }
     }
-    return Object.assign({}, out, { text: clean(out.text, out.sure, { lang: lang, names: names }), firm: !stray && out.sure >= DOUBT });
+    var text = String(out.text || '');
+    if (!o.quick && hint && lang !== 'zh' && !stray && loneViet(text.split(/\s+/)).length) {
+      try { text = unViet(text, (await ask(lang, '')).text); } catch (e) { if (e && e.message === 'abort') throw e; }
+    }
+    return Object.assign({}, out, { text: clean(text, out.sure, { lang: lang, names: names }), firm: !stray && out.sure >= DOUBT });
   }
 
   var api = { HINT: HINT, namesOf: namesOf, clean: clean, listen: listen };
@@ -19619,7 +19663,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
     if (m.ok) {
       var wrongReminder = wrongs.length
-        ? '<div class="diff-row" style="margin-top:4px;"><span class="diff-lbl wrong">Từng nhầm:</span><span>' + wrongs.map(function (w) { return '<span class="ans-wrong">' + VM.esc(w) + '</span>'; }).join('') + '</span></div>'
+        ? '<div class="diff-row" style="margin-top:4px;"><span class="diff-lbl wrong">Từng nhầm:</span><span>' + wrongs.map(function (w) { return '<span class="ans-wrong">' + VM.esc(w) + '</span>'; }).join(' · ') + '</span></div>'
         : '';
       var okMarks = (pt && Array.isArray(pt.marks) && pt.marks.length && VM.renderPartialMarksHtml)
         ? '<div class="diff-row" style="margin-top:4px;"><span class="diff-lbl right">Chi tiết:</span><span class="voice-text">' + VM.renderPartialMarksHtml(pt.marks) + '</span></div>'
@@ -19863,7 +19907,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     // Mặt trước "Nói hoặc gõ" (own) cũng là nói tự do: phải nghe xem họ nói gì rồi mới biết chấm phát âm hay chấm ý.
     var own = isShadow ? Boolean(isFluency && st.coachOwn) : !isFluency;
     var free = own || Boolean(isFluency);
-    var mixVi = free && String((card && card.lang) || '') !== 'vi';
+    var mixVi = free && String((card && card.lang) || '') !== 'vi'; // Azure chỉ làm đường lùi, Whisper chép trước
     // Whisper (Groq rồi Whisper máy tính) chép trước; Azure chỉ là đường lùi cuối khi cả hai hỏng.
     var azureBackup = mixVi && useAzure;
     if (mixVi || refText) useAzure = false;
@@ -20114,8 +20158,9 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
 
       var assess = function () { return tryLocalWhisper().catch(tryGroqWhisper); };
       // Đọc theo câu mẫu: chấm phát âm. Nói tự do: bộ nghe chung, giữ được chỗ chêm tiếng Việt.
+      // "Nói hoặc gõ" là bài học theo một tiếng nên khoá tiếng: nghe trộn từng viết "Most" thành "Một".
       var sttChain = s.isFluency
-        ? VM.hearing.hear({ blob: wav }, { lang: cardLang }).then(function (h) {
+        ? VM.hearing.hear({ blob: wav }, { lang: cardLang, mixed: !s.own }).then(function (h) {
           var heard = { ok: true, transcript: h.text, engine: h.engine };
           // Nói trùng câu hoặc cụm của thẻ thì chấm phát âm, không tốn lượt AI. Máy chấm hỏng thì vẫn góp ý theo ý.
           refText = s.own && VM.spokenReference ? VM.spokenReference(h.text, card) : '';
@@ -21078,7 +21123,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     speak_coach: { group: 'deep_coach', maxTokens: 700, temperature: 0.2, thinkingBudget: 256, cache: true },
     // Bài nói dài (Vinh Giang) trả thêm clutter_cut, structure_check, bản mẫu dài và bản dịch nên 700 là không đủ.
     // Chấm nền, không ai ngồi chờ. Cắt ở 18s như nhóm deep_coach thì cả 3 model đều bị bỏ giữa chừng mà vẫn tính tiền (đo 16/12/2026).
-    speak_coach_long: { group: 'deep_coach', slowMs: 45000, timeoutMs: 45000, maxTokens: 1800, temperature: 0.2, thinkingBudget: 0, cache: true },
+    speak_coach_long: { group: 'deep_coach', slowMs: 45000, timeoutMs: 45000, maxTokens: 2500, temperature: 0.2, thinkingBudget: 0, cache: true },
     sparring_summary: { group:'deep_coach', maxTokens:1800, temperature:0.2, timeoutMs:35000, cache:false },
     sparring: { group: 'sparring', maxTokens: 400, temperature: 0.5, thinkingBudget: 0, cache: false },
     live_talk: { group: 'live_talk', maxTokens: 400, temperature: 0.6, thinkingBudget: 0, timeoutMs: 7000, slowMs: 5000, cache: false },
@@ -21235,7 +21280,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         report({ tier: name, task: taskName, ok: false, ms: now() - t0, usage, error: msg.slice(0, 200), status: err && err.status });
         if (lost) { if (ctl.primary) observe(name, taskName, now() - t0, true); throw err; }
         errors.push(name + ': ' + msg);
-        if (err && err.badOutput) { stats.badOutput = true; throw err; }
+        if (err && err.badOutput) {
+          // Model trên máy trả hỏng thì không tốn tiền, không tính vào số lần bỏ bài.
+          if (cfg.kindOf(name) !== 'local') stats.badOutput = true;
+          throw err;
+        }
         if (err && err.timeout) observe(name, taskName, now() - t0, true);
         if (isQuota(err)) cool(name, true);
         else {
@@ -26075,6 +26124,7 @@ VM.mountClinic=(root,sync)=>{
     var dueLeft = VM.sessionDueCount ? VM.sessionDueCount() : 0;
     var moreCount = Math.min(dueLeft, parseInt(st.settings.sprint_size, 10) || 10);
     var weakest = Object.keys(st.missMap).sort(function (a, b) { return st.missMap[b] - st.missMap[a]; })[0] || '';
+    var sk = VM.getStreakStatus ? VM.getStreakStatus() : { todayDone: true, todayCount: 0, minDaily: 5 };
     VM.playTone(660, 0.12);
     main.innerHTML = '<div class="sum-card">' +
       
@@ -26084,10 +26134,11 @@ VM.mountClinic=(root,sync)=>{
         '<div class="sum-item"><b>+' + st.leveledUp + '</b><span>Thẻ lên nấc</span></div>' +
         '<div class="sum-item"><b>' + VM.calcStreak() + '</b><span>Chuỗi ngày</span></div>' +
       '</div>' +
+      (sk.todayDone ? '' : '<p class="home-hint">Thêm ' + (sk.minDaily - sk.todayCount) + ' lượt nữa để giữ chuỗi hôm nay.</p>') +
       (weakest ? '<div style="font-size:13px;color:var(--accent2);background:rgba(245,158,11,.12);padding:8px;border-radius:10px;">Điểm cần chú ý: <b>' + VM.esc(weakest) + '</b></div>' : '<div style="font-size:13px;color:var(--green);">Phiên học quá mượt, không vấp từ nào!</div>') +
       '<div class="sum-btns">' +
-        '<button class="btn-sec" id="sumRest">Nghỉ — Đủ chỉ tiêu</button>' +
-        '<button class="btn-sec" id="sumChunkSpeak">Ghép Chunk yếu</button>' +
+        '<button class="btn-sec" id="sumRest">' + (sk.todayDone ? 'Nghỉ, đủ chỉ tiêu' : 'Về màn chính') + '</button>' +
+        '<button class="' + (moreCount ? 'btn-sec' : 'btn-primary') + '" id="sumChunkSpeak">Nói câu với từ vừa học</button>' +
         (moreCount ? '<button class="btn-primary" id="sumMore" style="padding:12px;font-size:13px;">Ôn tiếp ' + moreCount + ' thẻ đến hạn</button>' : '') +
       '</div>' +
       (moreCount ? '' : '<p class="home-hint">' + (VM.noDueText ? VM.noDueText() : 'Hết thẻ đến hạn.') + '</p>') +
@@ -28277,12 +28328,14 @@ VM.mountClinic=(root,sync)=>{
     var st = VM.state;
     var host = document.getElementById('addCardHost');
     if (!host) return;
-    var dom = (st.domain && st.domain !== 'mix') ? st.domain : 'languages';
+    // Mở từ Hôm nay hay Tất cả (domain mastery/catalog) thì coi là thẻ Ngoại ngữ, theo tiếng đang chọn ở Tất cả.
+    var dom = ['languages', 'cs_ai', 'ops_mgmt'].indexOf(st.domain) >= 0 ? st.domain : 'languages';
     var tr = VM.getTrack ? VM.getTrack(dom) : { label: 'Ngoại ngữ', defaultLang: 'fr', levels: ['A1'] };
-    var defLang = st.lang !== 'all' ? st.lang : (tr.defaultLang || 'fr');
+    var catLang = ''; try { catLang = localStorage.getItem('VM_CAT_LANG') || ''; } catch (_) {}
+    var defLang = st.lang && st.lang !== 'all' ? st.lang : (catLang || tr.defaultLang || 'fr');
     var langOpts = dom === 'languages' ? ['fr', 'zh', 'en'] : ['vi', 'en'];
     if (langOpts.indexOf(defLang) < 0) defLang = langOpts[0];
-    var lvlPlaceholder = (tr.levels && tr.levels[0]) || VM.getLang(defLang).defaultLevel;
+    var lvlPlaceholder = (dom === 'languages' && VM.getLang(defLang).defaultLevel) || (tr.levels && tr.levels[0]) || VM.getLang(defLang).defaultLevel;
     var isCs = dom === 'cs_ai' || dom === 'ops_mgmt';
     var ctOpts = dom === 'ops_mgmt'
       ? '<option value="ops_case">Ops Case (tính số / chọn đòn bẩy)</option>'
@@ -28297,8 +28350,8 @@ VM.mountClinic=(root,sync)=>{
       '</div>';
 
     host.innerHTML = '<div class="box">' +
-      '<h3>Tạo thẻ mới chuẩn Alaya (' + VM.esc(tr.label) + ')</h3>' +
-      '<div class="field"><label>Trụ cột tri thức</label><select id="acDomain">' +
+      '<h3>Thẻ mới · ' + VM.esc(tr.label) + '</h3>' +
+      '<div class="field"><label>Loại thẻ</label><select id="acDomain">' +
         ['languages', 'cs_ai', 'ops_mgmt'].map(function (k) {
           var t = VM.getTrack(k);
           return '<option value="' + k + '"' + (k === dom ? ' selected' : '') + '>' + t.icon + ' ' + VM.esc(t.label) + '</option>';
@@ -28318,14 +28371,14 @@ VM.mountClinic=(root,sync)=>{
         : '<div class="field"><label>Ngôn ngữ</label><select id="acLang">' +
             langOpts.map(function (l) { return '<option value="' + l + '"' + (l === defLang ? ' selected' : '') + '>' + VM.esc(VM.getLang(l).badge) + '</option>'; }).join('') +
           '</select></div>' +
-          '<div class="field"><label>Từ / Khái niệm mục tiêu *</label><input id="acWord" placeholder="vd: faites / Bottleneck"></div>' +
-          '<div class="field"><label>Câu ví dụ / Tình huống (chứa từ trên với thẻ Ngoại ngữ) *</label><input id="acSent" placeholder="vd: Vous faites du sport ?"></div>' +
-          '<div class="field"><label>Nghĩa / Đáp án cốt lõi *</label><input id="acMean" placeholder="vd: làm / chơi (chia ngôi vous)"></div>' +
-          '<div class="field"><label>Dịch nghĩa toàn câu / Giải thích ngắn</label><input id="acSentVi" placeholder="vd: Bạn có chơi thể thao không?"></div>' +
-          '<div class="field"><label>3 đáp án nhiễu đồng dạng (cách nhau dấu phẩy) *</label><input id="acDist" placeholder="vd: faisons, font, fais"></div>') +
-      '<div class="field"><label>Tags năng lực (tùy chọn, vd: interview, async)</label><input id="acTags" placeholder="vd: interview, python"></div>' +
+          '<div class="field"><label>Từ hoặc cụm cần học *</label><input id="acWord" placeholder="vd: faites / Bottleneck"></div>' +
+          '<div class="field"><label>Câu ví dụ có chứa từ trên *</label><input id="acSent" placeholder="vd: Vous faites du sport ?"></div>' +
+          '<div class="field"><label>Nghĩa tiếng Việt *</label><input id="acMean" placeholder="vd: làm / chơi (chia ngôi vous)"></div>' +
+          '<div class="field"><label>Nghĩa cả câu (tùy chọn)</label><input id="acSentVi" placeholder="vd: Bạn có chơi thể thao không?"></div>' +
+          '<div class="field"><label>3 đáp án nhiễu (tùy chọn, để trống thì app tự lấy từ thẻ khác)</label><input id="acDist" placeholder="vd: faisons, font, fais"></div>') +
+      '<div class="field"><label>Nhãn (tùy chọn)</label><input id="acTags" placeholder="vd: interview, python"></div>' +
       '<div class="field"><label>Cấp độ / Chủ đề</label><input id="acLvl" value="' + VM.esc(lvlPlaceholder) + '"></div>' +
-      '<button class="btn-primary" id="btnSaveManualCard" style="padding:12px;font-size:14px;">Lưu thẻ chuẩn v2+</button>' +
+      '<button class="btn-primary" id="btnSaveManualCard" style="padding:12px;font-size:14px;">Lưu thẻ</button>' +
     '</div>';
 
     var domSel = document.getElementById('acDomain');
@@ -28480,8 +28533,15 @@ VM.mountClinic=(root,sync)=>{
           return;
         }
         var safeDist = VM.filterSafeDistractors ? VM.filterSafeDistractors(rawDist, { word: word, sentence: sentence, lang: lang }) : rawDist.slice(0, 3);
+        // Người học chỉ cần nhập từ, câu, nghĩa: thiếu đáp án nhiễu thì lấy từ các thẻ cùng tiếng.
+        if (safeDist.length < 3 && VM.pickOfflineDistractors) {
+          var pool = (st.cards || []).filter(function (c) { return c && c.lang === lang && c.word && c.word !== word; }).map(function (c) { return c.word; });
+          VM.pickOfflineDistractors({ lang: lang, word: word, lemma: word, sentence: sentence, level: level }, pool).forEach(function (d) {
+            if (safeDist.length < 3 && safeDist.indexOf(d) < 0) safeDist.push(d);
+          });
+        }
         if (safeDist.length < 3) {
-          VM.toast('Cần đủ 3 đáp án nhiễu sạch (không trùng từ có sẵn trong câu)!');
+          VM.toast('Chưa đủ thẻ cùng tiếng để tự tạo đáp án nhiễu. Nhập 3 từ khác cách nhau dấu phẩy.');
           return;
         }
         item = {
@@ -28510,7 +28570,7 @@ VM.mountClinic=(root,sync)=>{
         }, item));
         if (VM.saveLocal) VM.saveLocal();
         document.getElementById('drawerAddCard').classList.remove('open');
-        VM.toast('Đã lưu thẻ chuẩn schema_version 2!');
+        VM.toast('Đã lưu thẻ, sẽ có trong lượt ôn tới.');
         if (VM.bootstrap) VM.bootstrap(false, true);
         VM.render();
       }).catch(function (e) {
