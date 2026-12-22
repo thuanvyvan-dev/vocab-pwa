@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@134">
+<meta name="vocab-ver" content="@135">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1577,6 +1577,9 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .iv .iv-pt{padding:6px 0;border-top:1px solid var(--line)}.iv .iv-pt:first-of-type{border-top:0}
 .iv .iv-pt small{display:block;color:var(--muted);margin-left:16px}
 .iv .iv-warn{border-color:var(--accent)}
+.iv .iv-vi{border-color:var(--accent)}
+.iv .iv-pair{display:grid;grid-template-columns:2fr 3fr;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;color:var(--text);font-size:15px;line-height:1.4;border-radius:0}
+.iv .iv-pair span{color:var(--muted)}.iv .iv-pair b{color:var(--green);font-size:16px}
 .iv .iv-h{display:flex;justify-content:space-between;align-items:center}
 .iv .iv-next{font-weight:600}
 .iv .iv-back{margin-bottom:4px}
@@ -1673,6 +1676,18 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .cam-last a { color: var(--blue); padding: 8px 0; }
 .cam-stage[hidden] { display: none; }
 
+/* In / lưu PDF: giữ đúng màu đang xem, in hết nội dung chứ không chỉ phần đang cuộn tới. */
+@page { margin: 0; }
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+@media print {
+  html, body, .app, .main { height: auto !important; max-height: none !important; overflow: visible !important; }
+  .main { flex: none !important; padding: 24px 28px !important; }
+}
+html.vm-print, html.vm-print body, html.vm-print .app, html.vm-print .main { height: auto !important; max-height: none !important; overflow: visible !important; }
+html.vm-print .main { flex: none !important; }
+
 </style>
 </head>
 <body>
@@ -1696,7 +1711,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@134</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@135</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1754,7 +1769,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@134)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@135)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1795,7 +1810,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@134" };
+  var VM = { APP_VERSION: "@135" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -15312,18 +15327,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     const pts = (b.points || []).map((p, i) => (i + 1) + '. ' + p).join('\n');
     const own = sampleIsModel(b);
     const system = [
-      'You grade a Vietnamese candidate\'s SPOKEN job-interview answer (auto-transcribed) fairly and kindly.',
+      'You grade a Vietnamese candidate\'s SPOKEN job-interview answer (auto-transcribed) fairly but honestly. Do not inflate: the candidate is practising and needs the real level.',
       'Fairness rules:',
       '- Judge MEANING, not wording. Any paraphrase, order or simpler words count. The candidate may tell their real story with different names, years, numbers or employers than the sample: that is correct, never a mistake.',
       '- Transcription errors happen: read odd words as the closest plausible word and do not penalise them.',
-      l === 'vi' ? '' : '- Vietnamese words mixed in are placeholders for words the candidate does not know yet: count the idea as said. In "fixed" replace them with natural ' + LANG[l] + ', and make the first "issues_vi" note list them as "tiếng Việt → ' + LANG[l] + '".',
+      l === 'vi' ? '' : '- Vietnamese mixed in shows what the candidate cannot say yet, and a real interviewer would not understand it: an idea said only in Vietnamese is at most 1 in "cover" and lowers both scores. In "fixed" replace it with natural ' + LANG[l] + '.',
       '- Personal context that explains their career path (moving home, changing jobs) is on-topic. Only flag off-topic for content that does not help answer the question at all.',
       'Reply with ONE JSON object, keys:',
       '"cover": one integer per key point: 2 = idea clearly said, 1 = idea touched but vague or missing a detail, 0 = not said;',
-      '"score": 0-10 content. Answering the question with relevant experience is at least 5; add for each key point covered and concrete results;',
-      '"fluency": 0-10 (fillers, restarts, broken sentences lower it; a normal non-native accent or simple grammar does not);',
+      '"score": 0-10 content as a real interviewer would rate it: 9-10 complete, clear and concrete; 7-8 most key points in clear sentences; 5-6 relevant but thin or missing points; 3-4 hard to follow, repetitive or barely answers;',
+      '"fluency": 0-10: 8+ only for smooth complete sentences; fillers, restarts, repeated or unfinished sentences and switching language pull it to 5 or below; a normal non-native accent or simple grammar does not;',
+      l === 'vi' ? '' : '"vi_words": every Vietnamese phrase they mixed in, as [{"vi": "short phrase as said", "en": "natural ' + LANG[l] + ' for it"}], at most 8, one idea per item; [] if none;',
       '"off_topic_vi": "" unless rule 3 applies, else one short Vietnamese sentence;',
-      '"issues_vi": up to 3 short Vietnamese notes, most useful first (grammar such as wrong tense, repetition, missing structure);',
+      '"issues_vi": up to 3 short Vietnamese notes, most useful first (grammar such as wrong tense, repetition, missing structure); do not list the Vietnamese phrases here;',
       '"fixed": the candidate\'s OWN answer corrected in ' + LANG[l] + ': keep ONLY the ideas and facts they said, in their order; fix grammar and cut fillers; never add any fact, name, number or key point they did not say;',
       own ? '"model": "" (the app shows the sample answer);'
           : '"model": a model answer in ' + LANG[l] + ' of 50-90 words from the key points and sample facts, easy to say aloud;',
@@ -15347,6 +15363,50 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     try { return JSON.parse(s.slice(a, z + 1)); } catch (_) { return null; }
   }
 
+  // Cặp "tiếng Việt → tiếng đích". Model cũ nhét cả danh sách vào một ghi chú ("a → x; b → y"): tách ra từng dòng.
+  const VI_MARK = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+  function pairsFrom(list, notes) {
+    const out = [], rest = [];
+    const add = (vi, en) => {
+      vi = clip(vi, 80).replace(/^["“']+|["”'.]+$/g, ''); en = clip(en, 100).replace(/^["“']+|["”'.]+$/g, '');
+      if (vi && en && out.length < 10 && !out.some(p => p.vi.toLowerCase() === vi.toLowerCase())) out.push({ vi, en });
+    };
+    (Array.isArray(list) ? list : []).forEach(p => p && add(p.vi, p.en));
+    (Array.isArray(notes) ? notes : []).forEach(n => {
+      const parts = String(n || '').split(/\s*;\s*/);
+      const arrows = parts.map(x => x.replace(/^[^:→]*tiếng Việt[^:]*:\s*/i, '').split(/\s*(?:→|->)\s*/));
+      if (arrows.length && arrows[0].length === 2 && VI_MARK.test(arrows[0][0])) arrows.forEach(a => a.length === 2 && add(a[0], a[1]));
+      else rest.push(n);
+    });
+    return { pairs: out, notes: rest };
+  }
+
+  // Tỉ lệ chữ tiếng Việt trong câu trả lời bằng tiếng khác. Âm tiết không dấu kẹp giữa hai âm tiết có dấu cũng là tiếng Việt;
+  // tên riêng viết hoa giữa câu (Châu Đức, Biên Hoà) không tính.
+  function viShare(said) {
+    const words = String(said || '').split(/\s+/).filter(Boolean);
+    let start = true;
+    const vi = words.map(w => {
+      const bare = w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''), first = start;
+      start = /[.!?。…]$/.test(w);
+      return VI_MARK.test(bare.normalize('NFC')) && (first || bare[0] === bare[0].toLowerCase());
+    });
+    const n = vi.filter((v, i) => v || (vi[i - 1] && vi[i + 1])).length;
+    return n >= 3 ? n / words.length : 0;
+  }
+
+  // Chấm thật: người phỏng vấn không hiểu phần tiếng Việt, nên chêm càng nhiều thì trần điểm càng thấp.
+  // Áp ở máy người dùng, sau mọi nguồn chấm (worker, Groq, tại máy), để model dễ dãi cũng không qua được.
+  function strict(g, said, lang) {
+    const share = lang === 'vi' ? 0 : viShare(said);
+    if (share < 0.08) return g;
+    return Object.assign({}, g, {
+      score: Math.min(g.score, Math.max(1, 10 - Math.round(share * 10))),
+      fluency: Math.min(g.fluency, Math.max(1, 10 - Math.round(share * 15))),
+      vi_pct: Math.round(share * 100)
+    });
+  }
+
   // Trả null nếu AI trả sai dạng (worker dùng làm validate để thử model khác).
   // sample: câu mẫu của thẻ, dùng làm "model" khi AI để trống (đã dặn trong prompt).
   function parseGrade(raw, nPoints, sample) {
@@ -15359,11 +15419,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     const src = Array.isArray(x.cover) ? x.cover : Array.isArray(x.covered) ? x.covered : [];
     let cover = src.map(v => v === true ? 2 : v === false ? 0 : (num(v, 0, 2) || 0));
     if (nPoints != null) cover = Array.from({ length: nPoints }, (_, i) => cover[i] || 0);
+    const vw = pairsFrom(x.vi_words, x.issues_vi);
     return {
       engine: 'ai', ai: x.ai ? clip(x.ai, 60) : '',
       cover, covered: cover.map(v => v > 0), score, fluency,
       off_topic_vi: clip(x.off_topic_vi, 220),
-      issues_vi: (Array.isArray(x.issues_vi) ? x.issues_vi : []).map(s => clip(s, 200)).filter(Boolean).slice(0, 3),
+      vi_words: vw.pairs,
+      issues_vi: vw.notes.map(s => clip(s, 300)).filter(Boolean).slice(0, 3),
       fixed: clip(x.fixed, 900), model: clip(model, 1200),
       next_vi: clip(x.next_vi, 220)
     };
@@ -15386,14 +15448,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     const score = cover.length ? Math.round(10 * cover.reduce((a, v) => a + v, 0) / (2 * cover.length)) : 0;
     const fluency = words < 8 ? 2 : Math.max(0, Math.min(10, Math.round(10 - 40 * fillers / Math.max(words, 1))));
     return {
-      engine: 'local', ai: '', cover, covered, score, fluency, off_topic_vi: '',
+      engine: 'local', ai: '', cover, covered, score, fluency, off_topic_vi: '', vi_words: [],
       issues_vi: [fillers ? 'Có ' + fillers + ' từ đệm (ờ, um, like…). Dừng im một nhịp thay vì lấp chỗ trống.' : '', words < 25 ? 'Trả lời quá ngắn, thêm một ví dụ có số liệu.' : ''].filter(Boolean),
       fixed: '', model: pick(card.a, l),
       next_vi: hit < cover.length ? 'Nhắc thêm ý còn thiếu (ô chưa tick).' : 'Đủ ý. Nói lại chậm hơn, gọn hơn.'
     };
   }
 
-  const api = { LANG, MODEL_MAX_WORDS, payload, buildGradeParts, parseGrade, localGrade };
+  const api = { LANG, MODEL_MAX_WORDS, payload, buildGradeParts, parseGrade, localGrade, viShare, strict };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.interviewCoach = api;
 })();
@@ -25690,6 +25752,10 @@ VM.mountClinic=(root,sync)=>{
     }
     var r = res, pts = c.pts || [];
     s += '<div class="iv-scores">' + bar(r.score, 'Nội dung') + bar(r.fluency, 'Trôi chảy') + '</div>';
+    if (r.vi_pct) s += '<p class="iv-mu">Trừ điểm: khoảng ' + r.vi_pct + '% câu trả lời là tiếng Việt.</p>';
+    if (r.vi_words && r.vi_words.length) s += '<div class="iv-box iv-vi"><b>Chỗ chêm tiếng Việt → nói thế này</b>' + r.vi_words.map(function (p, i) {
+      return '<button class="iv-pair" data-iv="sayvi" data-v="' + i + '" title="Nghe"><span>' + esc(p.vi) + '</span><b>' + esc(p.en) + ' 🔊</b></button>';
+    }).join('') + '</div>';
     var cv = r.cover || r.covered.map(function (v) { return v ? 2 : 0; });
     var nOk = cv.filter(function (v) { return v === 2; }).length, nPart = cv.filter(function (v) { return v === 1; }).length;
     s += '<div class="iv-box"><b>Ý chính · ' + nOk + '/' + pts.length + (nPart ? ' rõ, ' + nPart + ' có chạm' : '') + '</b>' + pts.map(function (p, i) {
@@ -25734,6 +25800,7 @@ VM.mountClinic=(root,sync)=>{
     else if (a === 'home') { open(null); cur = null; }
     else if (a === 'sayq') VM.speak(tx(cur.q, l), l);
     else if (a === 'say') VM.speak(res && res[v], l);
+    else if (a === 'sayvi') { var p = res && res.vi_words && res.vi_words[+v]; if (p) VM.speak(p.en, l); return; }
     else if (a === 'mic') { if (recOn) stopMic(); else return startMic(); }
     else if (a === 'wipe') {
       var clear = function () { text = ''; live = ''; gradeAfter = false; recOn = false; micState = ''; var t = root.querySelector('#ivText'); if (t) t.value = ''; };
@@ -25747,7 +25814,7 @@ VM.mountClinic=(root,sync)=>{
       if (text.trim().split(/\s+/).length < 3 && text.trim().length < 6) { VM.toast('Nói hoặc gõ câu trả lời trước'); return; }
       var c = cur, said = text.trim();
       busy = true; draw();
-      try { var r = await grade(c, said); saveHist(c, r); if (cur === c) res = r; }
+      try { var r = C().strict(await grade(c, said), said, l); saveHist(c, r); if (cur === c) res = r; }
       catch (_) { VM.toast('Chưa chấm được, thử lại'); }
       finally { busy = false; }
     }
@@ -30364,6 +30431,17 @@ VM.mountClinic=(root,sync)=>{
     if (VM.state.view === 'entry') VM.renderEntry();
   };
 
+  // In trang: mở các mục đang gập để bản PDF đủ nội dung. Ctrl+P in thẳng khung app (PWA bọc app trong iframe,
+  // in từ lớp ngoài chỉ ra đúng một màn hình).
+  var printOpened = [];
+  window.addEventListener('beforeprint', function () {
+    printOpened = [].slice.call(document.querySelectorAll('details:not([open])'));
+    printOpened.forEach(function (d) { d.open = true; });
+  });
+  window.addEventListener('afterprint', function () { printOpened.forEach(function (d) { d.open = false; }); printOpened = []; });
+  window.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 'p') { e.preventDefault(); window.print(); }
+  });
   window.addEventListener('keydown', function (e) {
     var tag = e.target && e.target.tagName;
     var isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);

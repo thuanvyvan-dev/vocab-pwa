@@ -57,6 +57,33 @@
     window.visualViewport.addEventListener('scroll', syncFrameViewport_);
   }
 
+  // In trang: Ctrl+P in thẳng khung app; in từ menu trình duyệt thì kéo khung cao bằng cả nội dung.
+  window.addEventListener('keydown', function (e) {
+    var f = $('app');
+    if (f && (e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 'p') {
+      e.preventDefault(); f.contentWindow.focus(); f.contentWindow.print();
+    }
+  });
+  var printStyle = null;
+  window.addEventListener('beforeprint', function () {
+    var f = $('app'), d = f && f.contentDocument;
+    if (!d) return;
+    printStyle = f.getAttribute('style');
+    d.documentElement.classList.add('vm-print');
+    f.style.position = 'static';
+    f.style.height = d.documentElement.scrollHeight + 'px';
+    document.documentElement.style.height = document.body.style.height = 'auto';
+    document.documentElement.style.setProperty('-webkit-print-color-adjust', 'exact');
+  });
+  window.addEventListener('afterprint', function () {
+    var f = $('app'), d = f && f.contentDocument;
+    if (!d) return;
+    d.documentElement.classList.remove('vm-print');
+    if (printStyle == null) f.removeAttribute('style'); else f.setAttribute('style', printStyle);
+    document.documentElement.style.height = document.body.style.height = '';
+    syncFrameViewport_();
+  });
+
   function mount(html) {
     var pre = '<script>window.VOCAB_PWA=' + JSON.stringify({ exec: endpoint }) + ';' + SHIM + '<\/script>';
     var i = html.search(/<head[^>]*>/i);
