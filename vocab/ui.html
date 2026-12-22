@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@136">
+<meta name="vocab-ver" content="@137">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1362,6 +1362,8 @@ details#adminToolsMenu > summary.home-row { border-left-color: var(--line); }
 .sp-me { align-self: flex-end; max-width: 88%; display: flex; flex-direction: column; align-items: flex-end; }
 .sp-me .spar-bubble-user { max-width: none; border-radius: 14px 4px 14px 14px; }
 .sp-note { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px 12px; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+/* Lỗi hay mắc nhất, hiện trước khi nói hoặc viết ở mọi màn luyện. */
+.loop-focus { display: grid; gap: 4px; margin: 10px 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
 .sp-note b, .cs-note b.sc-low { font-weight: 700; }
 .sp-note .sc-ok { color: var(--green); } .sp-note .sc-mid { color: var(--accent2); } .sp-note .sc-low, .cs-note b.sc-low { color: var(--red); }
 .sp-quest { margin-top: 20px; }
@@ -1714,7 +1716,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@136</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@137</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1772,7 +1774,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@136)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@137)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1813,7 +1815,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@136" };
+  var VM = { APP_VERSION: "@137" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -5689,11 +5691,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return 'v2|' + String(cardId || '') + '|' + norm;
   }
 
-  VM.getCachedSpeakCoach = function (cardId, transcript) {
+  VM.getCachedSpeakCoach = function (cardId, transcript, info) {
     if (!cardId || !String(transcript || '').trim()) return null;
     try {
       var raw = JSON.parse(localStorage.getItem(LS_COACH_CACHE) || '{}');
       var entry = raw && raw[coachCacheKey(cardId, transcript)];
+      if (info && entry) info.at = Number(entry.ts) || 0;
       return (entry && entry.coach && typeof entry.coach === 'object') ? entry.coach : null;
     } catch (_) {
       return null;
@@ -6970,11 +6973,207 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 })();
 
+  /* === ../core/fix-rules.js === */
+// Luật đọc một chỗ sửa (said → fix) mà không cần AI: thuộc nhóm lỗi nào, có phải lỗi thật không, và cụm nào đáng nhớ.
+// Mọi màn chấm (Đối thoại, Nói dài, Phỏng vấn, Live Talk, Viết, thẻ) đổ vào cùng một sổ lỗi nên phải dùng chung một luật.
+// Thuần: không mạng, không DOM. Worker require, trình duyệt dùng VM.fixRules.
+(function () {
+  'use strict';
+  const set = s => new Set(s.split(' '));
+  const PREP_ART = {
+    en: set('a an the in on at to of for from with by about into onto over under after before during between among through since until against without within as'),
+    fr: set("le la l' les un une des du de d' au aux à en dans sur sous pour par avec sans chez vers entre depuis pendant contre jusqu'à"),
+    zh: set('在 从 到 对 给 跟 和 向 往 为 于 把 被 比')
+  };
+  const AUX = {
+    en: set("am is are was were be been being have has had do does did will would shall should can could may might must to not don't doesn't didn't isn't aren't wasn't weren't won't wouldn't haven't hasn't hadn't"),
+    fr: set("suis es est sommes êtes sont étais était étions étiez étaient serai sera serait ai as a avons avez ont avais avait avaient aurai aura aurait été eu vais vas va allons allez vont ne pas n'")
+  };
+  // Từ không mang nội dung: cụm chỉ gồm các từ này ("in the") không đáng làm thẻ.
+  const EMPTY = {
+    en: set("i i'm i'd i've you he she it it's we they me him her us them my your his its our their this that these those there here and or but so if then than very just also too not no yes"),
+    fr: set("je j' tu il elle on nous vous ils elles me m' te t' se s' lui leur y mon ma mes ton ta tes son sa ses notre votre nos vos leurs ce c' cet cette ces ça qui que qu' et ou mais donc si ne n' pas plus très aussi oui non")
+  };
+  // Dạng bất quy tắc hay gặp. Cùng một dòng = cùng một động từ.
+  const FAMILY = {
+    en: ['am is are was were be been being', 'have has had having', 'do does did done doing', "don't doesn't didn't", "isn't aren't wasn't weren't", "haven't hasn't hadn't", 'go goes went gone going', 'get gets got gotten getting', 'make makes made making', 'take takes took taken taking',
+      'come comes came coming', 'see sees saw seen seeing', 'know knows knew known', 'think thinks thought thinking', 'say says said', 'tell tells told telling', 'give gives gave given giving', 'find finds found finding',
+      'buy buys bought buying', 'bring brings brought bringing', 'teach teaches taught teaching', 'feel feels felt feeling', 'leave leaves left leaving', 'meet meets met meeting', 'speak speaks spoke spoken speaking',
+      'write writes wrote written writing', 'eat eats ate eaten eating', 'begin begins began begun beginning', 'break breaks broke broken breaking', 'choose chooses chose chosen choosing', 'become becomes became becoming',
+      'spend spends spent spending', 'send sends sent sending', 'build builds built building', 'lose loses lost losing', 'pay pays paid paying', 'run runs ran running', 'sell sells sold selling', 'understand understands understood understanding',
+      'keep keeps kept keeping', 'hold holds held holding', 'win wins won winning', 'learn learns learned learnt learning', 'will would', 'can could'],
+    fr: ['suis es est sommes êtes sont étais était étions étiez étaient serai sera serait été être', 'ai as a avons avez ont avais avait avaient aurai aura aurait eu avoir', 'vais vas va allons allez vont allais allait irai ira allé allée allés aller',
+      'fais fait faisons faites font faisais faisait ferai fera faire', 'peux peut pouvons pouvez peuvent pouvais pouvait pu pouvoir', 'veux veut voulons voulez veulent voulais voulait voulu vouloir',
+      'dois doit devons devez doivent devais devait dû devoir', 'prends prend prenons prenez prennent prenais prenait pris prendre', 'viens vient venons venez viennent venais venait venu venir', 'sais sait savons savez savent savais savait su savoir',
+      'vois voit voyons voyez voient voyais voyait vu voir', 'dis dit disons dites disent disais disait dire', 'mets met mettons mettez mettent mettais mettait mis mettre']
+  };
+  // Trong một họ bất quy tắc: hai dạng này chỉ khác ngôi/số, không khác thì.
+  const SAME_TENSE = { en: ['am is are', 'was were', 'have has', 'do does', "don't doesn't", "isn't aren't", "wasn't weren't", "haven't hasn't", 'go goes', 'get gets', 'make makes', 'take takes', 'come comes', 'see sees', 'know knows', 'think thinks', 'say says', 'give gives', 'feel feels'],
+    fr: ['suis es est sommes êtes sont', 'étais était étions étiez étaient', 'ai as a avons avez ont', 'avais avait avaient', 'vais vas va allons allez vont', 'fais fait faisons faites font', 'peux peut pouvons pouvez peuvent', 'veux veut voulons voulez veulent', 'dois doit devons devez doivent', 'prends prend prenons prenez prennent', 'viens vient venons venez viennent', 'sais sait savons savez savent'] };
+  const has = (list, a, b) => (list || []).some(row => { const w = row.split(' '); return w.includes(a) && w.includes(b); });
+
+  // Chữ chỉ tiếng Việt mới có (không trùng dấu tiếng Pháp): nhận ra lời dặn hay đoạn tiếng Việt lẫn trong ô fix.
+  const VI_ONLY = /[ăđơưĩũ\u1ea0-\u1ef9]/i;
+  const HAN = /[\u3400-\u9fff]/;
+  const DROP = /^(remove|delete|omit|drop|skip|cut|supprimer|enlever|删掉|删除|去掉)( (it|this|that|them))?$/i;
+  const base = lang => String(lang || 'en').toLowerCase().slice(0, 2);
+  const clean = s => String(s == null ? '' : s).normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+
+  function tokens(s, lang) {
+    const t = clean(s).toLowerCase();
+    if (base(lang) === 'zh') return t.match(/[\u3400-\u9fff]|[\p{L}\p{N}]+/gu) || [];
+    // Tiếng Pháp: "l'homme" là hai từ. Tiếng Anh: "don't" là một.
+    const w = t.match(/[\p{L}\p{N}]+(?:['-][\p{L}\p{N}]+)*/gu) || [];
+    return base(lang) === 'fr' ? w.flatMap(x => { const m = /^((?:[cdjlmnst]|qu|jusqu)')(.+)$/.exec(x); return m ? [m[1], m[2]] : [x]; }) : w;
+  }
+  // Bỏ ngoặc, dấu ba chấm, và lấy lựa chọn đầu khi AI viết "make / do".
+  function tidy(fix) {
+    return clean(fix).replace(/\s*[([（][^)\]）]*[)\]）]/g, '').split(/\s+\/\s+|\s+(?:hoặc|or:)\s+/i)[0]
+      .replace(/^["'“”«»\s.…-]+|["“”«»\s.…,;:!?。！？，-]+$/g, '').trim();
+  }
+  const same = (a, b, lang) => tokens(a, lang).join(' ') === tokens(b, lang).join(' ');
+  // Ô fix có phải là lời nói dùng được không, hay chỉ là lời dặn ("bỏ đi")?
+  function sayable(fix, lang) {
+    const t = tidy(fix);
+    if (!t || DROP.test(t) || (base(lang) !== 'vi' && VI_ONLY.test(t))) return false;
+    return base(lang) === 'zh' ? HAN.test(t) : tokens(t, lang).length > 0;
+  }
+  // Chỗ sửa không đổi gì ngoài hoa thường, dấu câu: không phải lỗi nói.
+  function isReal(f, lang) {
+    if (!f) return false;
+    const said = clean(f.said), fix = clean(f.fix);
+    if (!fix && !clean(f.reason_vi)) return false;
+    return !(said && fix && same(said, fix, lang));
+  }
+
+  // Chỗ AI trích có thật trong lời người học không. AI hay bịa hoặc lấy nhầm câu của phía bên kia; lỗi bịa mà vào sổ thì lệch cả vòng.
+  function heard(said, transcript, lang) {
+    const a = tokens(said, lang), b = new Set(tokens(transcript, lang));
+    return !a.length || !b.size || a.filter(w => b.has(w)).length / a.length >= .6;
+  }
+
+  // Phần khác nhau giữa hai câu theo từ (dãy con chung dài nhất).
+  function diff(a, b) {
+    const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const cut = [], add = [];
+    let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i] === b[j]) { i++; j++; }
+      else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) cut.push(a[i++]);
+      else add.push(b[j++]);
+    }
+    return { cut, add, kept: L[0][0] };
+  }
+  // Hai từ có cùng gốc không, và khác nhau kiểu gì: 'agr' (số, ngôi, giống) | 'tense' | 'form' | ''.
+  function kin(a, b, l) {
+    if (has(FAMILY[l], a, b)) return has(SAME_TENSE[l], a, b) ? 'agr' : 'tense';
+    const [s, t] = a.length <= b.length ? [a, b] : [b, a];
+    if (s.length < 3) return '';
+    if (l === 'en') {
+      if (t === s + 's' || t === s + 'es' || (s.endsWith('y') && t === s.slice(0, -1) + 'ies')) return 'agr';
+      const stem = s.replace(/e$/, ''), dbl = s + s.slice(-1);
+      if ([s + 'd', s + 'ed', stem + 'ed', stem + 'ing', s + 'ing', dbl + 'ed', dbl + 'ing', s.replace(/y$/, 'ied')].includes(t)) return 'tense';
+      if (/(ed|ing|s)$/.test(s) && /(ed|ing|s)$/.test(t) && s.replace(/(ed|ing|es|s)$/, '') === t.replace(/(ed|ing|es|s)$/, '')) return 'tense';
+    } else if (l === 'fr') {
+      if ([s + 's', s + 'x', s + 'e', s + 'es', s.replace(/l$/, 'ux')].includes(t)) return 'agr';
+      const V = /(er|ir|re|é|ée|és|ez|ons|ent|ais|ait|aient|ai|as|a|e|es|i|is|it|u|us|rai|ra|rait)$/;
+      const p = prefix(s, t);
+      if (p >= 3 && p >= t.length - 5 && V.test(s) && V.test(t)) return 'tense';
+    }
+    return prefix(s, t) >= Math.max(4, Math.ceil(s.length * .6)) ? 'form' : '';
+  }
+  function prefix(a, b) { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; }
+
+  // Trả mã nhóm lỗi, hoặc '' khi không chắc (để nơi gọi xếp vào từ vựng).
+  function classify(said, fix, lang) {
+    const l = base(lang), a = tokens(said, l), b = tokens(tidy(fix), l);
+    if (!a.length || !b.length) return '';
+    const d = diff(a, b);
+    if (!d.cut.length && !d.add.length) return '';
+    if (d.cut.length && d.cut.slice().sort().join(' ') === d.add.slice().sort().join(' ')) return 'GRAM_WORD_ORDER';
+    // Viết lại gần cả câu thì không phải một lỗi ngữ pháp đơn lẻ.
+    if (d.kept < Math.min(a.length, b.length) / 3 && Math.min(a.length, b.length) > 2) return '';
+    const PA = PREP_ART[l] || new Set(), AX = AUX[l] || new Set();
+    if (l === 'zh') {
+      const all = d.cut.concat(d.add);
+      if (all.every(w => '了过着'.includes(w))) return 'GRAM_VERB_TENSE';
+      if (all.every(w => '的地得'.includes(w))) return 'GRAM_WORD_FORM';
+      return all.every(w => PA.has(w)) ? 'GRAM_PREP_ARTICLE' : '';
+    }
+    let cut = d.cut.slice(), add = [], kinds = new Set();
+    for (const w of d.add) {
+      const i = cut.findIndex(x => kin(x, w, l));
+      if (i < 0) { add.push(w); continue; }
+      kinds.add(kin(cut[i], w, l)); cut.splice(i, 1);
+    }
+    const rest = cut.concat(add), aux = rest.filter(w => AX.has(w) && !(PA.has(w) && w === 'to')), lex = rest.filter(w => !AX.has(w) && !PA.has(w));
+    if (lex.length) return '';
+    if (kinds.has('tense') || aux.length) return 'GRAM_VERB_TENSE';
+    if (kinds.has('agr')) return 'GRAM_AGREEMENT';
+    if (kinds.has('form')) return 'GRAM_WORD_FORM';
+    return rest.length ? 'GRAM_PREP_ARTICLE' : '';
+  }
+
+  // Cụm đáng nhớ rút từ chỗ sửa, dùng lại được ở câu khác. Bỏ chủ ngữ đứng đầu ("I set up a meeting" → "set up a meeting").
+  // Cụm ngắn thì giữ nguyên; cả câu thì chỉ lấy phần đã đổi, kèm từ mang nghĩa đứng cạnh.
+  // code: lỗi từ vựng thì một từ lẻ cũng đáng nhớ ("bảo hành" → "warranty"). Lỗi thì, số ít số nhiều đã có nhóm lỗi lo,
+  // "Last year I went to Ha Long" không phải cụm để học nên chỉ giữ khi AI đưa ra đúng một cụm ngắn.
+  const MAX = 8, ZH_MAX = 12;
+  const SUBJ = {
+    en: set('i you he she we they'), fr: set("je j' tu il elle on nous vous ils elles"), zh: /^(我们|你们|他们|她们|我|你|他|她)(?=[\u3400-\u9fff]{2})/
+  };
+  function phraseOf(f, lang, code) {
+    const l = base(lang), single = /^LEX_/.test(code || ''), inflection = /^GRAM_(VERB_TENSE|AGREEMENT)$/.test(code || '');
+    if (!f || !sayable(f.fix, l)) return '';
+    let text = tidy(f.fix);
+    if (l === 'zh') {
+      text = text.replace(SUBJ.zh, '');
+      const n = (text.match(/[\u3400-\u9fff]/g) || []).length;
+      return n >= (single ? 1 : 2) && n <= (inflection ? 4 : ZH_MAX) && !/[，。！？!?]/.test(text) ? text : '';
+    }
+    const PA = PREP_ART[l] || new Set(), subj = SUBJ[l] || new Set(), empty = t => PA.has(t) || (AUX[l] || new Set()).has(t) || (EMPTY[l] || new Set()).has(t);
+    const content = words => words.some(w => tokens(w, l).some(t => !empty(t)));
+    const key = w => tokens(w, l).join(' '), strip = words => {
+      const t = tokens(words[0] || '', l);
+      const rest = subj.has(t[0]) ? (t.length > 1 && l === 'fr' ? [words[0].replace(/^[^'’]+['’]/, '')].concat(words.slice(1)) : words.slice(1)) : words;
+      return rest.length >= 2 && content(rest) ? rest : words;
+    };
+    let words = strip(text.split(' '));
+    if (inflection && words.length > 3) return '';
+    if (words.length <= 5 || (words.length <= MAX && !words.some(w => subj.has(tokens(w, l)[0])))) return words.length >= (single ? 1 : 2) && content(words) ? words.join(' ') : '';
+    words = text.split(' ');
+    const old = clean(f.said).split(' ');
+    let i = 0, j = 0;
+    while (i < words.length && i < old.length && key(words[i]) === key(old[i])) i++;
+    while (j < words.length - i && j < old.length - i && key(words[words.length - 1 - j]) === key(old[old.length - 1 - j])) j++;
+    let from = i, to = words.length - j, right = true, grown = false;
+    if (to <= from || to - from > MAX) return '';
+    while ((to - from < 2 || !content(words.slice(from, to))) && to - from < MAX && (from > 0 || to < words.length)) {
+      if (right && to < words.length || from === 0) to++; else from--;
+      right = !right; grown = true;
+    }
+    // "set up" + "a meeting": kéo tới danh từ đi cùng, tối đa thêm 3 từ.
+    const isEmpty = w => tokens(w, l).every(empty);
+    if (to < words.length && (isEmpty(words[to - 1]) || (!grown && isEmpty(words[to]))) && !subj.has(tokens(words[to], l)[0])) {
+      let end = to;
+      while (end < words.length && end - to < 3 && isEmpty(words[end])) end++;
+      if (end < words.length && end - to < 3 && end + 1 - from <= MAX) to = end + 1;
+    }
+    const out = strip(tidy(words.slice(from, to).join(' ')).split(' '));
+    return out.length >= 2 && content(out) ? out.join(' ') : '';
+  }
+
+  const api = { classify, phraseOf, sayable, isReal, heard, tidy, tokens, same };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else VM.fixRules = api;
+})();
+
   /* === ../core/telemetry-taxonomy.js === */
 (function () {
   'use strict';
   const rows = [
-    ['GRAM_AGREEMENT','grammar',3,'Hòa hợp','Khớp chủ ngữ với động từ','Elicit agreement with a plural subject.'],
+    ['GRAM_AGREEMENT','grammar',3,'Hòa hợp','Khớp số ít, số nhiều','Elicit agreement with a plural subject.'],
     ['GRAM_VERB_TENSE','grammar',3,'Chia động từ','Chọn đúng dạng động từ','Ask about a change over time.'],
     ['GRAM_PREP_ARTICLE','grammar',2,'Giới từ, mạo từ','Để ý giới từ và mạo từ','Ask where or when something happened.'],
     ['GRAM_WORD_ORDER','grammar',2,'Trật tự câu','Nói trọn một mệnh đề','Ask for one complete explanation.'],
@@ -6992,8 +7191,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   const ERROR_BUCKETS = Object.fromEntries(rows.map(([code,group,impact,label_vi,anchor_short_vi,trap_directive_en]) =>
     [code,{code,group,impact,label_vi,anchor_short_vi,trap_directive_en}]));
   const LLM_BUCKETS = rows.slice(0,8).map(r => r[0]);
-  function normalizeBucket(fix) {
-    return fix.kind === 'stt_or_stumble' ? 'PHONETIC_STT_TRAP' : LLM_BUCKETS.includes(fix.bucket_code) ? fix.bucket_code : 'LEX_VAGUE_WORDING';
+  const rules = typeof module !== 'undefined' && module.exports ? require('./fix-rules') : VM.fixRules;
+  // Mã AI trả đúng thì dùng luôn. Thiếu mã thì so said với fix để đoán, rồi mới rơi vào nhóm từ vựng:
+  // trước đây mọi chỗ thiếu mã đều thành "Diễn đạt mơ hồ" nên hồ sơ lỗi bị lệch hẳn về một nhóm.
+  function normalizeBucket(fix, lang) {
+    if (fix.kind === 'stt_or_stumble') return 'PHONETIC_STT_TRAP';
+    if (LLM_BUCKETS.includes(fix.bucket_code) || fix.bucket_code === 'FLOW_CLUTTER_LOOP') return fix.bucket_code;
+    const guess = fix.kind === 'borrowed' ? '' : rules.classify(fix.said, fix.fix, lang);
+    return guess || (fix.kind === 'grammar' ? 'GRAM_WORD_ORDER' : 'LEX_VAGUE_WORDING');
   }
   const api = {ERROR_BUCKETS, LLM_BUCKETS, normalizeBucket};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -7074,6 +7279,137 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   });
   document.addEventListener('visibilitychange', flush);
   schedule(100);
+})();
+
+  /* === core/feedback-loop.js === */
+// Vòng phản hồi lỗi phía màn hình. Mọi chỗ luyện đọc chung một hồ sơ (VM.loop.brief) và ghi vào chung một sổ (VM.loop.feed).
+// Sổ thật nằm ở worker (worker/telemetry-db.js, worker/director.js). File này chỉ lo: lấy hồ sơ, giữ bài khi mất mạng, gửi lại, không ghi trùng.
+(function () {
+  'use strict';
+  var LS_OUT = 'VM_LOOP_OUTBOX_V1', MAX_ITEMS = 40, MAX_REJECTS = 5, TTL = 90000;
+  var LANG = /^(en|fr|zh)$/;
+  var cache = {}, asking = {}, sending = false, timer = null, timerAt = 0;
+
+  function esc(s) { return VM.esc ? VM.esc(s) : String(s == null ? '' : s); }
+  function clip(s, n) { return String(s == null ? '' : s).trim().slice(0, n); }
+  function read() { try { var a = JSON.parse(localStorage.getItem(LS_OUT) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+  function write(a) { try { localStorage.setItem(LS_OUT, JSON.stringify(a.slice(-MAX_ITEMS))); } catch (_) {} }
+
+  // ---- Đọc hồ sơ ----
+  function snapshot(lang) {
+    try {
+      var raw = VM.state && VM.state.settings && VM.state.settings.director_snapshot_json;
+      var all = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      return (all && all[lang]) || {};
+    } catch (_) { return {}; }
+  }
+  function dormant(lang) {
+    return ((VM.state && VM.state.cards) || []).filter(function (c) {
+      return c && c.lang === lang && c.reps >= 2 && (c.stability || c.fsrs_stability) >= 7;
+    }).slice(0, 80).map(function (c) { return { id: c.id, word: c.word, meaning_vi: c.meaning_vi, reps: c.reps, stability: c.stability || c.fsrs_stability }; });
+  }
+  // Bản biết gần nhất, trả ngay để vẽ màn. Chưa hỏi được worker thì dùng bản đồng bộ trong cài đặt.
+  function peek(lang) { return (cache[lang] && cache[lang].brief) || snapshot(lang); }
+  function brief(lang, mode) {
+    if (!LANG.test(lang)) return Promise.resolve({});
+    if (cache[lang] && Date.now() - cache[lang].at < TTL) return Promise.resolve(cache[lang].brief);
+    if (asking[lang]) return asking[lang];
+    var ask = asking[lang] = Promise.resolve().then(function () {
+      return VM.worker.postJson('/director/brief', { lang: lang, mode: mode || 'loop', dormant_cards: dormant(lang) }, { timeoutMs: 6000 });
+    }).then(function (r) {
+      if (!r || !r.ok || !r.brief) throw new Error('no_brief');
+      if (asking[lang] === ask) cache[lang] = { at: Date.now(), brief: r.brief };
+      return r.brief;
+    }).catch(function () { return peek(lang); }).then(function (b) { if (asking[lang] === ask) asking[lang] = null; return b; });
+    return ask;
+  }
+  // Vừa ghi thêm bài: lần sau phải hỏi lại, nhưng bản cũ vẫn dùng tạm được để vẽ.
+  function forget(lang) { if (cache[lang]) cache[lang].at = 0; delete asking[lang]; }
+
+  // Nhiệm vụ gửi kèm bài chấm. Lỗi giọng (DSP_) chỉ đo được khi có âm thanh nên các màn chấm chữ không nhận.
+  function quests(b) {
+    var x = b || {}, rule = x.primary_micro_rule;
+    return (rule && rule.code && !/^DSP_/.test(rule.code) ? [{ code: rule.code, quest_type: 'bucket' }] : [])
+      .concat((x.target_phrases || []).map(function (p) { return { code: p.code, quest_type: p.quest_type, native_phrase: p.native_phrase }; })).slice(0, 4);
+  }
+  // Cụm mục tiêu đã được dùng thật trong lời nói: máy dò chữ, không cần AI.
+  function phraseHits(b, said, lang) {
+    return ((b && b.target_phrases) || []).filter(function (p) { return VM.sparring && VM.sparring.usedPhrase(said, p.native_phrase, lang); })
+      .map(function (p) { return { code: p.code, quest_type: p.quest_type, native_phrase: p.native_phrase, opportunity_occurred: true, passed: true, evidence: 'Đã dùng "' + p.native_phrase + '"' }; });
+  }
+  // Câu sai → đúng để AI tạo dịp dùng lại. Mới học (SCAFFOLD_ONLY) thì không gài.
+  function pairs(b, n) {
+    if (!b || (b.profile && !b.profile.allow_director_trap)) return [];
+    var rule = b.primary_micro_rule;
+    return ((rule && rule.evidence) || []).slice(0, 2).concat((b.target_phrases || []).filter(function (p) { return p.quest_type === 'phrase'; })
+      .map(function (p) { return { said: p.said || '', fix: p.native_phrase, reason_vi: '' }; })).slice(0, n || 3);
+  }
+  // Cụm hay nói hụt, để bài đọc và bài nghe kế tiếp có luôn cụm đó.
+  function phrases(lang, n, maxLen) {
+    return (peek(lang).target_phrases || []).filter(function (p) { return p.quest_type === 'phrase' && p.native_phrase && p.native_phrase.length <= (maxLen || 60); })
+      .slice(0, n || 2).map(function (p) { return { word: p.native_phrase, meaning_vi: '' }; });
+  }
+  function focusHtml(b) {
+    var rule = b && b.primary_micro_rule, shown = ((rule && rule.evidence) || []).slice(0, 2).map(function (e) { return e.fix.toLowerCase(); });
+    // Cụm đã nằm trong câu sửa ngay phía trên thì không nhắc lần nữa.
+    var ph = ((b && b.target_phrases) || []).filter(function (p) { return !shown.some(function (s) { return s.indexOf(p.native_phrase.toLowerCase()) >= 0; }); }).slice(0, 2);
+    if (!rule && !ph.length) return '';
+    return '<div class="loop-focus">' + (rule ? '<b>Để ý lần này: ' + esc(rule.anchor_short_vi) + '</b>' + (rule.evidence || []).slice(0, 2).map(function (e) {
+      return '<div><span class="ans-wrong">' + esc(e.said) + '</span> → <span class="ans-right">' + esc(e.fix) + '</span></div>';
+    }).join('') : '') + (ph.length ? '<div>Thử dùng: ' + ph.map(function (p) { return '<b>' + esc(p.native_phrase) + '</b>'; }).join(', ') + '</div>' : '') + '</div>';
+  }
+
+  // ---- Ghi vào sổ ----
+  function schedule(ms) {
+    if (!read().length || (timer !== null && timerAt <= Date.now() + ms)) return;
+    clearTimeout(timer);
+    timerAt = Date.now() + ms;
+    timer = setTimeout(function () { timer = null; flush(); }, ms);
+    if (timer && timer.unref) timer.unref();
+  }
+  async function flush() {
+    if (sending || !VM.worker || !read().length) return;
+    sending = true;
+    var wait = 60000;
+    try {
+      if (!(await VM.worker.health()).online) return;
+      var turns = read().length;
+      while (turns-- > 0) {
+        var it = read()[0], keep = null;
+        if (!it) break;
+        try {
+          var r = await VM.worker.postJson('/telemetry/speak-result', { item: it });
+          if (!r || !r.ok) throw new Error((r && r.error) || 'rejected');
+          forget(it.lang);
+        } catch (err) {
+          var m = String((err && err.message) || err);
+          // Worker tắt, chậm, hoặc điện thoại còn bản cũ chưa có đường này: giữ nguyên, lát gửi lại.
+          if (/worker_(offline|timeout|http_404|http_5)|fetch_unavailable|Failed to fetch|Unsupported route|Not found/i.test(m)) { wait = 300000; break; }
+          it.rejects = (it.rejects || 0) + 1;
+          if (it.rejects < MAX_REJECTS) keep = it;
+        }
+        write(read().filter(function (x) { return x.id !== it.id; }).concat(keep ? [keep] : []));
+      }
+    } catch (_) {
+    } finally { sending = false; schedule(wait); }
+  }
+  // item: { id, lang, mode, session_id, prompt, transcript, duration_ms, active_quests, no_phrases, coach: { score, fixes, quest_audit } }
+  // Cùng id gửi bao nhiêu lần cũng chỉ ghi một lần. Trả false khi không có gì để ghi.
+  function feed(item) {
+    if (!item || !item.id || !LANG.test(item.lang) || !item.coach) return false;
+    var c = item.coach;
+    var rec = { id: clip(item.id, 160), lang: item.lang, mode: clip(item.mode, 24), session_id: clip(item.session_id, 160), prompt: clip(item.prompt, 400), transcript: clip(item.transcript, 4000),
+      duration_ms: Math.max(0, Math.round(Number(item.duration_ms) || 0)), active_quests: item.active_quests || [], no_phrases: Boolean(item.no_phrases), gradedAt: new Date().toISOString(),
+      coach: { score: Number(c.score) || 0, fixes: (c.fixes || []).slice(0, 12), quest_audit: c.quest_audit || [] } };
+    write(read().filter(function (x) { return x.id !== rec.id; }).concat([rec]));
+    if (VM.crossModal) VM.crossModal.fireSpeak({ id: rec.id, status: 'done', lang: rec.lang, coach: rec.coach, active_quests: rec.active_quests });
+    schedule(100);
+    return true;
+  }
+
+  VM.loop = { brief: brief, peek: peek, forget: forget, quests: quests, phraseHits: phraseHits, pairs: pairs, phrases: phrases, focusHtml: focusHtml, feed: feed, flush: flush, waiting: function () { return read().length; } };
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', function () { flush(); });
+  schedule(4000);
 })();
 
   /* === ../core/speech-gate.js === */
@@ -11670,6 +12006,11 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
           if (auditText && active.length > 3) auditText += ' · +' + (active.length - 3) + ' mục khác';
           auditFull = active.map(label);
           if (!auditText) auditText = 'Chưa có dữ liệu luyện nói.';
+          // Cho thấy lỗi gom từ những màn nào, để biết màn nào đang góp vào vòng.
+          var from = r.utterances_by_mode || {}, names = { free: 'Nói tự do', chunk: 'Nói tự do', sparring: 'Đối thoại', long_form: 'Nói dài', live_talk: 'Live Talk', interview: 'Phỏng vấn', card: 'Thẻ', writing: 'Bài viết' }, sum = {};
+          Object.keys(from).forEach(function (k) { var n = names[k] || 'Khác'; sum[n] = (sum[n] || 0) + from[k]; });
+          var src = Object.keys(sum).sort(function (a, b) { return sum[b] - sum[a]; }).map(function (n) { return n + ' ' + sum[n]; }).join(', ');
+          if (src) auditText += ' • Gom từ 14 ngày: ' + src;
           render(lastStatus);
         } catch (_) { render('Cần kết nối máy tính để xem.'); }
       };
@@ -13269,7 +13610,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
   function fixList(list) {
     return list.map(function (f) {
-      return '<div class="coach-fix-item"><div class="coach-fix-diff"><span class="ans-wrong">' + esc(f.said) + '</span> → <span class="ans-right">' + esc(f.fix) + '</span></div>' +
+      return '<div class="coach-fix-item"><div class="coach-fix-diff">' + (f.said ? '<span class="ans-wrong">' + esc(f.said) + '</span> → ' : '') + '<span class="ans-right">' + esc(f.fix) + '</span></div>' +
         (f.reason_vi ? '<div class="coach-fix-why">' + esc(f.reason_vi) + '</div>' : '') + '</div>';
     }).join('');
   }
@@ -13297,11 +13638,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     function userTurns() { return st.history.filter(function (h) { return h.role === 'user'; }); }
     function role() { return st.mode === 'role' ? VM.talkRoles.byId(st.roleId) : null; }
     function title() { var r = role(); return r ? 'Đóng vai: ' + r.label : st.topic; }
-    function carry() { return (st.carryByLang[lang] || []).slice(0, 3); }
+    // Lỗi để AI tạo dịp dùng lại: lỗi hay mắc nhất và cụm hay hụt trong sổ chung (mọi màn luyện góp vào), thiếu thì bù bằng lỗi buổi trước.
+    // Bắt đầu gọi thì chốt danh sách, không đổi giữa buổi.
+    function review() {
+      if (st.started && Array.isArray(st.review)) return st.review;
+      var seen = {}, b = VM.loop ? VM.loop.peek(lang) : null;
+      return (VM.loop ? VM.loop.pairs(b, 3) : []).concat(st.carryByLang[lang] || []).filter(function (f) {
+        var k = String((f && f.fix) || '').toLowerCase();
+        return k && !seen[k] && (seen[k] = 1);
+      }).slice(0, 3);
+    }
     // Phần bối cảnh gửi kèm mỗi lượt: chủ đề hoặc vai, và lỗi buổi trước để AI tạo dịp dùng lại.
     function context() {
       var r = role();
-      return { lang: lang, topic_vi: r ? r.setting : st.topic, role_play: VM.talkRoles.payload(r), review_fixes: carry().length ? carry() : undefined,
+      return { lang: lang, topic_vi: r ? r.setting : st.topic, role_play: VM.talkRoles.payload(r), review_fixes: review().length ? review() : undefined,
         learner_level: VM.learner ? VM.learner.speakNote(lang) : '' };
     }
 
@@ -13342,7 +13692,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         return render();
       }
       opening = false;
-      if (!resume) { st.started = true; st.ended = false; st.startedAt = now(); st.endedAt = 0; st.history = []; }
+      if (!resume) { st.review = review(); st.quests = VM.loop ? VM.loop.quests(VM.loop.peek(lang)) : []; st.counted = false; st.started = true; st.ended = false; st.startedAt = now(); st.endedAt = 0; st.history = []; }
       call = makeCall();
       call.start(resume && st.history.length > 0);
       keepAwake(); startTick(); save(); render(); paint();
@@ -13382,6 +13732,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       if (stillHere()) render();
       if (st.summaryState === 'wait') grade();
     }
+    // Live Talk không chấm từng lượt nên cả buổi là một bài: lỗi và nhiệm vụ đạt/chưa đạt ghi vào sổ chung, mức nói cập nhật như Đối thoại.
+    function track(sm) {
+      if (VM.loop) VM.loop.feed({ id: 'lt:' + lang + ':' + st.startedAt, lang: lang, mode: 'live_talk', session_id: 'lt_' + lang + '_' + st.startedAt, prompt: title(),
+        transcript: userTurns().map(function (h) { return h.text; }).join('\n'), duration_ms: (st.endedAt || now()) - st.startedAt, active_quests: st.quests || [],
+        coach: { score: sm.overall_score, fixes: sm.fixes || [], quest_audit: sm.quest_audit || [] } });
+      if (!st.counted && VM.learner && userTurns().length >= 3) { st.counted = true; VM.learner.record(lang, { kind: 'speak', score: sm.overall_score }, 'speak'); }
+    }
     // Hết buổi: dùng bộ chấm tổng kết của Đối thoại cho cả bản ghi, giữ 3 lỗi đáng sửa nhất để mở buổi sau.
     async function grade() {
       st.summaryState = 'busy'; if (stillHere()) render();
@@ -13389,7 +13746,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       try {
         var res = await VM.worker.postJson('/sparring/summary', {
           lang: lang, scenario_vi: r ? 'Đóng vai: ' + r.setting + '. Người học cần: ' + r.goal : st.topic,
-          learner_level: VM.learner ? VM.learner.speakNote(lang) : undefined, history_limit: 40,
+          learner_level: VM.learner ? VM.learner.speakNote(lang) : undefined, history_limit: 40, track: true, active_quests: st.quests || [],
           history: st.history.map(function (h) { return { role: h.role, text: h.text }; })
         }, { timeoutMs: 60000 });
         if (!res || !res.ok || !res.summary) throw new Error((res && res.error) || 'summary_failed');
@@ -13397,15 +13754,20 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         st.summary.top = topFixes(st.summary);
         if (st.summary.top.length) st.carryByLang[lang] = st.summary.top;
         st.summaryState = 'done';
+        track(st.summary);
       } catch (_) { st.summaryState = 'fail'; }
       save();
       if (stillHere()) render();
+    }
+    // Hồ sơ lỗi mới nhất từ mọi màn luyện, hiện trước khi bấm gọi.
+    function loadBrief() {
+      if (VM.loop && !st.started) VM.loop.brief(lang, 'live_talk').then(function () { if (stillHere() && !st.started && !opening) render(); });
     }
     function newSession() {
       hangUp();
       st.started = false; st.ended = false; st.history = []; st.startedAt = 0; error = ''; st.summary = null; st.summaryState = '';
       if (st.mode === 'role') st.roleId = VM.talkRoles.pick(st.roleId); else st.topic = VM.talkTopics.pick(st.topic);
-      save(); render();
+      save(); render(); loadBrief();
     }
     function startTick() {
       stopTick();
@@ -13506,14 +13868,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         '<p class="cs-kicker lt-kicker">' + (v ? esc(title()) : 'Live Talk · ' + esc(NAMES[lang])) + '</p>';
       var err = error ? '<p class="cs-status" role="alert">' + esc(error) + '</p>' : '', body;
       if (!st.started) {
-        var r = role(), prev = carry();
+        var r = role(), prev = review();
         body = chips('data-lt-mode', [['topic', 'Chủ đề'], ['role', 'Đóng vai']], st.mode) +
           (r ? '<h2 class="cs-topic">' + esc(r.label) + '</h2><p class="cs-note">AI là: ' + esc(r.ai) + '. ' + esc(r.setting.replace(/người học/g, 'mày')) + '.</p><p><b>Việc của mày:</b> ' + esc(r.goal) + '.</p>' +
               '<details class="cs-fold"><summary>Chọn vai khác</summary><div class="lt-roles">' + VM.talkRoles.list.map(function (x) {
                 return '<button type="button" class="mini-btn" data-lt-role="' + esc(x.id) + '" aria-pressed="' + (x.id === r.id) + '">' + esc(x.label) + '</button>';
               }).join('') + '</div></details>'
             : '<h2 class="cs-topic">' + esc(st.topic) + '</h2><div class="cs-links"><button type="button" id="ltShuffle">Đổi chủ đề</button></div>') +
-          (prev.length ? '<div class="lt-prev"><p class="cs-kicker">Lỗi buổi trước, thử dùng lại cách đúng</p>' + fixList(prev) + '</div>' : '') +
+          (prev.length ? '<div class="lt-prev"><p class="cs-kicker">' + (VM.loop && VM.loop.pairs(VM.loop.peek(lang), 1).length ? 'Lỗi hay mắc' : 'Lỗi buổi trước') + ', thử dùng lại cách đúng</p>' + fixList(prev) + '</div>' : '') +
           '<p class="cs-kicker">Thời lượng</p>' + chips('data-lt-min', MINUTES.map(function (m) { return [m, m + ' phút']; }), Number(st.minutes)) +
           '<p class="cs-kicker">AI chờ bạn nghĩ</p>' + chips('data-lt-wait', PATIENCE, st.patience) + err +
           '<button type="button" class="btn-primary" id="ltStart"' + (opening ? ' disabled' : '') + '>' + (opening ? 'Đang mở mic…' : 'Bắt đầu gọi') + '</button>' +
@@ -13556,6 +13918,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     // Mở lại phiên dở: còn giờ thì hiện nút Nói tiếp (mic cần một lần chạm), hết giờ thì chốt luôn.
     if (st.started && !st.ended && leftMs() <= 0) { st.ended = true; st.endedAt = st.startedAt + st.minutes * 60000; save(); }
     render();
+    loadBrief();
   }
 
   VM.liveTalk = { open: openLiveTalk, askAi: askAi, topFixes: topFixes, _stop: null };
@@ -14110,6 +14473,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     if (!auto && cooldownLeft(lang) > 0) { setMsg('Đợi ' + cooldownLeft(lang) + ' giây nữa rồi tạo tiếp.'); return; }
     var targets = L().pickTargets(VM.state.cards, lang, Date.now(), 5);
     if (targets.length < 4) { setMsg('Cần ít nhất 4 từ ' + LANG_NAME[lang].toLowerCase() + ' đã học để viết bài bám đúng từ đang ôn.'); return; }
+    // Tối đa 2 cụm hay nói hụt đi trước: nghe được cách nói đúng trong bài rồi mới dễ bật ra khi nói.
+    if (VM.loop) targets = VM.loop.phrases(lang, 2, 40).filter(function (p) {
+      return !targets.some(function (t) { return t.word.toLowerCase() === p.word.toLowerCase(); });
+    }).concat(targets).slice(0, 6);
     G.busy = true; G.msg = 'Đang viết bài và thu âm, khoảng 20–40 giây…';
     if (!auto) markClick(lang);
     if (!G.pending || G.pending.lang !== lang) G.pending = { lang: lang, id: 'rq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
@@ -14226,7 +14593,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function on(sel, fn) { G.host.querySelectorAll(sel).forEach(fn); }
   function bind() {
     var l = G.cur;
-    on('[data-lglang]', function (b) { b.onclick = function () { stopPlayer(); G.lang = b.getAttribute('data-lglang'); saveProgress(); G.msg = ''; G.cur = null; var s = latest(G.lang); if (s) openLesson(s); else render(); pullLessons(); }; });
+    on('[data-lglang]', function (b) { b.onclick = function () { stopPlayer(); G.lang = b.getAttribute('data-lglang'); if (VM.loop) VM.loop.brief(G.lang); saveProgress(); G.msg = ''; G.cur = null; var s = latest(G.lang); if (s) openLesson(s); else render(); pullLessons(); }; });
     on('[data-lgopen]', function (b) { b.onclick = function () { var s = lessonsOf(G.lang).filter(function (x) { return x.id === b.getAttribute('data-lgopen'); })[0]; if (s) { G.msg = ''; openLesson(s); } }; });
     on('.lg-saved', function (d) { d.ontoggle = function () { G.listOpen = d.open; }; });
     on('[data-lgstep]', function (b) { b.onclick = function () { var st = b.getAttribute('data-lgstep'); if (st === 'shadow' && !G.shown) return; if (st !== 'listen') stopPlayer(); G.step = st; saveProgress(); render(); }; });
@@ -14295,6 +14662,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   VM.listenGen = {
     mount: function (host, lang) {
       G.host = host; G.lang = lang || G.lang || 'fr'; G.msg = '';
+      if (VM.loop) VM.loop.brief(G.lang); // lấy sẵn cụm hay nói hụt cho bài sắp tạo
       var last = latest(G.lang);
       if (last) openLesson(last); else { G.cur = null; render(); }
       if (typeof window !== 'undefined' && window.addEventListener && !G.hooked) { G.hooked = true; window.addEventListener('pagehide', saveProgress); }
@@ -15302,9 +15670,19 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   const clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
   const num = (x, lo, hi) => { const n = Math.round(Number(x)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
   const pick = (o, l) => (o && (o[l] || o.en || o.vi)) || '';
+  const node = typeof module !== 'undefined' && module.exports;
+  const taxonomy = () => node ? require('./telemetry-taxonomy') : VM.telemetryTaxonomy;
+  const rules = () => node ? require('./fix-rules') : VM.fixRules;
+
+  // Lỗi hay mắc nhất (từ sổ lỗi chung) mà lần này phải để ý. Chỉ cho tiếng đang học, không cho câu trả lời tiếng Việt.
+  function focusOf(brief, l) {
+    const r = l !== 'vi' && brief && brief.primary_micro_rule, b = r && taxonomy().ERROR_BUCKETS[r.code];
+    if (!b || b.group === 'dsp') return null;
+    return { code: r.code, label_vi: b.label_vi, rule_vi: b.anchor_short_vi, pairs: (r.evidence || []).slice(0, 2).map(e => ({ said: clip(e.said, 120), fix: clip(e.fix, 120) })) };
+  }
 
   // Chuẩn hoá đầu vào từ thẻ của app Luyện Phỏng Vấn (noi-dung.json) + chữ người nói.
-  function payload(card, transcript, lang, prev) {
+  function payload(card, transcript, lang, prev, brief) {
     const l = LANG[lang] ? lang : 'en';
     return {
       lang: l,
@@ -15314,7 +15692,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       points: (card.pts || []).slice(0, 5).map(p => clip(pick(p, l), 160)),
       sample: clip(pick(card.a, l), 1200),
       transcript: clip(transcript, 2000),
-      prev_score: prev == null ? null : num(prev, 0, 10)
+      prev_score: prev == null ? null : num(prev, 0, 10),
+      focus: focusOf(brief, l) || undefined
     };
   }
 
@@ -15328,7 +15707,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function buildGradeParts(b) {
     const l = LANG[b.lang] ? b.lang : 'en';
     const pts = (b.points || []).map((p, i) => (i + 1) + '. ' + p).join('\n');
-    const own = sampleIsModel(b);
+    const own = sampleIsModel(b), focus = l !== 'vi' && b.focus && taxonomy().ERROR_BUCKETS[b.focus.code] ? b.focus : null;
+    const codes = taxonomy().LLM_BUCKETS.filter(c => c !== 'PHONETIC_STT_TRAP').join(', ');
     const system = [
       'You grade a Vietnamese candidate\'s SPOKEN job-interview answer (auto-transcribed) fairly but honestly. Do not inflate: the candidate is practising and needs the real level.',
       'Fairness rules:',
@@ -15342,7 +15722,8 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       '"fluency": 0-10: 8+ only for smooth complete sentences; fillers, restarts, repeated or unfinished sentences and switching language pull it to 5 or below; a normal non-native accent or simple grammar does not;',
       l === 'vi' ? '' : '"vi_words": every Vietnamese phrase they mixed in, as [{"vi": "short phrase as said", "en": "natural ' + LANG[l] + ' for it"}], at most 8, one idea per item; [] if none;',
       '"off_topic_vi": "" unless rule 3 applies, else one short Vietnamese sentence;',
-      '"fixes": the 2-4 sentences or phrases that hurt the answer most (wrong grammar, unclear, wordy, off the point), as [{"said": "their EXACT words copied from the transcript, 3-20 words", "better": "the full ' + LANG[l] + ' replacement they can say aloud", "why_vi": "the reason in Vietnamese, max 12 words, naming the exact word or rule"}]; [] if nothing is wrong; never vague advice such as \u201cnói rõ hơn\u201d;',
+      '"fixes": the 2-4 sentences or phrases that hurt the answer most (wrong grammar, unclear, wordy, off the point), as [{"said": "their EXACT words copied from the transcript, 3-20 words", "better": "the full ' + LANG[l] + ' replacement they can say aloud", "why_vi": "the reason in Vietnamese, max 12 words, naming the exact word or rule"' + (l === 'vi' ? '' : ', "code": one of ' + codes + ' for a language error, FLOW_CLUTTER_LOOP when wordy or repeated, "" when the problem is content only') + '}]; [] if nothing is wrong; never vague advice such as \u201cnói rõ hơn\u201d;',
+      focus ? '"focus": about the Focus line, as {"seen": true if the answer has a place where that rule applies, "ok": true only if every such place is right, "quote": "their exact words"};' : '',
       '"missing": for every key point with cover 0 or 1, as [{"point": its number, "missing_vi": "exactly what is not said yet, Vietnamese, max 15 words", "say": "ONE short ready-to-say ' + LANG[l] + ' sentence that covers it, using only the key point, the sample answer and what they said"}]; [] if all are 2;',
       '"fixed": the candidate\'s OWN answer corrected in ' + LANG[l] + ': keep ONLY the ideas and facts they said, in their order; fix grammar and cut fillers; never add any fact, name, number or key point they did not say;',
       own ? '"model": "" (the app shows the sample answer);'
@@ -15354,6 +15735,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       b.tip ? 'Why they ask (VI): ' + b.tip : '',
       'Key points:\n' + (pts || '-'),
       'Sample answer: ' + (b.sample || '-'),
+      focus ? 'Focus (a mistake they keep making): ' + focus.code + ' (' + clip(focus.label_vi, 60) + ')' + ((focus.pairs || []).length ? ', e.g. ' + focus.pairs.map(p => '"' + clip(p.said, 120) + '" -> "' + clip(p.fix, 120) + '"').join('; ') : '') : '',
       'Candidate said: """' + b.transcript + '"""'
     ].filter(Boolean).join('\n');
     return { system, user, sample: own ? b.sample : '' };
@@ -15386,7 +15768,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   }
 
   // Chỗ cần sửa (trích đúng lời người nói → câu thay thế) và câu nói thêm cho từng ý còn thiếu.
-  const fixList = a => (Array.isArray(a) ? a : []).map(f => ({ said: clip(f && f.said, 240), better: clip(f && f.better, 300), why_vi: clip(f && f.why_vi, 160) }))
+  const fixList = a => (Array.isArray(a) ? a : []).map(f => ({ said: clip(f && f.said, 240), better: clip(f && f.better, 300), why_vi: clip(f && f.why_vi, 160), ...(f && typeof f.code === 'string' ? { code: clip(f.code, 40) } : {}) }))
     .filter(f => f.said && f.better && f.said !== f.better).slice(0, 4);
   const missList = (a, cover) => (Array.isArray(a) ? a : []).map(m => ({ point: num(m && m.point, 0, 9), missing_vi: clip(m && m.missing_vi, 160), say: clip(m && m.say, 300) }))
     .filter((m, i, all) => m.point >= 1 && m.point <= cover.length && cover[m.point - 1] < 2 && (m.say || m.missing_vi) && all.findIndex(x => x.point === m.point) === i);
@@ -15443,6 +15825,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       cover, covered: cover.map(v => v > 0), score, fluency,
       off_topic_vi: clip(x.off_topic_vi, 220),
       vi_words: vw.pairs,
+      ...(x.focus && typeof x.focus === 'object' && typeof x.focus.seen === 'boolean' ? { focus: { seen: x.focus.seen, ok: x.focus.seen && x.focus.ok === true, quote: clip(x.focus.quote, 200) } } : {}),
       fixes: fixList(x.fixes), missing: missList(x.missing, cover),
       issues_vi: vw.notes.map(s => clip(s, 300)).filter(Boolean).slice(0, 3),
       fixed: clip(x.fixed, 900), model: clip(model, 1200),
@@ -15475,7 +15858,21 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     };
   }
 
-  const api = { LANG, MODEL_MAX_WORDS, payload, buildGradeParts, parseGrade, localGrade, viShare, strict };
+  // Đổi bài chấm phỏng vấn sang dạng chung của sổ lỗi. Trả null khi không có gì đáng ghi (chấm tại máy, trả lời tiếng Việt).
+  // Góp ý về nội dung (code "") không phải lỗi tiếng nên không ghi; câu viết lại dài mà không rõ lỗi gì cũng bỏ.
+  function toLoop(g, lang, focus) {
+    if (!g || g.engine !== 'ai' || lang === 'vi' || !LANG[lang]) return null;
+    const B = taxonomy().ERROR_BUCKETS;
+    const fixes = (g.fixes || []).map(f => {
+      const code = B[f.code] ? f.code : rules().classify(f.said, f.better, lang);
+      if (f.code === '' || (!code && rules().tokens(f.said, lang).length > 8)) return null;
+      return { said: f.said, fix: f.better, reason_vi: f.why_vi, kind: /^GRAM_/.test(code) ? 'grammar' : 'wording', bucket_code: code || 'LEX_VAGUE_WORDING' };
+    }).filter(Boolean).concat((g.vi_words || []).map(p => ({ said: p.vi, fix: p.en, reason_vi: 'chỗ bạn chêm tiếng Việt', kind: 'borrowed', bucket_code: 'LEX_VAGUE_WORDING' })));
+    return { score: g.score * 10, fixes,
+      quest_audit: focus && g.focus ? [{ code: focus.code, quest_type: 'bucket', opportunity_occurred: g.focus.seen, passed: g.focus.ok, evidence: g.focus.quote }] : [] };
+  }
+
+  const api = { LANG, MODEL_MAX_WORDS, focusOf, toLoop, payload, buildGradeParts, parseGrade, localGrade, viShare, strict };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.interviewCoach = api;
 })();
@@ -20236,8 +20633,12 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       VM.render();
       return Promise.resolve(null);
     }
-    var cached = VM.getCachedSpeakCoach ? VM.getCachedSpeakCoach(cacheId, said) : null;
+    var info = {}, cached = VM.getCachedSpeakCoach ? VM.getCachedSpeakCoach(cacheId, said, info) : null;
     if (cached) {
+      // Điểm lấy lại từ bản lưu nên worker không biết. Hôm khác mà vẫn nói y câu đó thì vẫn phải vào sổ lỗi, mỗi ngày một lần.
+      var today = new Date().toDateString();
+      if (VM.loop && info.at && new Date(info.at).toDateString() !== today) VM.loop.feed({ id: 'cardc:' + card.id + ':' + today + ':' + said.toLowerCase().slice(0, 60),
+        lang: card.lang, mode: 'card', session_id: 'card_' + card.lang + '_' + today, prompt: card.sentence_vi || card.meaning_vi || '', transcript: said, coach: cached });
       st.coachTranscript = said;
       st.coachResult = cached;
       st.coachLoading = false;
@@ -21596,7 +21997,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
     skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true },
     // Tab Phỏng vấn: điểm từng ý 0/1/2, trôi chảy, câu sửa gọn; câu mẫu chỉ viết khi mẫu của thẻ quá dài, nên 750 token là đủ.
-    interview_grade: { group: 'deep_coach', timeoutMs: 28000, slowMs: 28000, maxTokens: 1300, temperature: 0.2, thinkingBudget: 0, cache: true },
+    interview_grade: { group: 'deep_coach', timeoutMs: 28000, slowMs: 28000, maxTokens: 1450, temperature: 0.2, thinkingBudget: 0, cache: true },
     // Sửa chữ mic nghe nhầm theo ngữ cảnh (core/stt-fix.js). Người dùng đang chờ chữ hiện ra nên trần 7s; quá giờ thì giữ bản máy nghe.
     stt_fix: { group: 'fast_single', maxTokens: 500, temperature: 0, thinkingBudget: 0, timeoutMs: 7000, cache: true }
   };
@@ -25592,7 +25993,8 @@ VM.mountClinic=(root,sync)=>{
   var STT = { en: 'en-US', zh: 'zh-TW', vi: 'vi-VN' };
   var LBL = { en: 'EN', zh: '中', vi: 'VI' };
   var GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
-  var data = null, cur = null, res = null, prev = null, text = '', busy = false, recOn = false, msg = '';
+  var data = null, cur = null, res = null, prev = null, focus = null, // focus: hồ sơ lỗi chung, chốt lúc mở câu
+     text = '', busy = false, recOn = false, msg = '';
   // Màn đang hiện. App đồng bộ nền xong là vẽ lại: mọi chỗ phải dùng biến này, giữ màn cũ thì chữ và số giây đứng im.
   var root = null;
 
@@ -25716,8 +26118,8 @@ VM.mountClinic=(root,sync)=>{
     }
     throw last;
   }
-  async function grade(card, said) {
-    var l = lang(), p = C().payload(card, said, l, prev && prev.s);
+  async function grade(card, said, brief) {
+    var l = lang(), p = C().payload(card, said, l, prev && prev.s, brief);
     try {
       var r = await VM.worker.postJson('/interview/grade', p, { timeoutMs: 60000 });
       var g = r && C().parseGrade(r, p.points.length, C().buildGradeParts(p).sample);
@@ -25725,6 +26127,36 @@ VM.mountClinic=(root,sync)=>{
     } catch (_) {}
     try { var parts = C().buildGradeParts(p); parts.n = p.points.length; return await groq(parts); } catch (_) {}
     return C().localGrade(card, said, l);
+  }
+
+  /* ---------- sổ lỗi chung (VM.loop): đọc trước khi nói, ghi sau khi chấm ---------- */
+  function loadFocus() {
+    var c = cur, l = lang();
+    focus = null;
+    if (!c || !VM.loop || l === 'vi') return;
+    focus = VM.loop.peek(l);
+    VM.loop.brief(l).then(function (b) {
+      if (cur !== c || lang() !== l || res || busy) return;
+      var changed = VM.loop.focusHtml(b) !== VM.loop.focusHtml(focus);
+      focus = b;
+      // Đang nói, đang chép hay đang gõ thì chưa vẽ lại, kẻo mất chỗ con trỏ.
+      if (changed && !recOn && !micState && !text) draw();
+    });
+  }
+  function track(c, r, said, l, brief) {
+    if (!VM.loop) return;
+    var watch = C().focusOf(brief, l), coach = C().toLoop(r, l, watch), d = new Date();
+    if (!coach) return;
+    coach.quest_audit = coach.quest_audit.concat(VM.loop.phraseHits(brief, said, l));
+    // Bộ câu tiếng Trung là chữ phồn thể: ghi lỗi, nhưng không đưa cụm vào kho thẻ giản thể.
+    VM.loop.feed({ id: 'iv:' + c.id + ':' + l + ':' + d.getTime(), lang: l, mode: 'interview', session_id: 'iv_' + l + '_' + d.toISOString().slice(0, 13), prompt: tx(c.q, l),
+      transcript: said, active_quests: VM.loop.quests(brief), no_phrases: l === 'zh', coach: coach });
+  }
+  function vFocusResult(r) {
+    var w = C().focusOf(focus, lang());
+    if (!w || !r.focus || !r.focus.seen) return '';
+    var wrong = !r.focus.ok || (r.fixes || []).some(function (f) { return f.code === w.code; });
+    return '<div class="loop-focus"><b>' + (wrong ? '✗ Lỗi cũ còn mắc: ' : '✓ Lỗi cũ lần này nói đúng: ') + esc(w.rule_vi) + '</b>' + (r.focus.quote ? '<div>“' + esc(r.focus.quote) + '”</div>' : '') + '</div>';
   }
 
   /* ---------- giao diện ---------- */
@@ -25762,6 +26194,7 @@ VM.mountClinic=(root,sync)=>{
       '<h3 class="iv-q">' + esc(tx(c.q, l)) + '</h3>' + (l !== 'vi' ? '<div class="iv-mu">' + esc(c.q.vi) + '</div>' : '') +
       '<div class="iv-row2"><button class="btn-sec" data-iv="sayq">🔊 Nghe câu hỏi</button>' + (c.tip ? '<details class="iv-tip"><summary>💡 Vì sao họ hỏi</summary>' + esc(c.tip) + '</details>' : '') + '</div></div>';
     if (!res) {
+      if (VM.loop && focus) s += VM.loop.focusHtml(focus);
       var shown = live ? (text ? text.replace(/\s+$/, '') + ' ' : '') + live : text;
       s += '<textarea id="ivText" class="iv-in iv-ta' + (live ? ' vm-dictating' : '') + '"' + (recOn ? ' readonly' : '') + ' placeholder="Bấm 🎤 rồi nói như đang ngồi trước người phỏng vấn…">' + esc(shown) + '</textarea>';
       s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic"' + (micState === 'busy' ? ' disabled' : '') + '>' + (recOn ? '⏹ Dừng · ' + micSec + 's' : micState === 'busy' ? '⏳ Đang chép lời…' : '🎤 Nói') + '</button>' +
@@ -25773,6 +26206,7 @@ VM.mountClinic=(root,sync)=>{
     var r = res, pts = c.pts || [];
     s += '<div class="iv-scores">' + bar(r.score, 'Nội dung') + bar(r.fluency, 'Trôi chảy') + '</div>';
     if (r.vi_pct) s += '<p class="iv-mu">Trừ điểm: khoảng ' + r.vi_pct + '% câu trả lời là tiếng Việt.</p>';
+    s += vFocusResult(r);
     if (r.vi_words && r.vi_words.length) s += '<div class="iv-box iv-vi"><b>Chỗ chêm tiếng Việt → nói thế này</b>' + r.vi_words.map(function (p, i) {
       return '<button class="iv-pair" data-iv="sayvi" data-v="' + i + '" title="Nghe"><span>' + esc(p.vi) + '</span><b>' + esc(p.en) + ' 🔊</b></button>';
     }).join('') + '</div>';
@@ -25812,7 +26246,7 @@ VM.mountClinic=(root,sync)=>{
     var ta = host.querySelector('#ivText'); if (ta) ta.oninput = function () { text = ta.value; };
     var ci = host.querySelector('#ivCode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') act('unlock'); };
   }
-  function open(c) { cancelMic(); cur = c; res = null; text = ''; var h = c && lastOf(c); prev = h || null; }
+  function open(c) { cancelMic(); cur = c; res = null; text = ''; var h = c && lastOf(c); prev = h || null; loadFocus(); }
   async function act(a, v) {
     var l = lang();
     if (a === 'unlock') {
@@ -25837,15 +26271,15 @@ VM.mountClinic=(root,sync)=>{
       var clear = function () { text = ''; live = ''; gradeAfter = false; recOn = false; micState = ''; var t = root.querySelector('#ivText'); if (t) t.value = ''; };
       if (VM.dictate) VM.dictate.discard(clear); else clear();
     }
-    else if (a === 'again') { prev = { s: res.score, f: res.fluency }; res = null; text = ''; }
+    else if (a === 'again') { prev = { s: res.score, f: res.fluency }; res = null; text = ''; loadFocus(); }
     else if (a === 'next') open(nextCard(cur.id));
     else if (a === 'grade') {
       if (recOn || micState === 'busy') { gradeAfter = true; if (recOn) stopMic(); else draw(); return; }
       var ta = root.querySelector('#ivText'); if (ta) text = ta.value;
       if (text.trim().split(/\s+/).length < 3 && text.trim().length < 6) { VM.toast('Nói hoặc gõ câu trả lời trước'); return; }
-      var c = cur, said = text.trim();
+      var c = cur, said = text.trim(), brief = focus;
       busy = true; draw();
-      try { var r = C().strict(await grade(c, said), said, l); saveHist(c, r); if (cur === c) res = r; }
+      try { var r = C().strict(await grade(c, said, brief), said, l); saveHist(c, r); track(c, r, said, l, brief); if (cur === c) res = r; }
       catch (_) { VM.toast('Chưa chấm được, thử lại'); }
       finally { busy = false; }
     }
@@ -29640,7 +30074,9 @@ VM.mountClinic=(root,sync)=>{
       .sort(function (a, b) { return (Number(b.hits) || 0) - (Number(a.hits) || 0); })
       .slice(0, short ? 6 : 12)
       .map(function (w) { return { text: w.text, cat: w.cat, status: w.status, title: w.source_title }; });
-    return hints.concat(marked).filter(function (w, i, a) {
+    // Cụm hay nói hụt ở các màn luyện nói, viết: gặp lại trong bài đọc.
+    var missed = (VM.loop ? VM.loop.phrases(R.lang, 2) : []).map(function (p) { return { text: p.word, cat: 'frame', status: 'fuzzy', source_title: 'Hay nói hụt' }; });
+    return hints.concat(missed, marked).filter(function (w, i, a) {
       return a.findIndex(function (x) { return keyOf(x.text) === keyOf(w.text); }) === i;
     }).slice(0, short ? 6 : 12);
   }
@@ -29650,14 +30086,14 @@ VM.mountClinic=(root,sync)=>{
     R.busy = true;
     if (VM.toast) VM.toast('AI đang viết bài…');
     render();
-    var seeds = new Map();
-    var words = weakList().map(function (w) {
-      seeds.set(keyOf(w.text), { title: source || w.title || 'Các lần đọc trước', url: w.url || '' });
-      return { text: w.text, cat: w.cat, status: w.status };
-    });
-    var f = fit(R.lang), mix = f.level === R.level ? f : {};
-    callBridge('/reader/generate', { lang: R.lang, level: R.level, stretch: mix.stretch, stretchPct: mix.stretchPct, review: mix.review, short: short, weakSignals: words })
-      .then(function (res) { applyResult(res, seeds, 'AI tạo bài' + (res.title ? ' · ' + res.title : '')); R.graded = false; R.fromAi = true; })
+    var seeds = new Map(), f = fit(R.lang), mix = f.level === R.level ? f : {};
+    Promise.resolve(VM.loop && VM.loop.brief(R.lang)).then(function () {
+      var words = weakList().map(function (w) {
+        seeds.set(keyOf(w.text), { title: source || w.title || w.source_title || 'Các lần đọc trước', url: w.url || '' });
+        return { text: w.text, cat: w.cat, status: w.status };
+      });
+      return callBridge('/reader/generate', { lang: R.lang, level: R.level, stretch: mix.stretch, stretchPct: mix.stretchPct, review: mix.review, short: short, weakSignals: words });
+    }).then(function (res) { applyResult(res, seeds, 'AI tạo bài' + (res.title ? ' · ' + res.title : '')); R.graded = false; R.fromAi = true; })
       .catch(function (e) { if (VM.toast) VM.toast(bridgeFail(e, 'hãy dán bài để đọc')); })
       .then(function () { R.busy = false; render(); });
   }
@@ -30100,6 +30536,7 @@ VM.mountClinic=(root,sync)=>{
       '<textarea id="wSource" class="recall-in" rows="2" style="width:100%;min-height:54px;margin-bottom:8px;" placeholder="Dán câu cần paraphrase hoặc để trống để tự viết...">' + esc(W.sourceText) + '</textarea>' +
       '<label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">Yêu cầu thêm (tùy chọn)</label>' +
       '<input id="wPrompt" class="recall-in" style="width:100%;margin-bottom:8px;" placeholder="Vd: Viết mềm hơn với đồng nghiệp, dùng từ khác..." value="' + esc(W.prompt) + '">' +
+      (VM.loop ? VM.loop.focusHtml(VM.loop.peek(W.lang)) : '') +
       '<label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">Bài viết của bạn</label>' +
       '<textarea id="wAnswer" class="recall-in" rows="4" style="width:100%;min-height:110px;margin-bottom:8px;" placeholder="Nhập câu bạn tự viết hoặc bấm Nói...">' + esc(W.userAnswer) + '</textarea>' +
       '<div style="display:flex;gap:8px;">' +
@@ -30135,6 +30572,9 @@ VM.mountClinic=(root,sync)=>{
           (r.meaning ? '<div><b>• Đúng ý:</b> ' + esc(r.meaning) + '</div>' : '') +
           (r.naturalness ? '<div><b>• Tự nhiên:</b> ' + esc(r.naturalness) + '</div>' : '') +
           (r.grammar ? '<div><b>• Ngữ pháp:</b> ' + esc(r.grammar) + '</div>' : '') +
+          (r.fixes || []).map(function (f) {
+            return '<div><span class="ans-wrong">' + esc(f.said) + '</span> → <span class="ans-right">' + esc(f.fix) + '</span>' + (f.reason_vi ? ' <small>' + esc(f.reason_vi) + '</small>' : '') + '</div>';
+          }).join('') +
           (r.minimal_edit ? '<div style="color:var(--accent2);"><b>Sửa nhẹ:</b> ' + esc(r.minimal_edit) + '</div>' : '') +
           (r.native_upgrade ? '<div style="color:var(--green);"><b>Bản bản xứ:</b> ' + esc(r.native_upgrade) + '</div>' : '') +
           (r.gap ? '<div style="color:var(--blue);"><b>Cần nhớ:</b> ' + esc(r.gap) + '</div>' : '') +
@@ -30151,6 +30591,25 @@ VM.mountClinic=(root,sync)=>{
       body += '</div>';
       return body;
     }).join('') + '</div>';
+  }
+
+  // Giữ chữ đang gõ trước khi vẽ lại màn.
+  function keepDraft() {
+    ['wSource:sourceText', 'wPrompt:prompt', 'wAnswer:userAnswer'].forEach(function (x) {
+      var k = x.split(':'), box = document.getElementById(k[0]);
+      if (box) W[k[1]] = box.value;
+    });
+  }
+  // Lỗi hay mắc nhất từ mọi màn luyện, nhắc ngay trên ô viết.
+  function loadLoop() {
+    var lang = W.lang;
+    if (!VM.loop) return;
+    var before = VM.loop.focusHtml(VM.loop.peek(lang));
+    VM.loop.brief(lang).then(function (b) {
+      var typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName || '');
+      if (!W.open || W.tab !== 'write' || W.lang !== lang || typing || VM.loop.focusHtml(b) === before || (VM.dictate && VM.dictate.busy())) return;
+      keepDraft(); renderDrawer();
+    });
   }
 
   function renderDrawer() {
@@ -30180,10 +30639,10 @@ VM.mountClinic=(root,sync)=>{
 
     if (W.tab === 'write') {
       el.querySelectorAll('[data-wlang]').forEach(function (btn) {
-        btn.onclick = function () { W.lang = btn.getAttribute('data-wlang'); renderDrawer(); };
+        btn.onclick = function () { keepDraft(); W.lang = btn.getAttribute('data-wlang'); renderDrawer(); loadLoop(); };
       });
       el.querySelectorAll('[data-wtask]').forEach(function (btn) {
-        btn.onclick = function () { W.taskType = btn.getAttribute('data-wtask'); renderDrawer(); };
+        btn.onclick = function () { keepDraft(); W.taskType = btn.getAttribute('data-wtask'); renderDrawer(); };
       });
       var bPick = document.getElementById('btnPickWriteCard');
       if (bPick) bPick.onclick = function () {
@@ -30267,6 +30726,7 @@ VM.mountClinic=(root,sync)=>{
     el.classList.add('open');
     W.items = readLocal();
     renderDrawer();
+    loadLoop();
     VM.syncWritingInbox();
   };
 })((typeof VM !== 'undefined' && VM) || (window.VM = window.VM || {}));
