@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@140">
+<meta name="vocab-ver" content="@141">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1569,8 +1569,9 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .iv .iv-chip{border:1px solid var(--border);border-radius:16px;padding:6px 12px;background:none;color:var(--muted)}
 .iv .iv-chip.on{border-color:var(--accent);color:var(--accent)}
 .iv .iv-list{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
-.iv .iv-row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:0;border-top:1px solid var(--line);padding:12px 14px;color:var(--text)}
+.iv .iv-row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:0;border-top:1px solid var(--line);padding:12px 14px;color:var(--text);font-size:13px}
 .iv .iv-row:first-child{border-top:0}
+.iv .iv-row,.iv .iv-pair,.iv .iv-fix{cursor:pointer;user-select:text;-webkit-user-select:text}
 .iv .ok{color:#22c55e}.iv .mid{color:var(--accent)}.iv .low{color:var(--red)}
 .iv .iv-scores{display:flex;gap:10px}
 .iv .iv-score{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;text-align:center}
@@ -1716,7 +1717,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@140</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@141</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1774,7 +1775,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@140)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@141)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1815,7 +1816,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@140" };
+  var VM = { APP_VERSION: "@141" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -26230,8 +26231,8 @@ VM.mountClinic=(root,sync)=>{
       (data.cats || []).map(function (c) { return '<button class="iv-chip' + (cat === c.id ? ' on' : '') + '" data-iv="cat" data-v="' + esc(c.id) + '">' + esc(c.vi) + '</button>'; }).join('') + '</div>';
     s += '<div class="iv-list">' + P.map(function (c) {
       var x = lastOf(c);
-      return '<button class="iv-row" data-iv="pick" data-v="' + esc(c.id) + '"><span>' + esc(tx(c.q, l)) + '</span>' +
-        (x ? '<b class="' + (x.s + x.f >= 16 ? 'ok' : x.s + x.f >= 10 ? 'mid' : 'low') + '">' + x.s + '·' + x.f + '</b>' : '<b class="iv-mu">mới</b>') + '</button>';
+      return '<div class="iv-row" role="button" tabindex="0" data-iv="pick" data-v="' + esc(c.id) + '"><span>' + esc(tx(c.q, l)) + '</span>' +
+        (x ? '<b class="' + (x.s + x.f >= 16 ? 'ok' : x.s + x.f >= 10 ? 'mid' : 'low') + '">' + x.s + '·' + x.f + '</b>' : '<b class="iv-mu">mới</b>') + '</div>';
     }).join('') + '</div>';
     return s;
   }
@@ -26257,13 +26258,13 @@ VM.mountClinic=(root,sync)=>{
     if (r.vi_pct) s += '<p class="iv-mu">Trừ điểm: khoảng ' + r.vi_pct + '% câu trả lời là tiếng Việt.</p>';
     s += vFocusResult(r);
     if (r.vi_words && r.vi_words.length) s += '<div class="iv-box iv-vi"><b>Chỗ chêm tiếng Việt → nói thế này</b>' + r.vi_words.map(function (p, i) {
-      return '<button class="iv-pair" data-iv="sayvi" data-v="' + i + '" title="Nghe"><span>' + esc(p.vi) + '</span><b>' + esc(p.en) + ' 🔊</b></button>';
+      return '<div class="iv-pair" role="button" tabindex="0" data-iv="sayvi" data-v="' + i + '" title="Nghe"><span>' + esc(p.vi) + '</span><b>' + esc(p.en) + ' 🔊</b></div>';
     }).join('') + '</div>';
     var missHtml = function (i) {
       var k = (r.missing || []).findIndex(function (m) { return m.point === i + 1; }), m = r.missing && r.missing[k];
       if (!m) return '';
       return (m.missing_vi ? '<p class="iv-miss">Thiếu: ' + esc(m.missing_vi) + '</p>' : '') +
-        (m.say ? '<button class="iv-fix" data-iv="saymiss" data-v="' + k + '" title="Nghe"><b>Thêm câu: ' + esc(m.say) + ' 🔊</b></button>' : '');
+        (m.say ? '<div class="iv-fix" role="button" tabindex="0" data-iv="saymiss" data-v="' + k + '" title="Nghe"><b>Thêm câu: ' + esc(m.say) + ' 🔊</b></div>' : '');
     };
     var cv = r.cover || r.covered.map(function (v) { return v ? 2 : 0; });
     var nOk = cv.filter(function (v) { return v === 2; }).length, nPart = cv.filter(function (v) { return v === 1; }).length;
@@ -26272,7 +26273,7 @@ VM.mountClinic=(root,sync)=>{
       return '<div class="iv-pt ' + k + '">' + (v === 2 ? '✓' : v === 1 ? '◐' : '✗') + ' ' + esc(tx(p, l) || p.vi) + (l !== 'vi' ? '<small>' + esc(p.vi) + '</small>' : '') + missHtml(i) + '</div>';
     }).join('') + '</div>';
     if (r.fixes && r.fixes.length) s += '<div class="iv-box"><b>🔧 Chỗ cần sửa</b>' + r.fixes.map(function (f, i) {
-      return '<button class="iv-fix" data-iv="sayfix" data-v="' + i + '" title="Nghe"><s>' + esc(f.said) + '</s><b>' + esc(f.better) + ' 🔊</b>' + (f.why_vi ? '<small>' + esc(f.why_vi) + '</small>' : '') + '</button>';
+      return '<div class="iv-fix" role="button" tabindex="0" data-iv="sayfix" data-v="' + i + '" title="Nghe"><s>' + esc(f.said) + '</s><b>' + esc(f.better) + ' 🔊</b>' + (f.why_vi ? '<small>' + esc(f.why_vi) + '</small>' : '') + '</div>';
     }).join('') + '</div>';
     if (r.off_topic_vi || r.issues_vi.length) s += '<div class="iv-box iv-warn">' + (r.off_topic_vi ? '<p>↪ <b>Lệch ý:</b> ' + esc(r.off_topic_vi) + '</p>' : '') + r.issues_vi.map(function (x) { return '<p>• ' + esc(x) + '</p>'; }).join('') + '</div>';
     if (r.fixed) s += '<div class="iv-box"><div class="iv-h"><b>✍️ Câu của mày, sửa gọn</b><button class="btn-ghost" data-iv="say" data-v="fixed">🔊</button></div><p>' + esc(r.fixed) + '</p></div>';
@@ -26352,7 +26353,14 @@ VM.mountClinic=(root,sync)=>{
     root = main.querySelector('.iv');
     root.addEventListener('click', function (e) {
       var t = e.target.closest('[data-iv]'); if (!t || t.disabled) return;
+      // Vừa kéo chuột bôi chữ trong dòng này thì không tính là bấm.
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && t.getAttribute('role') === 'button' && sel.containsNode(t, true)) return;
       act(t.getAttribute('data-iv'), t.getAttribute('data-v'));
+    });
+    root.addEventListener('keydown', function (e) {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.target.getAttribute('role') !== 'button') return;
+      e.preventDefault(); e.target.click();
     });
     draw();
   };
