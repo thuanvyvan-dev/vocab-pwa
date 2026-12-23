@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@138">
+<meta name="vocab-ver" content="@139">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1716,7 +1716,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@138</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@139</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1774,7 +1774,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@138)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@139)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1815,7 +1815,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@138" };
+  var VM = { APP_VERSION: "@139" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7473,6 +7473,23 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return { ok: voiced >= MIN_VOICED, voicedMs: voiced * 10, floor: floor };
   }
 
+  // Vị trí (mẫu) kết thúc tiếng người cuối cùng, -1 nếu không thấy. Dùng để cắt đuôi im hoặc tiếng đặt mic xuống bàn.
+  // Ngưỡng cố ý rộng tay (không vượt 10% đỉnh): thà giữ thừa còn hơn cắt mất chữ cuối của người nói.
+  function voiceEnd(samples, room) {
+    if (!samples || samples.length < WIN + LAG_MAX + HOP) return -1;
+    var x = highpass(highpass(samples)), rms = [], i;
+    for (i = 0; i + WIN < x.length; i += HOP) rms.push(frameRms(x, i));
+    var sorted = rms.slice().sort(function (a, b) { return a - b; });
+    var floor = sorted[Math.floor(sorted.length * 0.25)], peak = sorted[Math.floor(sorted.length * 0.98)];
+    if (room > 0 && room < floor) floor = room;
+    var gate = Math.max(MIN_RMS, Math.min(floor * OVER_FLOOR, peak * 0.1)), run = 0;
+    for (i = rms.length - 1; i >= 0; i--) {
+      if (rms[i] >= gate && pitchStrength(x, i * HOP) >= NCC_MIN) { if (++run >= MIN_RUN) return Math.min(samples.length, (i + run - 1) * HOP + WIN); }
+      else run = 0;
+    }
+    return -1;
+  }
+
   // WAV PCM 16-bit dạng base64 -> Float32 mono 16 kHz. Định dạng khác trả null (không đủ căn cứ để chặn).
   function decodeWav(b64) {
     var s = String(b64 || '').replace(/^data:[^,]*,/, ''), bytes;
@@ -7536,7 +7553,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return { ok: true, noSpeech: true, engine: 'speech-gate', overall: 0, accuracy: 0, fluency: 0, completeness: 0, transcript: '', extraTokens: 0, words: [], message: NO_VOICE_MSG };
   }
 
-  var api = { MIN_WORDS: MIN_WORDS, NO_VOICE_MSG: NO_VOICE_MSG, hasVoice: hasVoice, decodeWav: decodeWav, silentAudio: silentAudio, dropGhosts: dropGhosts, words: words, checkWords: checkWords, zeroScore: zeroScore };
+  var api = { MIN_WORDS: MIN_WORDS, NO_VOICE_MSG: NO_VOICE_MSG, hasVoice: hasVoice, voiceEnd: voiceEnd, decodeWav: decodeWav, silentAudio: silentAudio, dropGhosts: dropGhosts, words: words, checkWords: checkWords, zeroScore: zeroScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.speechGate = api;
 })();
@@ -7568,6 +7585,17 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return out;
   }
 
+  // Đuôi máy bịa nối vào cuối câu thật (23/12/2026, chỉ đặt mic xuống bàn): "… and I'll see you next time."
+  // và một từ cuối bị chép lại thành câu riêng: "dependent on AI. AI."
+  var OUTRO = /(?:[,;]?\s+(?:and|so))?(?:\s+|^)(?:(?:i|we)(?:['’]ll| will) )?see you (?:all |guys )?(?:in the )?next (?:time|video|one)\s*[.!]*$/i;
+  function cutTail(text) {
+    var t = String(text || '').trim(), cut = t.replace(OUTRO, '').trim();
+    if (cut !== t) { cut = cut.replace(/[\s,;:]+$/, ''); t = cut && !/[.!?…]$/.test(cut) ? cut + '.' : cut; }
+    var m;
+    while ((m = t.match(/^([\s\S]*?([\p{L}\p{N}]+)[.!?])\s+([\p{L}\p{N}]+)[.!?]*$/u)) && m[2].toLowerCase() === m[3].toLowerCase()) t = m[1];
+    return t;
+  }
+
   // Bỏ chữ máy bịa: không chắc, câu chào kênh, lặp một từ, vọng lại lời mồi.
   function clean(text, sure, o) {
     var lang = two(o.lang), names = (o.names || []).map(bare);
@@ -7582,7 +7610,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     if (/^(thank you|thanks|you|bye|okay|so|i m sorry|mm+|hm+|uh+|um+)$/.test(b) && sure < -0.4) return '';
     // Chữ Hán lạc vào câu tiếng Anh, Pháp, Việt là chỗ nghe hụt: hiện dấu ba chấm cho người nói thấy mà điền.
     if (lang !== 'zh') t = t.replace(/[,，\s]*[\u3400-\u9fff]+[,，]?/g, ' …').trim();
-    return t.replace(/\s+([.,!?])/g, '$1');
+    return cutTail(t.replace(/\s+([.,!?])/g, '$1'));
   }
 
   // Câu mồi Anh–Việt làm máy đôi khi viết một từ tiếng Anh thành chữ Việt na ná: "Most of" ra "Một of" (22/12/2026).
@@ -7634,7 +7662,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return Object.assign({}, out, { text: clean(text, out.sure, { lang: lang, names: names }), firm: !stray && out.sure >= DOUBT });
   }
 
-  var api = { HINT: HINT, namesOf: namesOf, clean: clean, listen: listen };
+  var api = { HINT: HINT, namesOf: namesOf, clean: clean, cutTail: cutTail, listen: listen };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.hearingRules = api;
 })();
@@ -21212,7 +21240,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
   var FRAME_MS = 20, FRAME = 320;
   var MAX_SEC = 180;
   var PAUSE_MS = 800, LEAD = 32, GROUP = 900, MAX_GROUP = 1300, LOOKBACK = 150, HUSH = 150; // từ LEAD trở đi tính bằng khung 20 ms
-  var STOP_MS = 12000, TRIES = 3;
+  var STOP_MS = 12000, TRIES = 3, KEEP = 6400; // giữ 0,4 giây sau tiếng nói cuối
   var cur = null, closing = null;
 
   function ls(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
@@ -21251,6 +21279,11 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
       if (s < low) { low = s; best = i + 3 * FRAME; }
     }
     return best;
+  }
+  // Bỏ đuôi không có giọng (im, tiếng đặt mic xuống) trước khi gửi: Whisper hay bịa chữ đúng ở đó.
+  function crop(c, pcm) {
+    var end = VM.speechGate.voiceEnd(pcm, c.room);
+    return end < 0 || end + KEEP >= pcm.length ? pcm : pcm.subarray(0, end + KEEP);
   }
   // Chốt n khung đầu thành một đoạn để chép bản chính.
   function commit(c, n, soft) {
@@ -21297,13 +21330,13 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     var left = c.phrases.filter(function (p) { return p.text === null && p.tries < TRIES; });
     var ph = left.filter(function (p) { return c.ending || p.at <= Date.now(); })[0], job;
     if (ph) {
-      job = c.ear.hear({ pcm: ph.pcm }).then(function (r) { ph.text = r.text; ph.unsure = r.unsure; ph.pcm = null; c.engine = r.engine || c.engine; }, function (e) {
+      job = c.ear.hear({ pcm: crop(c, ph.pcm) }).then(function (r) { ph.text = r.text; ph.unsure = r.unsure; ph.pcm = null; c.engine = r.engine || c.engine; }, function (e) {
         c.err = e; ph.tries++; ph.at = Date.now() + 2000 * ph.tries;
       });
     } else if (draftDue(c)) {
       var gen = c.gen, said = c.said;
       c.peeked = c.buf.length; c.due = false; c.drafting = true; c.draftSaid = said;
-      job = c.ear.hear({ pcm: concat(c.buf) }, true).then(function (r) {
+      job = c.ear.hear({ pcm: crop(c, concat(c.buf)) }, true).then(function (r) {
         if (gen !== c.gen) return;
         if (r.text) c.tail = r.text;
         c.engine = r.engine || c.engine;
@@ -21392,7 +21425,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     if (closing === c) closing = null;
     if (c.dropped) { if (c.shown && c.opts.onPreview) c.opts.onPreview(''); if (c.after) c.after(); return on('idle'); }
     c.tail = '';
-    var text = textOf(c), lost = c.phrases.some(function (p) { return p.text === null; });
+    var text = VM.hearingRules.cutTail(textOf(c)), lost = c.phrases.some(function (p) { return p.text === null; });
     if (c.shown && c.opts.onPreview) c.opts.onPreview('');
     if (!text) return on('error', { message: lost ? VM.hearing.explain(c.err || 'timeout').message : 'Chưa nghe thấy lời nói. Nói gần mic hơn rồi thử lại.' });
     if (c.opts.onText) c.opts.onText(text, c.engine);
