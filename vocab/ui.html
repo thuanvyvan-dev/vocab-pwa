@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@139">
+<meta name="vocab-ver" content="@140">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1588,7 +1588,7 @@ body[data-mastery="true"] .topbar::before { content: "ALAYA   /   MASTERY"; font
 .iv .iv-h{display:flex;justify-content:space-between;align-items:center}
 .iv .iv-next{font-weight:600}
 .iv .iv-back{margin-bottom:4px}
-.iv .iv-ai{font-size:12px}
+.iv .iv-ai{font-size:13px;margin:6px 0;color:var(--accent2)}
 .um-goal{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--blue) 12%,transparent)}.um-goal.done{color:var(--green,#4ade80)}
 /* Tab "Tất cả bài": mục lục mọi chức năng */
 .cat-head h1{margin:14px 0 4px;font-size:24px}.cat-head p{margin:0 0 12px;color:var(--muted)}
@@ -1716,7 +1716,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@139</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@140</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1774,7 +1774,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@139)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@140)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1815,7 +1815,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@139" };
+  var VM = { APP_VERSION: "@140" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -22035,7 +22035,7 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
     // Kiểm tra hiểu bài ở tab Kỹ năng (Feynman / tình huống): chấm ngắn, cùng câu trả lời thì dùng lại kết quả.
     skill_check: { group: 'deep_coach', maxTokens: 500, temperature: 0.2, thinkingBudget: 0, cache: true },
     // Tab Phỏng vấn: điểm từng ý 0/1/2, trôi chảy, câu sửa gọn; câu mẫu chỉ viết khi mẫu của thẻ quá dài, nên 750 token là đủ.
-    interview_grade: { group: 'deep_coach', timeoutMs: 28000, slowMs: 28000, maxTokens: 1450, temperature: 0.2, thinkingBudget: 0, cache: true },
+    interview_grade: { group: 'deep_coach', timeoutMs: 15000, slowMs: 12000, maxTokens: 1450, temperature: 0.2, thinkingBudget: 0, cache: true },
     // Sửa chữ mic nghe nhầm theo ngữ cảnh (core/stt-fix.js). Người dùng đang chờ chữ hiện ra nên trần 7s; quá giờ thì giữ bản máy nghe.
     stt_fix: { group: 'fast_single', maxTokens: 500, temperature: 0, thinkingBudget: 0, timeoutMs: 7000, cache: true }
   };
@@ -26041,7 +26041,8 @@ VM.mountClinic=(root,sync)=>{
   var LBL = { en: 'EN', zh: '中', vi: 'VI' };
   var GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
   var data = null, cur = null, res = null, prev = null, focus = null, // focus: hồ sơ lỗi chung, chốt lúc mở câu
-     text = '', busy = false, recOn = false, msg = '';
+     text = '', busy = false, gradeT0 = 0, recOn = false, msg = '';
+  var gradeSec = function () { return Math.round((Date.now() - gradeT0) / 1000); };
   // Màn đang hiện. App đồng bộ nền xong là vẽ lại: mọi chỗ phải dùng biến này, giữ màn cũ thì chữ và số giây đứng im.
   var root = null;
 
@@ -26170,7 +26171,7 @@ VM.mountClinic=(root,sync)=>{
     try {
       var r = await VM.worker.postJson('/interview/grade', p, { timeoutMs: 60000 });
       var g = r && C().parseGrade(r, p.points.length, C().buildGradeParts(p).sample);
-      if (g) { g.ai = g.ai || 'Worker'; return g; }
+      if (g) { g.ai = g.ai || 'Worker (không báo tên model)'; return g; }
     } catch (_) {}
     try { var parts = C().buildGradeParts(p); parts.n = p.points.length; return await groq(parts); } catch (_) {}
     return C().localGrade(card, said, l);
@@ -26246,12 +26247,13 @@ VM.mountClinic=(root,sync)=>{
       s += '<textarea id="ivText" class="iv-in iv-ta' + (live ? ' vm-dictating' : '') + '"' + (recOn ? ' readonly' : '') + ' placeholder="Bấm 🎤 rồi nói như đang ngồi trước người phỏng vấn…">' + esc(shown) + '</textarea>';
       s += '<div class="iv-row2"><button class="' + (recOn ? 'btn-primary is-rec' : 'btn-sec') + '" data-iv="mic"' + (micState === 'busy' ? ' disabled' : '') + '>' + (recOn ? '⏹ Dừng · ' + micSec + 's' : micState === 'busy' ? '⏳ Đang chép lời…' : '🎤 Nói') + '</button>' +
         '<button class="btn-sec" data-iv="wipe" title="Bỏ hết những gì mic đã nghe"' + (busy ? ' disabled' : '') + '>✕ Hủy</button>' +
-        '<button class="btn-primary" data-iv="grade"' + (busy || gradeAfter ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm…' : gradeAfter ? '⏳ Chép xong chấm luôn' : '✅ Chấm') + '</button></div>';
+        '<button class="btn-primary" data-iv="grade"' + (busy || gradeAfter ? ' disabled' : '') + '>' + (busy ? '⏳ Đang chấm… ' + gradeSec() + 's' : gradeAfter ? '⏳ Chép xong chấm luôn' : '✅ Chấm') + '</button></div>';
       if (prev) s += '<p class="iv-mu">Lần trước: nội dung ' + prev.s + ' · trôi chảy ' + prev.f + '. Nói lại cho hơn.</p>';
       return s;
     }
     var r = res, pts = c.pts || [];
     s += '<div class="iv-scores">' + bar(r.score, 'Nội dung') + bar(r.fluency, 'Trôi chảy') + '</div>';
+    s += '<p class="iv-ai">' + (r.engine === 'local' ? '⚠ Chấm tại máy (worker và Groq không trả lời): chỉ dò từ khoá, không có câu sửa.' : '🤖 Model chấm: <b>' + esc(r.ai) + '</b>') + (r.sec != null ? ' · ' + r.sec + 's' : '') + '</p>';
     if (r.vi_pct) s += '<p class="iv-mu">Trừ điểm: khoảng ' + r.vi_pct + '% câu trả lời là tiếng Việt.</p>';
     s += vFocusResult(r);
     if (r.vi_words && r.vi_words.length) s += '<div class="iv-box iv-vi"><b>Chỗ chêm tiếng Việt → nói thế này</b>' + r.vi_words.map(function (p, i) {
@@ -26278,7 +26280,6 @@ VM.mountClinic=(root,sync)=>{
     if (r.next_vi) s += '<p class="iv-next">🎯 ' + esc(r.next_vi) + '</p>';
     s += '<details class="iv-mu"><summary>Mày đã nói</summary>' + esc(text) + '</details>';
     s += '<div class="iv-row2"><button class="btn-sec" data-iv="again">🔁 Nói lại câu này</button><button class="btn-primary" data-iv="next">➡ Câu tiếp</button></div>';
-    s += '<p class="iv-mu iv-ai">' + (r.engine === 'local' ? 'Chấm tại máy (worker và Groq không trả lời): chỉ dò từ khoá, không có câu sửa.' : 'Chấm bởi ' + esc(r.ai)) + '</p>';
     return s;
   }
   function draw() {
@@ -26325,10 +26326,12 @@ VM.mountClinic=(root,sync)=>{
       var ta = root.querySelector('#ivText'); if (ta) text = ta.value;
       if (text.trim().split(/\s+/).length < 3 && text.trim().length < 6) { VM.toast('Nói hoặc gõ câu trả lời trước'); return; }
       var c = cur, said = text.trim(), brief = focus;
-      busy = true; draw();
-      try { var r = C().strict(await grade(c, said, brief), said, l); saveHist(c, r); track(c, r, said, l, brief); if (cur === c) res = r; }
+      busy = true; gradeT0 = Date.now(); draw();
+      // Đếm giây trên nút, không vẽ lại cả màn.
+      var tick = setInterval(function () { var b = root.querySelector('[data-iv="grade"]'); if (b && busy) b.textContent = '⏳ Đang chấm… ' + gradeSec() + 's'; }, 1000);
+      try { var r = C().strict(await grade(c, said, brief), said, l); r.sec = gradeSec(); saveHist(c, r); track(c, r, said, l, brief); if (cur === c) res = r; }
       catch (_) { VM.toast('Chưa chấm được, thử lại'); }
-      finally { busy = false; }
+      finally { busy = false; clearInterval(tick); }
     }
     draw();
     if (a !== 'mic') window.scrollTo(0, 0);
