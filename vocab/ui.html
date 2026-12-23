@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@141">
+<meta name="vocab-ver" content="@142">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1717,7 +1717,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@141</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@142</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1775,7 +1775,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@141)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@142)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1816,7 +1816,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@141" };
+  var VM = { APP_VERSION: "@142" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -15695,7 +15695,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
 // Dùng chung cho worker (require) và PWA (VM.interviewCoach) để hai bên cùng một luật, như core/sparring.js.
 (function () {
   'use strict';
-  const LANG = { en: 'English', zh: 'Chinese (Traditional, Taiwan style is fine)', vi: 'Vietnamese' };
+  const LANG = { en: 'English', zh: 'Chinese (Simplified characters only, short everyday words)', vi: 'Vietnamese' };
   const FILLERS = {
     en: /\b(um+|uh+|erm|er|ah+|like|you know|i mean|sort of|kind of|actually|basically)\b/gi,
     zh: /(嗯+|呃+|啊+|那個|那个|就是說|就是说|然後|然后)/g,
@@ -15707,6 +15707,16 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   const node = typeof module !== 'undefined' && module.exports;
   const taxonomy = () => node ? require('./telemetry-taxonomy') : VM.telemetryTaxonomy;
   const rules = () => node ? require('./fix-rules') : VM.fixRules;
+
+  // Chữ Trung lấy bản giản thể (zhs) của bộ câu; từ khoá chấm tại máy nhận cả hai kiểu chữ.
+  function simplified(x, key) {
+    if (Array.isArray(x)) return x.map(v => simplified(v));
+    if (!x || typeof x !== 'object') return x;
+    const out = {};
+    Object.keys(x).forEach(k => { out[k] = simplified(x[k], k); });
+    if (x.zhs && x.zh) out.zh = key === 'kw' ? Array.from(new Set([].concat(out.zhs, out.zh))) : out.zhs;
+    return out;
+  }
 
   // Lỗi hay mắc nhất (từ sổ lỗi chung) mà lần này phải để ý. Chỉ cho tiếng đang học, không cho câu trả lời tiếng Việt.
   function focusOf(brief, l) {
@@ -15906,7 +15916,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       quest_audit: focus && g.focus ? [{ code: focus.code, quest_type: 'bucket', opportunity_occurred: g.focus.seen, passed: g.focus.ok, evidence: g.focus.quote }] : [] };
   }
 
-  const api = { LANG, MODEL_MAX_WORDS, focusOf, toLoop, payload, buildGradeParts, parseGrade, localGrade, viShare, strict };
+  const api = { LANG, MODEL_MAX_WORDS, focusOf, toLoop, payload, buildGradeParts, parseGrade, localGrade, viShare, strict, simplified };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.interviewCoach = api;
 })();
@@ -26038,7 +26048,7 @@ VM.mountClinic=(root,sync)=>{
   'use strict';
   var C = function () { return VM.interviewCoach; };
   var LS_LANG = 'VM_IV_LANG', LS_HIST = 'VM_IV_HIST', LS_CAT = 'VM_IV_CAT';
-  var STT = { en: 'en-US', zh: 'zh-TW', vi: 'vi-VN' };
+  var STT = { en: 'en-US', zh: 'zh-CN', vi: 'vi-VN' };
   var LBL = { en: 'EN', zh: '中', vi: 'VI' };
   var GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
   var data = null, cur = null, res = null, prev = null, focus = null, // focus: hồ sơ lỗi chung, chốt lúc mở câu
@@ -26077,15 +26087,17 @@ VM.mountClinic=(root,sync)=>{
     lsSet('PV_CODE', code); lsSet('PV_DATA', JSON.stringify(d));
     return d;
   }
+  // Bộ câu có sẵn cả phồn thể (zh) lẫn giản thể (zhs): màn này chỉ dùng giản thể. Sửa trên bản trong bộ nhớ,
+  // PV_DATA lưu máy giữ nguyên vì app Luyện Phỏng Vấn dùng chung.
   function loadData() {
     if (data) return data;
     var d = jget('PV_DATA', null);
-    if (d && Array.isArray(d.cards)) data = d;
+    if (d && Array.isArray(d.cards)) data = C().simplified(d);
     // Có mã thì lặng lẽ lấy bản mới (câu mới thêm ở app Luyện Phỏng Vấn).
     var code = ls('PV_CODE', '');
     if (code && !loadData._bg) {
       loadData._bg = true;
-      fetchData(code).then(function (n) { var had = !!data; data = n; if (!had) VM.render(); }).catch(function () {});
+      fetchData(code).then(function (n) { var had = !!data; data = C().simplified(n); if (!had) VM.render(); }).catch(function () {});
     }
     return data;
   }
@@ -26197,7 +26209,7 @@ VM.mountClinic=(root,sync)=>{
     var watch = C().focusOf(brief, l), coach = C().toLoop(r, l, watch), d = new Date();
     if (!coach) return;
     coach.quest_audit = coach.quest_audit.concat(VM.loop.phraseHits(brief, said, l));
-    // Bộ câu tiếng Trung là chữ phồn thể: ghi lỗi, nhưng không đưa cụm vào kho thẻ giản thể.
+    // Tiếng Trung: ghi lỗi, nhưng không đưa cụm vào kho thẻ.
     VM.loop.feed({ id: 'iv:' + c.id + ':' + l + ':' + d.getTime(), lang: l, mode: 'interview', session_id: 'iv_' + l + '_' + d.toISOString().slice(0, 13), prompt: tx(c.q, l),
       transcript: said, active_quests: VM.loop.quests(brief), no_phrases: l === 'zh', coach: coach });
   }
@@ -26301,7 +26313,7 @@ VM.mountClinic=(root,sync)=>{
     if (a === 'unlock') {
       var code = (root.querySelector('#ivCode') || {}).value || ''; if (!code.trim()) return;
       msg = '⏳ Đang mở…'; draw();
-      try { data = await fetchData(code.trim()); msg = ''; }
+      try { data = C().simplified(await fetchData(code.trim())); msg = ''; }
       catch (e) { msg = e && e.message === 'net' ? 'Không tải được (mở VOCAB-MINER từ bản web thuanvyvan-dev.github.io)' : '❌ Sai mã'; }
       return draw();
     }
