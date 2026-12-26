@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual, viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<meta name="vocab-ver" content="@142">
+<meta name="vocab-ver" content="@143">
 <title>VOCAB-MINER</title>
 <script>
 (function () {
@@ -1717,7 +1717,7 @@ html.vm-print .main { flex: none !important; }
       <span class="combo-pill" id="comboPill" style="display:none;"></span>
     </div>
     <div class="top-icons">
-      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@142</button>
+      <button class="ver-btn" id="btnAppVer" title="Phiên bản hiện tại — bấm để cập nhật bản mới">@143</button>
       <button class="icon-btn" id="btnOpenSet" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     </div>
   </div>
@@ -1775,7 +1775,7 @@ html.vm-print .main { flex: none !important; }
       <details class="cs-fold"><summary>Đồng bộ và dữ liệu</summary>
       <div id="alayaSyncBadge" role="status" hidden></div>
       <button class="btn-sec" id="btnSyncNow" style="width:100%;margin-top:8px;">Đồng bộ với PC ngay</button>
-      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@142)</button>
+      <button class="btn-sec" id="btnUpdateApp" style="width:100%;margin-top:6px;">Cập nhật giao diện mới (@143)</button>
       <button class="btn-sec" id="btnOpenAuditFromSet" style="width:100%;margin-top:8px;">Quét &amp; Nâng cấp thẻ cũ (Batch Audit)</button>
       <button class="btn-sec" id="btnExportCsv" style="width:100%;margin-top:6px;">Xuất CSV (Anki)</button>
       <button class="btn-sec" id="btnTestNotify" style="width:100%;margin-top:6px;">Gửi thông báo thử</button>
@@ -1816,7 +1816,7 @@ html.vm-print .main { flex: none !important; }
 <script>
 (function () {
   'use strict';
-  var VM = { APP_VERSION: "@142" };
+  var VM = { APP_VERSION: "@143" };
 // Pure functions shared by the PWA, the Node worker and Apps Script. No I/O.
 function alayaV1_(tax, core) {
   const day = 86400000, cooldown = 2*day;
@@ -7165,7 +7165,24 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return out.length >= 2 && content(out) ? out.join(' ') : '';
   }
 
-  const api = { classify, phraseOf, sayable, isReal, heard, tidy, tokens, same };
+  // Đoạn người học chêm tiếng Việt trong chỗ đã nói ("to the... Nhân Sự" → "Nhân Sự"), '' nếu không có.
+  // Tên riêng giữ nguyên trong câu sửa ("ở Đà Nẵng" → "in Da Nang") không phải chỗ quên từ.
+  const plainText = s => clean(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+  function viGap(said, fix, lang) {
+    const l = base(lang);
+    if (l === 'vi') return '';
+    const words = clean(said).match(/[\p{L}\p{N}]+(?:['-][\p{L}\p{N}]+)*/gu) || [], inFix = new Set(tokens(plainText(fix), l));
+    const target = w => { const t = w.toLowerCase(); return inFix.has(t) || [PREP_ART, AUX, EMPTY].some(g => g[l] && g[l].has(t)); };
+    const marked = words.map((w, i) => VI_ONLY.test(w) ? i : -1).filter(i => i >= 0);
+    if (!marked.length) return '';
+    let from = marked[0], to = marked[marked.length - 1];
+    while (from > 0 && !target(words[from - 1])) from--;
+    while (to < words.length - 1 && !target(words[to + 1])) to++;
+    const gap = words.slice(from, to + 1);
+    return gap.every(w => inFix.has(plainText(w))) ? '' : gap.join(' ');
+  }
+
+  const api = { viGap, classify, phraseOf, sayable, isReal, heard, tidy, tokens, same };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.fixRules = api;
 })();
@@ -19343,7 +19360,12 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         return;
       }
       var isTgt = targetStart >= 0 && start < targetEnd && end > targetStart;
-      out.push({ t: w, gap: false, isTarget: isTgt, clean: clean });
+      var tk = { t: w, gap: false, isTarget: isTgt, clean: clean };
+      // Target starts after an elision ("J'ai" holds "ai besoin de"): the part inside the target also counts.
+      if (isTgt && targetStart > start && /['’]$/.test(s.slice(start, targetStart))) {
+        tk.elided = s.slice(targetStart, end);
+      }
+      out.push(tk);
     }
     while ((m = re.exec(s))) {
       if (m.index > pos) pushWord(s.slice(pos, m.index), pos, m.index);
@@ -19354,6 +19376,13 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return out;
   }
 
+  function matchToken(got, tk) {
+    var full = matchSpaceWord(got, tk.t);
+    if (!tk.elided || full.credit === 1) return full;
+    var part = matchSpaceWord(got, tk.elided);
+    return part.credit > full.credit ? part : full;
+  }
+
   function alignSpaceTokens(expTokens, gotWords) {
     var n = expTokens.length;
     var m = gotWords.length;
@@ -19361,7 +19390,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     for (var i = 0; i <= n; i++) dp.push(new Array(m + 1).fill(0));
     for (var i2 = n - 1; i2 >= 0; i2--) {
       for (var j2 = m - 1; j2 >= 0; j2--) {
-        var res = matchSpaceWord(gotWords[j2], expTokens[i2].t);
+        var res = matchToken(gotWords[j2], expTokens[i2]);
         var take = res.credit > 0 ? (res.credit + dp[i2 + 1][j2 + 1]) : -1;
         var skip = Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1]);
         dp[i2][j2] = Math.max(take, skip);
@@ -19370,7 +19399,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     var aligned = new Array(n);
     var ii = 0, jj = 0, matchedCount = 0;
     while (ii < n && jj < m) {
-      var r = matchSpaceWord(gotWords[jj], expTokens[ii].t);
+      var r = matchToken(gotWords[jj], expTokens[ii]);
       if (r.credit > 0 && dp[ii + 1][jj + 1] + r.credit >= Math.max(dp[ii + 1][jj], dp[ii][jj + 1]) - 1e-6) {
         aligned[ii] = r;
         matchedCount++;
