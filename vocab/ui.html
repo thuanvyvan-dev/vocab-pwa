@@ -7591,6 +7591,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
   function two(lang) { return String(lang || 'en').slice(0, 2).toLowerCase(); }
   function bare(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
 
+  // Máy nghe trên Groq theo tiếng đang luyện, xếp theo thứ tự thử. Tiếng Pháp cần chính xác nên đi bản large-v3 đầy đủ
+  // (Groq ghi tỷ lệ sai từ 10,3% so với 12% của turbo), lỗi hay hết lượt thì lùi turbo.
+  function groqModels(lang) { return two(lang) === 'fr' ? ['whisper-large-v3', 'whisper-large-v3-turbo'] : ['whisper-large-v3-turbo']; }
+
   // Tên riêng và chữ viết tắt. Từ viết hoa chỉ vì đứng đầu câu thì không tính. Thiếu tên: Tripod ra "a pod", ERP ra "ARP".
   function namesOf(text) {
     var s = String(text || ''), out = [], seen = {}, re = /\p{Script=Latin}[\p{Script=Latin}\p{N}]*(?:[-&'’][\p{Script=Latin}\p{N}]+)*/gu, m;
@@ -7680,7 +7684,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return Object.assign({}, out, { text: clean(text, out.sure, { lang: lang, names: names }), firm: !stray && out.sure >= DOUBT });
   }
 
-  var api = { HINT: HINT, namesOf: namesOf, clean: clean, cutTail: cutTail, listen: listen };
+  var api = { HINT: HINT, groqModels: groqModels, namesOf: namesOf, clean: clean, cutTail: cutTail, listen: listen };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else VM.hearingRules = api;
 })();
@@ -8689,10 +8693,10 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
     return new Blob([u], { type: 'audio/wav' });
   }
 
-  async function viaGroq(clip, lang, prompt, signal) {
+  async function viaGroq(clip, lang, prompt, signal, model) {
     var fd = new FormData();
     fd.append('file', clip.blob || (clip.blob = toBlob(clip.b64)), 'speech.wav');
-    fd.append('model', 'whisper-large-v3-turbo');
+    fd.append('model', model);
     if (lang !== 'auto') fd.append('language', lang);
     if (prompt) fd.append('prompt', prompt);
     fd.append('temperature', '0');
@@ -8709,6 +8713,14 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
       sure: Math.min.apply(null, [0].concat(segs.map(function (s) { return Number(s.avg_logprob) || 0; }))),
       detected: j.language, unsure: [], words: Array.isArray(j.words) ? j.words : [], segments: segs, engine: 'groq-whisper'
     };
+  }
+  // practice: tiếng đang luyện (lang có thể là 'auto' khi nghe trộn). Máy đầu lỗi hoặc hết lượt thì thử máy sau.
+  async function groqChain(clip, lang, prompt, signal, practice) {
+    var models = VM.hearingRules.groqModels(practice);
+    for (var i = 0; ; i++) {
+      try { return await viaGroq(clip, lang, prompt, signal, models[i]); }
+      catch (e) { if (i + 1 >= models.length || (signal && signal.aborted)) throw e; }
+    }
   }
   async function viaWorker(clip, lang, prompt, ms, post) {
     clip.b64 = clip.b64 || await VM.audioPipeline.blobToBase64(clip.blob);
@@ -8745,7 +8757,7 @@ const CHUNK_TOOLS_ = chunkToolsV1_();
         var e = list[i], ms = quick ? 6000 : o.post && e === 'worker' ? 60000 : (e === 'groq' ? 6000 : 10000) + sec * 150;
         try {
           return await VM.hearingRules.listen(function (lang, prompt) {
-            return timed(ms, function (signal) { return e === 'groq' ? viaGroq(clip, lang, prompt, signal) : viaWorker(clip, lang, prompt, ms, o.post); });
+            return timed(ms, function (signal) { return e === 'groq' ? groqChain(clip, lang, prompt, signal, o.lang) : viaWorker(clip, lang, prompt, ms, o.post); });
           }, { lang: o.lang, names: o.names, mixed: o.mixed, quick: quick });
         } catch (x) {
           if (x.message === 'abort') throw x;
@@ -21047,31 +21059,37 @@ return '<div class="diff-box"><div class="code-lang-bar" style="font-size:11px;f
         if (!groqKey || typeof fetch !== 'function' || typeof FormData !== 'function') {
           return Promise.reject(new Error('no_groq_key'));
         }
-        var fd = new FormData();
-        fd.append('file', wav, 'audio.wav');
-        fd.append('model', 'whisper-large-v3-turbo');
-        fd.append('language', cardLang);
-        fd.append('temperature', '0');
-        fd.append('response_format', 'json');
-        // Tiếng Trung: Whisper hay trả lẫn giản thể/phồn thể, so từng chữ là bị chấm oan. Câu mồi cùng kiểu chữ với câu mẫu kéo nó về đúng kiểu.
-        if (cardLang === 'zh') fd.append('prompt', /[們這個說對時會來國過還麼裡]/.test(refText) ? '以下是普通話的句子。' : '以下是普通话的句子。');
-        return fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + groqKey },
-          body: fd
-        }).then(function (resp) {
-          if (!resp.ok) throw new Error('groq_' + resp.status);
-          return resp.json();
-        }).then(function (raw) {
-          var tr = String((raw && raw.text) || '').trim();
-          if (VM.chunkTools && typeof VM.chunkTools.scorePronunciationFromTranscript === 'function') {
-            return VM.chunkTools.scorePronunciationFromTranscript(refText, tr, cardLang, null, 'groq-whisper');
-          }
-          return { ok: true, overall: 80, accuracy: 80, fluency: 80, completeness: 80, transcript: tr, words: [], engine: 'groq-whisper' };
-        });
+        var models = VM.hearingRules.groqModels(cardLang);
+        var ask = function (i) {
+          var fd = new FormData();
+          fd.append('file', wav, 'audio.wav');
+          fd.append('model', models[i]);
+          fd.append('language', cardLang);
+          fd.append('temperature', '0');
+          fd.append('response_format', 'json');
+          // Tiếng Trung: Whisper hay trả lẫn giản thể/phồn thể, so từng chữ là bị chấm oan. Câu mồi cùng kiểu chữ với câu mẫu kéo nó về đúng kiểu.
+          if (cardLang === 'zh') fd.append('prompt', /[們這個說對時會來國過還麼裡]/.test(refText) ? '以下是普通話的句子。' : '以下是普通话的句子。');
+          return fetch('https' + ':' + '//api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + groqKey },
+            body: fd
+          }).then(function (resp) {
+            if (!resp.ok) throw new Error('groq_' + resp.status);
+            return resp.json();
+          }).then(function (raw) {
+            var tr = String((raw && raw.text) || '').trim();
+            if (VM.chunkTools && typeof VM.chunkTools.scorePronunciationFromTranscript === 'function') {
+              return VM.chunkTools.scorePronunciationFromTranscript(refText, tr, cardLang, null, 'groq-whisper');
+            }
+            return { ok: true, overall: 80, accuracy: 80, fluency: 80, completeness: 80, transcript: tr, words: [], engine: 'groq-whisper' };
+          }).catch(function (e) { if (i + 1 < models.length) return ask(i + 1); throw e; });
+        };
+        return ask(0);
       };
 
-      var assess = function () { return tryLocalWhisper().catch(tryGroqWhisper); };
+      // Tiếng Pháp mà đang ưu tiên Groq thì Groq (large-v3) chấm trước, Whisper turbo trên máy chỉ đỡ.
+      var groqFirst = cardLang === 'fr' && VM.getSttPriority() === 'groq';
+      var assess = function () { return groqFirst ? tryGroqWhisper().catch(tryLocalWhisper) : tryLocalWhisper().catch(tryGroqWhisper); };
       // Đọc theo câu mẫu: chấm phát âm. Nói tự do: bộ nghe chung, giữ được chỗ chêm tiếng Việt.
       // "Nói hoặc gõ" là bài học theo một tiếng nên khoá tiếng: nghe trộn từng viết "Most" thành "Một".
       var sttChain = s.isFluency
